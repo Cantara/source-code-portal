@@ -14,7 +14,7 @@ are read without credentials; a private registry is read with the credentials th
 ```go
 // internal/feature/packages: the feature. A Provider knows one package manager.
 type Provider interface {
-	Ecosystem() string // "maven", "npm", "pypi", "cargo", "go", "swift", "nuget", "rubygems", "packagist", ...
+	Ecosystem() string // "maven", "npm", "pypi", "cargo", "go", "swift", "nuget", "rubygems", "packagist", "pub", "hex", ...
 	// Coordinates reads what a repository publishes from its build files (bounded parsers, no network).
 	Coordinates(files Files) []Coordinate
 	// Latest asks the registries of c for its newest release; nil when none is published.
@@ -57,8 +57,10 @@ no private registries).
 | `nuget` | C#, F# | `*.csproj`, `*.fsproj`, `*.vbproj` that pack (`PackageId`, `IsPackable`, `GeneratePackageOnBuild`), `*.nuspec` | `api.nuget.org` | the flat container `<id>/index.json`; a configured feed's `PackageBaseAddress` from its service index `<url>index.json`, which must lie under its `url` (no published date) | Nexus, Artifactory, GitHub Packages: HTTP Basic (user and token); Azure Artifacts keeps its packages outside the feed's path and is not read |
 | `rubygems` | Ruby | a root `*.gemspec` (`name`, read as text) | rubygems.org | `api/v1/versions/<name>.json` (a version with a letter is a pre-release); a configured server's compact index `info/<name>`, else its versions API | Gemfury, Artifactory, GitHub Packages, Gemstash: Basic or an API key header |
 | `packagist` | PHP | `composer.json` (`name`, not `"type": "project"`) | packagist.org | `p2/<vendor>/<name>.json` (streamed; tagged releases only) | Private Packagist, Satis, Repman, Artifactory: a bearer token or Basic |
+| `pub` | Dart, Flutter | `pubspec.yaml` (`name`, not `publish_to: none`, at any depth) | pub.dev | `api/packages/<name>` (`latest.version`, `latest.published`) | a pub server with the same API (`pubhex.go`: `PubDev`) |
+| `hex` | Elixir, Erlang | `mix.exs` with a `package` section (its `name`, else `app`) | hex.pm | `api/packages/<name>` (`latest_stable_version`, its release's `inserted_at`) | a Hex server with the same API (`pubhex.go`: `Hex`) |
 
-R1 ships `maven` and `npm`; R2 `pypi`, `cargo`, `go`, `swift`; R3 private registries; R4 `nuget`, `rubygems`, `packagist`. A
+R1 ships `maven` and `npm`; R2 `pypi`, `cargo`, `go`, `swift`; R3 private registries; R4 `nuget`, `rubygems`, `packagist`; MR6 `pub`, `hex`. A
 container image (GHCR, Docker Hub) is a later provider of the same interface.
 
 ## Where a package is looked up

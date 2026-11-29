@@ -1587,7 +1587,7 @@ components:
       required: [path, ecosystem, name, version, language, buildTool, toolchain, dependencies, problems]
       properties:
         path: { type: string, description: "The build file; an sbt subproject's is its directory's build.sbt, defined by the build's" }
-        ecosystem: { type: string, enum: [go, npm, nx, maven, cargo, pypi, gradle, sbt, nuget, swift, xcode, cocoapods] }
+        ecosystem: { type: string, enum: [go, npm, nx, maven, cargo, pypi, gradle, sbt, nuget, swift, xcode, cocoapods, rubygems, composer, pub, hex, deno] }
         name: { type: string, description: "Go module path, npm package name, Maven or Gradle or sbt groupId:artifactId, crate, Python project or .NET package name; empty when the file names none" }
         version: { type: string }
         language: { type: string }

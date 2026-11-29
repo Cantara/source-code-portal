@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -9,6 +9,13 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
   `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package and its
   README, `docs.ModuleReadme`).
+- Ruby, PHP, Dart, Elixir and Deno (MR6, `ecosystems.go`): gemspecs (`X::VERSION` is `VersionFrom`, resolved by `rubyApply` from
+  the `lib/**/version.rb` below, `lib/<name>/version.rb` first) and the `Gemfile` (groups `:test`/`:development` are dev) as text,
+  `Gemfile.lock` and `.ruby-version` shared; `composer.json` (path repositories are members); `pubspec.yaml` (a `workspace` lists
+  members, the Flutter SDK dependency makes it Flutter and marks the Flutter pair) and `melos.yaml`; `mix.exs` as text (an umbrella's
+  `apps_path` is the member glob `apps/*`, `in_umbrella` a link to the sibling app); `deno.json(c)` (comments and trailing commas
+  removed; a `jsr:` import named by its package, an `npm:` one as `npm:name`). Ecosystems `rubygems`, `composer`, `pub`, `hex`,
+  `deno`. The pairs name the build file that marks them (`file`). `packages` adds `PubDev` and `Hex` (`pubhex.go`).
 - Apple (MR5, `apple.go`): `Package.swift` (text: tools version, name, `.package(url:)` with its requirement, `.package(path:)` a
   link; the dependency is the URL without scheme and `.git`, `packageName`), Xcode's `project.pbxproj` (only the package references'
   objects are read, found by their `isa`, `pbxFields`, `pbxRequirement`; the first of each build setting; Objective-C when it has

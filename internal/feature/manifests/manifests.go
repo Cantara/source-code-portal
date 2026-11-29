@@ -378,6 +378,20 @@ func parse(p string, b []byte, paths map[string]bool) Manifest {
 		m = parseGradleSettings(b)
 	case base == "build.gradle" || base == "build.gradle.kts":
 		m = parseGradleBuild(b, dirOf(p), gradleRoot(dirOf(p), paths))
+	case path.Ext(base) == ".gemspec":
+		m = parseGemspec(b)
+	case base == "Gemfile":
+		m = parseGemfile(b)
+	case base == "composer.json":
+		m = parseComposer(b)
+	case base == "pubspec.yaml":
+		m = parsePubspec(b)
+	case base == "melos.yaml":
+		m = parseMelos(b)
+	case base == "mix.exs":
+		m = parseMix(b)
+	case base == "deno.json" || base == "deno.jsonc":
+		m = parseDeno(b)
 	case base == "Package.swift":
 		m = parsePackageSwift(b)
 	case base == "Podfile":
@@ -413,6 +427,12 @@ func parseShared(base string, b []byte) Manifest {
 		return parseGlobalJSON(b)
 	case "Podfile.lock":
 		return parsePodfileLock(b)
+	case "Gemfile.lock":
+		return parseGemfileLock(b)
+	case "version.rb":
+		return parseVersionRb(b)
+	case ".ruby-version":
+		return parseRubyVersion(b)
 	}
 	return parseProps(b)
 }
@@ -486,7 +506,7 @@ func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 // limitOf is the size a build file is read up to: 2 MiB for an Xcode project and a lock file, 512 KiB for the rest.
 func limitOf(p string) int64 {
 	switch path.Base(p) {
-	case "project.pbxproj", "Podfile.lock", "gradle.lockfile":
+	case "project.pbxproj", "Podfile.lock", "gradle.lockfile", "Gemfile.lock":
 		return maxLargeBytes
 	}
 	return maxFileBytes

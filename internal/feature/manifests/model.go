@@ -35,10 +35,12 @@ type Manifest struct {
 	Binds      string   `json:"binds,omitempty"`
 	// What a build file read as text holds besides (gradle.go, sbt.go): its plugins, its group, how many of its dependencies and
 	// members were written in a form not read, and the subprojects an sbt build defines in their directories.
-	Plugins    []string   `json:"plugins,omitempty"`
-	Group      string     `json:"group,omitempty"`
-	Unresolved int        `json:"unresolved,omitempty"`
-	Subs       []Manifest `json:"subs,omitempty"`
+	Plugins    []string `json:"plugins,omitempty"`
+	Group      string   `json:"group,omitempty"`
+	Unresolved int      `json:"unresolved,omitempty"`
+	// VersionFrom names the shared file the version is defined in when the build file refers to it (a gem's X::VERSION).
+	VersionFrom string     `json:"versionFrom,omitempty"`
+	Subs        []Manifest `json:"subs,omitempty"`
 	// A shared file (shared.go) makes no module: the versions it gives by name and its toolchains apply to the build files below it.
 	Shared   bool              `json:"shared,omitempty"`
 	Versions map[string]string `json:"versions,omitempty"`

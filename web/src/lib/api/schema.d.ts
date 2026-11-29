@@ -1671,7 +1671,24 @@ export interface components {
       /** @description The build file; an sbt subproject's is its directory's build.sbt, defined by the build's */
       path: string
       /** @enum {string} */
-      ecosystem: "go" | "npm" | "nx" | "maven" | "cargo" | "pypi" | "gradle" | "sbt" | "nuget" | "swift" | "xcode" | "cocoapods"
+      ecosystem:
+        | "go"
+        | "npm"
+        | "nx"
+        | "maven"
+        | "cargo"
+        | "pypi"
+        | "gradle"
+        | "sbt"
+        | "nuget"
+        | "swift"
+        | "xcode"
+        | "cocoapods"
+        | "rubygems"
+        | "composer"
+        | "pub"
+        | "hex"
+        | "deno"
       /** @description Go module path, npm package name, Maven or Gradle or sbt groupId:artifactId, crate, Python project or .NET package name; empty when the file names none */
       name: string
       version: string

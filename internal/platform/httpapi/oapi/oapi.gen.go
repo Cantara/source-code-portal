@@ -543,13 +543,18 @@ func (e LayoutElementView) Valid() bool {
 const (
 	ManifestEcosystemCargo     ManifestEcosystem = "cargo"
 	ManifestEcosystemCocoapods ManifestEcosystem = "cocoapods"
+	ManifestEcosystemComposer  ManifestEcosystem = "composer"
+	ManifestEcosystemDeno      ManifestEcosystem = "deno"
 	ManifestEcosystemGo        ManifestEcosystem = "go"
 	ManifestEcosystemGradle    ManifestEcosystem = "gradle"
+	ManifestEcosystemHex       ManifestEcosystem = "hex"
 	ManifestEcosystemMaven     ManifestEcosystem = "maven"
 	ManifestEcosystemNpm       ManifestEcosystem = "npm"
 	ManifestEcosystemNuget     ManifestEcosystem = "nuget"
 	ManifestEcosystemNx        ManifestEcosystem = "nx"
+	ManifestEcosystemPub       ManifestEcosystem = "pub"
 	ManifestEcosystemPypi      ManifestEcosystem = "pypi"
+	ManifestEcosystemRubygems  ManifestEcosystem = "rubygems"
 	ManifestEcosystemSbt       ManifestEcosystem = "sbt"
 	ManifestEcosystemSwift     ManifestEcosystem = "swift"
 	ManifestEcosystemXcode     ManifestEcosystem = "xcode"
@@ -562,9 +567,15 @@ func (e ManifestEcosystem) Valid() bool {
 		return true
 	case ManifestEcosystemCocoapods:
 		return true
+	case ManifestEcosystemComposer:
+		return true
+	case ManifestEcosystemDeno:
+		return true
 	case ManifestEcosystemGo:
 		return true
 	case ManifestEcosystemGradle:
+		return true
+	case ManifestEcosystemHex:
 		return true
 	case ManifestEcosystemMaven:
 		return true
@@ -574,7 +585,11 @@ func (e ManifestEcosystem) Valid() bool {
 		return true
 	case ManifestEcosystemNx:
 		return true
+	case ManifestEcosystemPub:
+		return true
 	case ManifestEcosystemPypi:
+		return true
+	case ManifestEcosystemRubygems:
 		return true
 	case ManifestEcosystemSbt:
 		return true

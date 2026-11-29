@@ -13,7 +13,7 @@ from a repository and how to describe it.
 | Latest commits | the 30 newest commits of the default branch |
 | Release | the latest GitHub release, else the newest version of a package the repository publishes (`pom.xml`, `package.json`: below) |
 | Title, owners, lifecycle, tags, links | the optional `scp.yaml` descriptor (below) |
-| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt`, .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, Swift's `Package.swift`, Xcode's projects (`*.xcodeproj`) and workspaces (`*.xcworkspace`), and CocoaPods' `*.podspec` and `Podfile`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`, CocoaPods' `Podfile.lock`). Never inside `Pods` or `Carthage`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
+| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt`, .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, Swift's `Package.swift`, Xcode's projects (`*.xcodeproj`) and workspaces (`*.xcworkspace`), CocoaPods' `*.podspec` and `Podfile`, Ruby's `*.gemspec` and `Gemfile`, PHP's `composer.json`, Dart's `pubspec.yaml` and `melos.yaml`, Elixir's `mix.exs` and Deno's `deno.json(c)`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`, CocoaPods' `Podfile.lock`, Ruby's `Gemfile.lock`, a gem's `lib/**/version.rb` and `.ruby-version`). Never inside `Pods` or `Carthage`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
 
 A document's front matter may set `title`, `order` (a number; lower comes first) and `hidden: true` (rendered and linkable, but not
 listed):
@@ -40,6 +40,10 @@ dependency tables (dev, build and target-specific ones included); from `pyprojec
 `requires-python`, the dependencies, optional dependencies and dependency groups, and the build tool from the build backend (or `uv.lock`
 and `poetry.lock` beside it); from a .NET project the name (`PackageId`, else `AssemblyName`, else the file's), `Version`, the target
 frameworks and its `PackageReference`s (a version from `Directory.Packages.props` when it gives none), the SDK from `global.json`;
+from `composer.json` the name, version, `require.php`, `require` and `require-dev` and its `path` repositories (its members); from
+`pubspec.yaml` the name, version, `environment`, `dependencies` and `dev_dependencies` (a `path` one a link, the Flutter SDK a Flutter
+package) and a pub `workspace` (its members), from `melos.yaml` its `packages`; from `deno.json(c)` the name, version, `imports`
+(`jsr:` and `npm:`) and `workspace`;
 from an Xcode project (read up to 2 MiB) its name, `MARKETING_VERSION`, `SWIFT_VERSION`, the deployment targets and its Swift
 package references (a local one is a link), its language Swift (Objective-C when its sources are); from a workspace the projects it
 refers to; from `Podfile.lock` the version a pod in the `Podfile` beside it is locked to. An Xcode project's module is the directory
@@ -60,6 +64,12 @@ Gradle's and sbt's build files are programs. They are read as text, never run, a
   `"a"..<"b"`, `branch:` or `revision:` (the dependency is the URL without its scheme and `.git`); `.package(path: "p")`, a link.
 - a podspec: `s.name`, `s.version`, `s.dependency 'x', 'v'`, `s.swift_version` (Swift, else Objective-C), `s.platform` and
   `s.ios.deployment_target`; a `Podfile`: `platform :ios, 'v'`, `pod 'x', 'v'` and `pod 'x', :path => 'p'` (a link).
+- a gemspec: `spec.name`, `spec.version` (a literal, or `X::VERSION` when `lib/**/version.rb` holds `VERSION = "v"`),
+  `add_dependency`, `add_runtime_dependency`, `add_development_dependency`, `required_ruby_version`; a `Gemfile`: `gem 'x', 'v'`
+  (in a `:test` or `:development` group: development), `gem 'x', path: 'p'` (a link), `ruby 'v'`; `Gemfile.lock` gives the version a
+  gem written without one is locked to.
+- `mix.exs`: `app: :x`, `version: "v"`, `elixir: "~> v"`, `apps_path: "apps"` (an umbrella: its apps are its members); in `deps`
+  the tuples `{:x, "~> v"}`, `{:x, github: ...}`, `{:x, path: "p"}` and `{:x, in_umbrella: true}` (links), `only: :test`.
 - `build.sbt`: `lazy val x = (project in file("p"))` or `project.in(file("p"))`; `.aggregate(a, b)` (members) and
   `.dependsOn(a, b % "test")` (links); `name`, `organization`, `version` and `scalaVersion` (`ThisBuild /` ones too);
   `libraryDependencies += "g" %% "a" % "v"` and `++= Seq(...)` of those.
@@ -79,7 +89,8 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
   (`src-tauri/Cargo.toml` below a `package.json` that uses `@tauri-apps/api` or `@tauri-apps/cli`) and a napi-rs package
   (`native/Cargo.toml` below a `package.json` that uses `@napi-rs/cli`) are one module, and so are a React Native app (`ios/` with
   its `Podfile` and `android/` with its Gradle build, beside a `package.json` that uses `react-native`) and a Capacitor app (`ios/App/`
-  and `android/`, beside one that uses `@capacitor/core`).
+  and `android/`, beside one that uses `@capacitor/core`), and a Flutter app (`ios/` and `android/`, beside a `pubspec.yaml` that uses
+  the Flutter SDK).
 - **A parent lists its members**: `<modules>` in a POM (in its profiles too), `[workspace] members` and `exclude` in `Cargo.toml`,
   `workspaces` in `package.json`, `packages` in `pnpm-workspace.yaml` (`!` leaves one out) and `lerna.json`, `use` in `go.work`, and
   `[tool.uv.workspace] members` and `exclude` in `pyproject.toml`, `include` and `includeBuild` in `settings.gradle(.kts)`, a
@@ -98,7 +109,7 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
   it, and left out of the count of modules and of the repository's languages.
 - **A monorepo** is a repository with two or more modules that count. A dependency on another module of the same repository (a local
   `path`, `file:` or `workspace:` dependency, a Go `replace` with a directory, Gradle's `project(":x")`, sbt's `.dependsOn`, a .NET
-  `ProjectReference`, or a name another module declares) links the two.
+  `ProjectReference`, a pod, gem, pub or Mix dependency with a path, Mix's `in_umbrella`, or a name another module declares) links the two.
 
 - **A repository's languages** are each language GitHub counts with at least 5% of its bytes, with its share, and each language of
   a module of its own ("Rust 55% · Swift 40% · TypeScript"). `lang:` in search and the language a product's members share match
@@ -151,9 +162,11 @@ pre-release, nothing yanked) shows on the release chip and in the page's *Packag
 | `*.csproj`, `*.fsproj`, `*.vbproj` that pack (`PackageId`, `IsPackable` or `GeneratePackageOnBuild`), `*.nuspec` | the `PackageId` (else the project's file name), the nuspec's `id` | the configured NuGet feeds, nuget.org |
 | `*.gemspec` at the root | the gem's `name` | the configured gem servers (the compact index), rubygems.org |
 | `composer.json`, unless `"type": "project"` | `name` | the configured Composer repositories (`p2` metadata), Packagist |
+| `pubspec.yaml`, unless `publish_to: none` | `name` | the configured pub servers, pub.dev |
+| `mix.exs` with a `package` section | the package's `name`, else the application's | the configured Hex servers, hex.pm |
 
 A private repository's packages are never named to a public registry (Maven Central, npm, PyPI, crates.io, the Go proxy, CocoaPods
-trunk, nuget.org, rubygems.org, Packagist): only to the registries its build files name and those the portal is configured with; a private Go module's versions are its
+trunk, nuget.org, rubygems.org, Packagist, pub.dev, hex.pm): only to the registries its build files name and those the portal is configured with; a private Go module's versions are its
 tags.
 
 Changes show within seconds when the portal's webhook is set up (within a couple of minutes when it reads the GitHub App's delivery log instead, `webhook.catch_up`), otherwise after the next scheduled check (a push is noticed within

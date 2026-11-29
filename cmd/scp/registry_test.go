@@ -13,9 +13,27 @@ import (
 type fakeRegistry struct {
 	mu      gosync.Mutex
 	answers map[string]string // "host/path" (escaped) -> body
+	status  map[string]int    // "host/path" (escaped) -> a status answered with no body
+	asked   map[string]int    // "host/path" (escaped) -> how often it was asked
 }
 
-func newFakeRegistry(testing.TB) *fakeRegistry { return &fakeRegistry{answers: map[string]string{}} }
+func newFakeRegistry(testing.TB) *fakeRegistry {
+	return &fakeRegistry{answers: map[string]string{}, status: map[string]int{}, asked: map[string]int{}}
+}
+
+// fail answers host and path (escaped) with status.
+func (f *fakeRegistry) fail(host, path string, status int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.status[host+path] = status
+}
+
+// times is how often host and path (escaped) were asked.
+func (f *fakeRegistry) times(host, path string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.asked[host+path]
+}
 
 // set answers host and path (escaped) with body.
 func (f *fakeRegistry) set(host, path, body string) {
@@ -27,12 +45,18 @@ func (f *fakeRegistry) set(host, path, body string) {
 // RoundTrip answers req from the answers set.
 func (f *fakeRegistry) RoundTrip(req *http.Request) (*http.Response, error) {
 	f.mu.Lock()
-	body, ok := f.answers[req.URL.Host+req.URL.EscapedPath()]
+	key := req.URL.Host + req.URL.EscapedPath()
+	body, ok := f.answers[key]
+	status := f.status[key]
+	f.asked[key]++
 	f.mu.Unlock()
 	rec := httptest.NewRecorder()
-	if ok {
+	switch {
+	case status != 0:
+		rec.WriteHeader(status)
+	case ok:
 		_, _ = rec.WriteString(body)
-	} else {
+	default:
 		rec.WriteHeader(http.StatusNotFound)
 	}
 	resp := rec.Result()

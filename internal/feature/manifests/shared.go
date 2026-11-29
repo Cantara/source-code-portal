@@ -21,15 +21,17 @@ import (
 var buildNames = map[string]string{"go.mod": "go", "go.work": "go", "package.json": "npm", "pnpm-workspace.yaml": "npm", //nolint:gochecknoglobals // fixed table
 	"lerna.json": "npm", "project.json": "nx", "pom.xml": "maven", "Cargo.toml": "cargo", "pyproject.toml": "pypi",
 	"settings.gradle": "gradle", "settings.gradle.kts": "gradle", "build.gradle": "gradle", "build.gradle.kts": "gradle",
-	"build.sbt": "sbt", "Package.swift": "swift", "Podfile": "cocoapods"}
+	"build.sbt": "sbt", "Package.swift": "swift", "Podfile": "cocoapods", "Gemfile": "rubygems", "composer.json": "composer",
+	"pubspec.yaml": "pub", "melos.yaml": "pub", "mix.exs": "hex", "deno.json": "deno", "deno.jsonc": "deno"}
 
 // buildSuffixes map a build file's extension to its ecosystem, for the files named by their project.
 var buildSuffixes = map[string]string{".csproj": "nuget", ".fsproj": "nuget", ".vbproj": "nuget", ".sln": "nuget", ".slnx": "nuget", //nolint:gochecknoglobals // fixed table
-	".podspec": "cocoapods"}
+	".podspec": "cocoapods", ".gemspec": "rubygems"}
 
 // sharedNames map a shared file's base name to its ecosystem.
 var sharedNames = map[string]string{"libs.versions.toml": "gradle", "gradle.lockfile": "gradle", //nolint:gochecknoglobals // fixed table
-	"Directory.Packages.props": "nuget", "Directory.Build.props": "nuget", "global.json": "nuget", "Podfile.lock": "cocoapods"}
+	"Directory.Packages.props": "nuget", "Directory.Build.props": "nuget", "global.json": "nuget", "Podfile.lock": "cocoapods",
+	"Gemfile.lock": "rubygems"}
 
 // ecosystemOf is the ecosystem of the file at p when it is read: a build file or a shared file; "" otherwise.
 func ecosystemOf(p string) string {
@@ -43,6 +45,9 @@ func ecosystemOf(p string) string {
 	if buildfile.Xcode(p) {
 		return "xcode"
 	}
+	if rubyShared(p) {
+		return "rubygems"
+	}
 	if b == "libs.versions.toml" && path.Base(path.Dir(p)) != "gradle" {
 		return ""
 	}
@@ -50,7 +55,9 @@ func ecosystemOf(p string) string {
 }
 
 // isShared reports whether the file at p is a shared file.
-func isShared(p string) bool { return ecosystemOf(p) != "" && sharedNames[path.Base(p)] != "" }
+func isShared(p string) bool {
+	return ecosystemOf(p) != "" && (sharedNames[path.Base(p)] != "" || rubyShared(p))
+}
 
 // keyOf is the name a build file is known by among its kind: its base name, or *.ext for the files named by their project.
 func keyOf(p string) string {
@@ -198,6 +205,8 @@ func apply(m *Manifest, shared []Manifest) {
 		catalog := nearest("libs.versions.toml", func(d string) bool { return below(dirOf(d)) })
 		lock := nearest("gradle.lockfile", func(d string) bool { return d == dir })
 		gradleResolve(m, catalog, lock)
+	case "rubygems":
+		rubyApply(m, dir, shared, nearest, below)
 	case "cocoapods":
 		if lock := nearest("Podfile.lock", func(d string) bool { return d == dir }); lock != nil {
 			for i, d := range m.Dependencies {
@@ -266,4 +275,35 @@ func gradleResolve(m *Manifest, catalog, lock *Manifest) {
 		}
 	}
 	sortDependencies(m.Dependencies)
+}
+
+// rubyApply gives a Gemfile the versions its lock file holds, a gemspec the VERSION its lib/**/version.rb defines (the one at
+// lib/<name>/version.rb first) and a Ruby project the Ruby of the nearest .ruby-version when it names none.
+func rubyApply(m *Manifest, dir string, shared []Manifest, nearest func(string, func(string) bool) *Manifest, below func(string) bool) {
+	if lock := nearest("Gemfile.lock", func(d string) bool { return d == dir }); lock != nil {
+		for i, d := range m.Dependencies {
+			if d.Version == "" {
+				m.Dependencies[i].Version = lock.Versions[d.Name]
+			}
+		}
+	}
+	if m.VersionFrom == "version.rb" {
+		lib := path.Join(dir, "lib") + "/"
+		var found *Manifest
+		for i := range shared {
+			s := &shared[i]
+			if path.Base(s.Path) != "version.rb" || !strings.HasPrefix(s.Path, lib) || s.Versions["VERSION"] == "" {
+				continue
+			}
+			if found == nil || s.Path == lib+m.Name+"/version.rb" || len(s.Path) < len(found.Path) && found.Path != lib+m.Name+"/version.rb" {
+				found = s
+			}
+		}
+		if found != nil {
+			m.Version = found.Versions["VERSION"]
+		}
+	}
+	if rv := nearest(".ruby-version", below); rv != nil && len(m.Toolchain) == 0 {
+		m.Toolchain = append(m.Toolchain, rv.Toolchain...)
+	}
 }
