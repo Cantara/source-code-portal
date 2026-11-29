@@ -235,25 +235,37 @@ func FuzzParsers(f *testing.F) {
 		"<project><groupId>g</groupId><artifactId>a</artifactId><packaging>pom</packaging><modules><module>m</module></modules></project>",
 		"[workspace]\nmembers = [\"c/*\"]\n[package]\nname = \"x\"\n[dependencies]\ny = { path = \"../y\" }\n",
 		"[tool.uv.workspace]\nmembers = [\"p/*\"]\n[tool.uv.sources]\nz = { path = \"z\" }\n", "go 1.27\nuse ./a\nuse ./b\n",
-		"packages:\n  - 'a/*'\n  - '!a/x'\n", `{"packages":["p/*"],"npmClient":"yarn"}`, `{"name":"p","implicitDependencies":["q"]}`} {
+		"packages:\n  - 'a/*'\n  - '!a/x'\n", `{"packages":["p/*"],"npmClient":"yarn"}`, `{"name":"p","implicitDependencies":["q"]}`,
+		"rootProject.name = \"x\"\ninclude(\":a:b\", \"c\")\nincludeBuild(\"d\")\n",
+		"plugins { id(\"java\") }\ndependencies {\n implementation(\"g:a:1\")\n api(project(\":b\"))\n testImplementation(libs.x) /* c */\n}\n",
+		"lazy val a = (project in file(\"a\")).aggregate(b).dependsOn(b)\nlazy val b = project\nlibraryDependencies ++= Seq(\"g\" %% \"a\" % \"1\")\n",
+		"Project(\"{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\") = \"A\", \"a\\A.csproj\", \"{1}\"\n",
+		`<Project><ItemGroup><PackageReference Include="x" Version="1"/><ProjectReference Include="..\b\B.csproj"/></ItemGroup></Project>`,
+		"[versions]\nx = \"1\"\n[libraries]\na-b = { module = \"g:a\", version.ref = \"x\" }\n", "g:a:1=compileClasspath\n", `{"sdk":{"version":"9.0.100"}}`} {
 		f.Add([]byte(s))
 	}
 	none := func(string) bool { return false }
 	f.Fuzz(func(t *testing.T, b []byte) {
 		ms := []Manifest{parseGoMod(b), parseGoWork(b), parsePackageJSON(b, none), parsePnpmWorkspace(b), parseLerna(b), parseNxProject(b, none),
-			parsePOM(b), parseCargo(b), parsePyproject(b, none)}
+			parsePOM(b), parseCargo(b), parsePyproject(b, none), parseGradleSettings(b), parseGradleBuild(b, "d9", ""), parseSbt(b, "d11"),
+			parseSolution(b, "d12/A.sln"), parseProject(b, "d13/A.csproj"), parseCatalog(b), parseLockfile(b), parseGlobalJSON(b), parseProps(b)}
 		for i, m := range ms {
 			if len(m.Dependencies) > maxDependencies || len([]rune(m.Name)) > maxName || len(m.Members) > maxMembers || len(m.Local) > maxMembers {
 				t.Fatalf("bounds: %d dependencies, %d members, %d local, name %q", len(m.Dependencies), len(m.Members), len(m.Local), m.Name)
 			}
+			if len(m.Subs) > maxMembers || len(m.Versions) > maxDependencies {
+				t.Fatalf("bounds: %d subprojects, %d versions", len(m.Subs), len(m.Versions))
+			}
 			ms[i].Path = fmt.Sprintf("d%d/%s", i, []string{"go.mod", "go.work", "package.json", "pnpm-workspace.yaml", "lerna.json", "project.json",
-				"pom.xml", "Cargo.toml", "pyproject.toml"}[i])
+				"pom.xml", "Cargo.toml", "pyproject.toml", "settings.gradle", "build.gradle", "build.sbt", "A.sln", "A.csproj",
+				"gradle/libs.versions.toml", "gradle.lockfile", "global.json", "Directory.Packages.props"}[i])
 		}
+		collected, subs := collect(ms)
 		var files []string
-		for _, m := range ms {
+		for _, m := range collected {
 			files = append(files, m.Path)
 		}
-		build(ms, files, nil, nil, nil) // never panics, whatever the members say
+		build(collected, append(files, subs...), nil, nil, nil) // never panics, whatever the members say
 	})
 }
 

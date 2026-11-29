@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"strings"
 	gosync "sync"
 	"sync/atomic"
@@ -79,7 +80,7 @@ type repo map[string]string
 func (r repo) Files(_ context.Context, _, _ string, keep func(string) bool) ([]github.TreeEntry, error) {
 	var out []github.TreeEntry
 	for p, c := range r {
-		if dir := dirOf(p); dir == "." || keep(dir) {
+		if dir := path.Dir(p); dir == "." || keep(dir) {
 			out = append(out, github.TreeEntry{Path: p, Type: "blob", SHA: "sha:" + p + ":" + c, Size: int64(len(c))})
 		}
 	}
@@ -97,13 +98,6 @@ func (r repo) Blob(_ context.Context, _, _, sha string) ([]byte, error) {
 	_, rest, _ := strings.Cut(sha, ":")
 	_, c, _ := strings.Cut(rest, ":")
 	return []byte(c), nil
-}
-
-func dirOf(p string) string {
-	if i := strings.LastIndex(p, "/"); i >= 0 {
-		return p[:i]
-	}
-	return "."
 }
 
 func run(t *testing.T, p *Packages, prev store.Item) (sync.Result, payload) {

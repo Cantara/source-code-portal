@@ -3,6 +3,8 @@ import type { Schemas } from "@/lib/api/client"
 /** The package managers' names as people write them, by ecosystem. */
 const ecosystems: Record<string, string> = {
   maven: "Maven",
+  gradle: "Gradle",
+  sbt: "sbt",
   npm: "npm",
   pypi: "PyPI",
   cargo: "crates.io",

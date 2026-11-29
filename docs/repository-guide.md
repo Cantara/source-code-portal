@@ -13,7 +13,7 @@ from a repository and how to describe it.
 | Latest commits | the 30 newest commits of the default branch |
 | Release | the latest GitHub release, else the newest version of a package the repository publishes (`pom.xml`, `package.json`: below) |
 | Title, owners, lifecycle, tags, links | the optional `scp.yaml` descriptor (below) |
-| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml` and `pyproject.toml`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
+| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt` and .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`). Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
 
 A document's front matter may set `title`, `order` (a number; lower comes first) and `hidden: true` (rendered and linkable, but not
 listed):
@@ -38,8 +38,28 @@ dependencies with their scopes, BOM imports and the Java version from `maven.com
 with `${property}` references replaced from the POM's own properties; from `Cargo.toml` the package, `rust-version` and the
 dependency tables (dev, build and target-specific ones included); from `pyproject.toml` the project (PEP 621 or Poetry),
 `requires-python`, the dependencies, optional dependencies and dependency groups, and the build tool from the build backend (or `uv.lock`
-and `poetry.lock` beside it). A dependency whose name another catalogued repository declares
-(Go module path, npm package name, Maven `groupId:artifactId`) links the two repositories: each page lists what it uses and what uses it.
+and `poetry.lock` beside it); from a .NET project the name (`PackageId`, else `AssemblyName`, else the file's), `Version`, the target
+frameworks and its `PackageReference`s (a version from `Directory.Packages.props` when it gives none), the SDK from `global.json`.
+
+Gradle's and sbt's build files are programs. They are read as text, never run, and only these forms are understood:
+
+- `settings.gradle(.kts)`: `rootProject.name = "x"`; `include("a", ":b:c")` and `include 'a'` (`:b:c` is `b/c`);
+  `project(":x").projectDir = file("path")`; `includeBuild("path")`, a nested build and a parent of its own.
+- `build.gradle(.kts)`: the `plugins { }` block (`id("x")`, `id 'x'`, `` `java-library` ``, `kotlin("jvm")`,
+  `alias(libs.plugins.x)`) and `apply plugin: 'x'`, which give the language (Java, Kotlin, Groovy, Scala) and, for `java-platform`,
+  a BOM; `group` and `version` as literal strings; `java { toolchain { languageVersion = JavaLanguageVersion.of(N) } }` or
+  `sourceCompatibility`; in `dependencies { }` a configuration (`implementation`, `api`, `compileOnly`, `runtimeOnly`, the `test`
+  ones, `annotationProcessor`, `kapt`, `ksp`) with `"g:a:v"`, `group: "g", name: "a", version: "v"`, `libs.x.y` (through the version
+  catalog), `kotlin("x")` or `platform(...)` around one, or `project(":x")`, a link to that module. A version the lock file holds fills
+  in a dependency written without one.
+- `build.sbt`: `lazy val x = (project in file("p"))` or `project.in(file("p"))`; `.aggregate(a, b)` (members) and
+  `.dependsOn(a, b % "test")` (links); `name`, `organization`, `version` and `scalaVersion` (`ThisBuild /` ones too);
+  `libraryDependencies += "g" %% "a" % "v"` and `++= Seq(...)` of those.
+
+A dependency or member written another way (a variable, a function, a loop) is not guessed: the module shows the problem *read as
+text: N dependencies or members not resolved*. A dependency whose name another catalogued repository declares
+(Go module path, npm package name, Maven, Gradle or sbt `groupId:artifactId`, .NET package) links the two repositories: each page lists
+what it uses and what uses it.
 A file over 512 KiB, or one that does not parse, is listed with the problem.
 
 ### Modules
@@ -52,20 +72,23 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
   (`native/Cargo.toml` below a `package.json` that uses `@napi-rs/cli`) are one module.
 - **A parent lists its members**: `<modules>` in a POM (in its profiles too), `[workspace] members` and `exclude` in `Cargo.toml`,
   `workspaces` in `package.json`, `packages` in `pnpm-workspace.yaml` (`!` leaves one out) and `lerna.json`, `use` in `go.work`, and
-  `[tool.uv.workspace] members` and `exclude` in `pyproject.toml`. Patterns take `*`, `?` and `**`. A parent with no code of its own
-  (a POM with `<packaging>pom</packaging>` and modules, a workspace without a package, a `go.work`) is an *aggregator*: a heading for
+  `[tool.uv.workspace] members` and `exclude` in `pyproject.toml`, `include` and `includeBuild` in `settings.gradle(.kts)`, a
+  project's `.aggregate` in `build.sbt` (or every project it defines), and the projects a `.sln` or `.slnx` lists. Patterns take `*`, `?` and `**`. A parent with no code of its own
+  (a POM with `<packaging>pom</packaging>` and modules, a workspace without a package, a `go.work`, a Gradle `settings.gradle` with a
+  root build that applies no language plugin, a solution) is an *aggregator*: a heading for
   its members, not a module. At the root, an aggregator is the repository itself.
 - **Modules nest at any depth.** A module's parent is the nearest parent that lists it, else the nearest module whose directory holds
   it, else the repository. A parent may itself be listed by another. Members that list each other are shown under the repository with
   the problem *Modules list each other*.
 - **A `package.json` is a module** when it has a `name` or a workspace lists it; one with only scripts and tools is not.
-- **A BOM** (a POM with `<packaging>pom</packaging>`, `<dependencyManagement>` and no modules) is shown as a BOM, not counted as a module.
+- **A BOM** (a POM with `<packaging>pom</packaging>`, `<dependencyManagement>` and no modules, or a Gradle `java-platform`) is shown as a BOM, not counted as a module.
 - **Roles.** A module below `samples`, `sample`, `examples` or `example` is a sample; below `deploy` or `deployment` a deployment;
   below `docs` or `docsite` documentation; below `tck`, `test` or `tests`, or named `-tck`, `-testkit` or `-testutils`, a test kit;
   below `bench`, `benches`, `benchmarks` or `loadtest` a benchmark; below `tools` or `scripts` a tool. A module with a role is shown with
   it, and left out of the count of modules and of the repository's languages.
 - **A monorepo** is a repository with two or more modules that count. A dependency on another module of the same repository (a local
-  `path`, `file:` or `workspace:` dependency, a Go `replace` with a directory, or a name another module declares) links the two.
+  `path`, `file:` or `workspace:` dependency, a Go `replace` with a directory, Gradle's `project(":x")`, sbt's `.dependsOn`, a .NET
+  `ProjectReference`, or a name another module declares) links the two.
 
 - **A repository's languages** are each language GitHub counts with at least 5% of its bytes, with its share, and each language of
   a module of its own ("Rust 55% · Swift 40% · TypeScript"). `lang:` in search and the language a product's members share match
@@ -109,7 +132,7 @@ pre-release, nothing yanked) shows on the release chip and in the page's *Packag
 | Build file | The package | Where it is looked up |
 |---|---|---|
 | `pom.xml` | `groupId:artifactId` | its `distributionManagement` repository (or its parent POM's), the configured Maven registries, Maven Central |
-| `build.gradle(.kts)` with `maven-publish` | `group` (or `gradle.properties`) and `rootProject.name` (or the publication's `artifactId`) | the repositories of its `publishing` block, the configured Maven registries, Maven Central |
+| `build.gradle(.kts)` with `maven-publish` (each subproject's, or every subproject's when the root applies it in `subprojects` or `allprojects`) | `group` (its own, its `gradle.properties`' or the root's) and the publication's `artifactId`, else `rootProject.name` for the root and the directory's name for a subproject | the repositories of its `publishing` block, the configured Maven registries, Maven Central |
 | `package.json` | `name`, unless `"private": true` | its `publishConfig.registry`, the configured npm registries, registry.npmjs.org |
 | `pyproject.toml`, `setup.cfg` | the project's name, unless a `Private ::` classifier or Poetry's `package-mode = false` | the configured indexes, pypi.org (the Simple API) |
 | `Cargo.toml` | the package, unless `publish = false` | the registries `publish` names (the configured Cargo registries' sparse indexes, crates.io) |

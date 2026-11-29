@@ -12,7 +12,8 @@ func member(dir, pattern string) string {
 	if pattern == "" || strings.HasPrefix(pattern, "/") {
 		return ""
 	}
-	if base := path.Base(pattern); strings.HasSuffix(base, ".xml") || strings.HasSuffix(base, ".toml") || strings.HasSuffix(base, ".json") {
+	if base := path.Base(pattern); strings.HasSuffix(base, ".xml") || strings.HasSuffix(base, ".toml") || strings.HasSuffix(base, ".json") ||
+		buildSuffixes[path.Ext(base)] != "" {
 		pattern = path.Dir(pattern)
 	}
 	p := path.Clean(path.Join(dir, strings.TrimSuffix(pattern, "/")))

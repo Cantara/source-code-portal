@@ -1586,9 +1586,9 @@ components:
       type: object
       required: [path, ecosystem, name, version, language, buildTool, toolchain, dependencies, problems]
       properties:
-        path: { type: string }
-        ecosystem: { type: string, enum: [go, npm, nx, maven, cargo, pypi] }
-        name: { type: string, description: "Go module path, npm package name, Maven groupId:artifactId, crate or Python project name; empty when the file names none" }
+        path: { type: string, description: "The build file; an sbt subproject's is its directory's build.sbt, defined by the build's" }
+        ecosystem: { type: string, enum: [go, npm, nx, maven, cargo, pypi, gradle, sbt, nuget] }
+        name: { type: string, description: "Go module path, npm package name, Maven or Gradle or sbt groupId:artifactId, crate, Python project or .NET package name; empty when the file names none" }
         version: { type: string }
         language: { type: string }
         buildTool: { type: string }

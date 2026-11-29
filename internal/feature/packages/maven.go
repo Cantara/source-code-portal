@@ -381,58 +381,114 @@ var (
 	gradleProperty = regexp.MustCompile(`(?m)^\s*group\s*[=:]\s*([A-Za-z0-9_.-]{1,200})\s*$`)
 	gradleRoot     = regexp.MustCompile(`rootProject\.name\s*=\s*["']([A-Za-z0-9_.-]{1,200})["']`)
 	gradleArtifact = regexp.MustCompile(`artifactId\s*=\s*["']([A-Za-z0-9_.-]{1,200})["']`)
+	gradleName     = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,200}$`)
 	gradleURL      = regexp.MustCompile(`url\s*(?:=\s*)?(?:uri\s*\(\s*)?["'](https?://[^"'\s]{1,500})["']`)
 )
 
-// gradleCoordinates reads the root Gradle build, read as text (it is code, never run): a build that applies maven-publish or has a
-// publishing block publishes group:name, the name its publication's artifactId or the root project's.
+// gradleCoordinates reads every Gradle build file, read as text (it is code, never run): a build that applies maven-publish or has a
+// publishing block, or a subproject of a root that applies maven-publish to its subprojects or all its projects, publishes
+// group:name. The group is its own, else its gradle.properties', else the root's; the name its publication's artifactId, else the
+// root project's name for the root and the directory's name for a subproject.
 func gradleCoordinates(files []File) []Coordinate {
-	var build, settings, props *File
+	byPath := map[string]*File{}
+	var builds []*File
 	for i, f := range files {
-		switch f.Path {
-		case "build.gradle", "build.gradle.kts":
-			build = &files[i]
-		case "settings.gradle", "settings.gradle.kts":
-			settings = &files[i]
-		case "gradle.properties":
-			props = &files[i]
+		byPath[f.Path] = &files[i]
+		if b := path.Base(f.Path); b == "build.gradle" || b == "build.gradle.kts" {
+			builds = append(builds, &files[i])
 		}
 	}
-	if build == nil {
-		return nil
+	slices.SortFunc(builds, func(a, b *File) int { return strings.Compare(a.Path, b.Path) })
+	in := func(dir, name string) *File { return byPath[path.Join(dir, name)] }
+	groupOf := func(dir string) string {
+		for _, name := range []string{"build.gradle", "build.gradle.kts"} {
+			if f := in(dir, name); f != nil {
+				if m := gradleGroup.FindStringSubmatch(string(f.Content)); m != nil {
+					return m[1]
+				}
+			}
+		}
+		if props := in(dir, "gradle.properties"); props != nil {
+			if m := gradleProperty.FindStringSubmatch(string(props.Content)); m != nil {
+				return m[1]
+			}
+		}
+		return ""
 	}
-	text := string(build.Content)
-	at := strings.Index(text, "publishing")
-	if at < 0 && !strings.Contains(text, "maven-publish") {
-		return nil
+	root, all := gradleRootBuild(builds, in)
+	var out []Coordinate
+	for _, b := range builds {
+		dir := dirOf(b.Path)
+		text := string(b.Content)
+		at := strings.Index(text, "publishing")
+		if at < 0 && !strings.Contains(text, "maven-publish") && (!all || dir == root) {
+			continue
+		}
+		group := cmpOr(groupOf(dir), groupOf(root))
+		artifact := gradleArtifactOf(text, at, dir, root, in)
+		if group == "" || artifact == "" || !gradleName.MatchString(artifact) {
+			continue
+		}
+		c := Coordinate{Ecosystem: "maven", Name: group + ":" + artifact, Path: b.Path}
+		if at >= 0 {
+			for _, m := range gradleURL.FindAllStringSubmatch(text[at:], 10) {
+				c.Publish = append(c.Publish, m[1])
+			}
+		}
+		out = append(out, c)
 	}
-	group := ""
-	if m := gradleGroup.FindStringSubmatch(text); m != nil {
-		group = m[1]
-	} else if props != nil {
-		if m := gradleProperty.FindStringSubmatch(string(props.Content)); m != nil {
-			group = m[1]
+	return out
+}
+
+// gradleRootBuild is the root build's directory (the shallowest build beside a settings file, else the repository's root) and
+// whether it applies maven-publish to its subprojects or all its projects.
+func gradleRootBuild(builds []*File, in func(dir, name string) *File) (string, bool) {
+	for _, b := range builds {
+		if d := dirOf(b.Path); d == "" || in(d, "settings.gradle") != nil || in(d, "settings.gradle.kts") != nil {
+			text := string(b.Content)
+			for _, block := range []string{"subprojects", "allprojects"} {
+				if at := strings.Index(text, block); at >= 0 && strings.Contains(text[at:], "maven-publish") {
+					return d, true
+				}
+			}
+			return d, false
 		}
 	}
-	artifact := ""
+	return "", false
+}
+
+// gradleArtifactOf is the artifact a build in dir publishes: its publication's artifactId (at is where its publishing block starts,
+// or -1), else the root project's name for the root and the directory's name for a subproject.
+func gradleArtifactOf(text string, at int, dir, root string, in func(dir, name string) *File) string {
 	if at >= 0 {
 		if m := gradleArtifact.FindStringSubmatch(text[at:]); m != nil {
-			artifact = m[1]
+			return m[1]
 		}
 	}
-	if artifact == "" && settings != nil {
-		if m := gradleRoot.FindStringSubmatch(string(settings.Content)); m != nil {
-			artifact = m[1]
+	if dir != root {
+		return path.Base(dir)
+	}
+	for _, name := range []string{"settings.gradle", "settings.gradle.kts"} {
+		if settings := in(dir, name); settings != nil {
+			if m := gradleRoot.FindStringSubmatch(string(settings.Content)); m != nil {
+				return m[1]
+			}
 		}
 	}
-	if group == "" || artifact == "" {
-		return nil
+	return ""
+}
+
+// dirOf is the directory of a file, "" at the root.
+func dirOf(p string) string {
+	if d := path.Dir(p); d != "." {
+		return d
 	}
-	c := Coordinate{Ecosystem: "maven", Name: group + ":" + artifact, Path: build.Path}
-	if at >= 0 {
-		for _, m := range gradleURL.FindAllStringSubmatch(text[at:], 10) {
-			c.Publish = append(c.Publish, m[1])
-		}
+	return ""
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
 	}
-	return []Coordinate{c}
+	return b
 }

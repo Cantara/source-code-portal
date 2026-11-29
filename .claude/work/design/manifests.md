@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -9,6 +9,20 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
   `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package and its
   README, `docs.ModuleReadme`).
+- Gradle, sbt and .NET (MR4): a build file is named by `ecosystemOf` (`shared.go`: `buildNames`, `buildSuffixes` for the files
+  named by their project, `sharedNames`) and known among its kind by `keyOf` (`*.csproj`), which `families` and `resolve` use;
+  `lib/buildfile` names the same (`TestBuildFilesAgree`). `gradle.go` reads `settings.gradle(.kts)` (members from `include`,
+  `projectDir` and `includeBuild`) and `build.gradle(.kts)` as text over the comments stripped (`strip`, `blocks`, `statements`):
+  plugins give the language, `java-platform` a BOM, a build with no language plugin and no dependency is an aggregator, Java by
+  default for one with dependencies; `project(":x")` is a `Local` link from the nearest settings' directory (`gradleRoot`); `libs.`
+  accessors stay as they are. `sbt.go` reads `build.sbt`: every `lazy val x = project` is a project, the build's directory one is
+  this manifest and the others its `Subs` at `<dir>/build.sbt`. `dotnet.go` reads solutions (`.sln` lines, `.slnx` through `walkXML`)
+  and project files (`PackageReference`, its `Version` child, `ProjectReference` links, `PrivateAssets="all"` as dev), and the shared
+  `Directory.Packages.props`, `Directory.Build.props` and `global.json`. Shared files (`Manifest.Shared`, `Versions`) make no module:
+  `collect` (in the job and at publish, on copies so the records stay as stored) expands the `Subs`, resolves the catalog's
+  accessors and plugins and the lock file's versions (`gradleResolve`), and gives .NET projects the nearest central versions,
+  frameworks and SDK. What a text reader did not resolve is `Manifest.Unresolved`, the module's problem `module-unresolved`. Gradle
+  and sbt names are Maven coordinates (`family`). `packages` reads a coordinate per Gradle build file that publishes.
 - Languages and the links between them (MR3, `bridges.go`): the job asks GitHub for the repository's languages
   (`github.Source.Languages`, `GET /repos/{o}/{n}/languages`, ETag-cached; the last known kept when it fails) into
   `Modules.Languages`; `LanguagesOf` is each with 5% or more of the bytes and each language of a module that counts, the summary's
