@@ -110,7 +110,9 @@ CREATE TABLE item (key TEXT PRIMARY KEY, kind TEXT NOT NULL,
    specs for its source; `NotifySource` does the same for per-source specs of a source. A running job runs once more after it finishes;
    an entry in retry backoff keeps its retry time. A burst of pushes gives one run, or one run plus one follow-up.
 4. **Budget gate**: before a start the job's priority must leave `Budget.Remaining(source, owner)` above its reserve (backfill 40%,
-   scheduled 15%, event 2%); a held entry waits until `reset`. Each job runs under its `Timeout`.
+   scheduled 15%, event 2%); a held entry waits until `reset`. Each job runs under its `Timeout`, and its context carries that reserve
+   as its floor (`lib/floor`): the GitHub transport refuses a request below it before sending (`floor.Reached`), so the reserve holds
+   while a job runs, not only when it starts (the requests already in flight may each spend one more call).
 5. **Result handling** (one transaction for item row and `next_due_at`, then `Publish` via `Publisher.Update`):
    - success -> `attempts=0`, error cleared, `next_due_at = now + TTL ± 10%`; `Unchanged` (304 or equal SHA) updates `checked_at` only.
    - transient -> `attempts++`, error code stored, payload and `fetched_at` kept (stale-while-error), retry after full jitter between
@@ -119,6 +121,9 @@ CREATE TABLE item (key TEXT PRIMARY KEY, kind TEXT NOT NULL,
      reset by one success. The attempt is not counted and the row is untouched; a pause in force is not extended, so one limit seen
      by several jobs in flight pauses once.
    - auth failed (401) -> pause the source 5 min, doubling to 1 h, likewise without an attempt.
+   - floor reached -> the job stopped at its floor: no attempt, the row untouched, no pause (other jobs of the source with a lower
+     floor run on); due again at the reset (at least one pace later). What it read is in the transport's conditional cache, so the
+     next run's repeated requests are 304s, which cost nothing.
    - permanent (permission errors, a recovered panic with code `panic`) -> error recorded, next due after 24 h, or at the first start of
      a new release.
    - a job that reports `not_found`, `no_content`, `too_large` or `unsupported` stores that state as a normal result.

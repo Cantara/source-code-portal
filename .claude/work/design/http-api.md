@@ -157,7 +157,7 @@ gauges read live state at scrape). Labels use route patterns and kinds, never id
 | `scp_http_requests_total` | counter | listener, pattern, method, code | httpapi |
 | `scp_http_request_duration_seconds` | histogram | listener, pattern | httpapi |
 | `scp_webhook_deliveries_total` | counter | event, result (accepted, duplicate, ping, ignored, invalid_signature, too_large, malformed, unsupported_media_type) | webhook |
-| `scp_sync_jobs_total` | counter | kind, result (ok, not_modified, error, rate_limited) | sync |
+| `scp_sync_jobs_total` | counter | kind, result (ok, not_modified, error, rate_limited, floor) | sync |
 | `scp_sync_job_duration_seconds` | histogram | kind | sync |
 | `scp_sync_queue_depth` | gauge | | sync (due and waiting) |
 | `scp_sync_running` | gauge | | sync |

@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -14,6 +15,7 @@ import (
 
 	"go.uber.org/goleak"
 
+	"github.com/cantara/source-code-portal/internal/lib/floor"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 	"github.com/cantara/source-code-portal/internal/platform/store"
 )
@@ -215,6 +217,52 @@ func TestRateLimitPausesWithoutAttempt(t *testing.T) {
 		time.Sleep(2 * time.Minute)
 		if c.n.Load() != 2 || r.stored("list/gh").State != snapshot.StateOK {
 			t.Errorf("runs after the pause = %d", c.n.Load())
+		}
+		r.stop()
+	})
+}
+
+type floorErr struct{ until time.Time }
+
+func (e floorErr) Error() string                   { return "floor reached" }
+func (e floorErr) FloorReached() (time.Time, bool) { return e.until, true }
+
+// TestFloorStopsWithoutAttemptOrPause: a job that stops at its rate floor writes nothing, counts no attempt, pauses no source (the
+// other job of the source runs on) and runs again at the reset; the floor it runs under is its priority's reserve.
+func TestFloorStopsWithoutAttemptOrPause(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		reset := time.Now().Add(40 * time.Minute)
+		var runs, others atomic.Int32
+		floors := make(chan float64, 8)
+		r, _ := catalogueRig(t, t.TempDir(), nil, func(ctx context.Context, j Job) (Result, error) {
+			if j.Repo != "acme/a" {
+				others.Add(1)
+				return Result{}, nil
+			}
+			floors <- floor.Of(ctx)
+			if runs.Add(1) == 1 {
+				return Result{}, errors.Join(errors.New("reading"), floorErr{until: reset})
+			}
+			return Result{Payload: []byte("done")}, nil
+		})
+		r.run()
+		time.Sleep(time.Minute)
+		if f := <-floors; f != PrioBackfill.reserve() {
+			t.Errorf("floor = %v, want the backfill reserve %v", f, PrioBackfill.reserve())
+		}
+		if it := r.stored("commits/acme/a"); it.Attempts != 0 || it.ErrCode != "" {
+			t.Errorf("stopped at the floor, stored %+v", it)
+		}
+		if others.Load() != 1 {
+			t.Errorf("the source's other job ran %d times, want 1: no pause", others.Load())
+		}
+		time.Sleep(38 * time.Minute)
+		if runs.Load() != 1 {
+			t.Errorf("ran again before the reset: %d", runs.Load())
+		}
+		time.Sleep(2 * time.Minute)
+		if runs.Load() != 2 || r.stored("commits/acme/a").State != snapshot.StateOK {
+			t.Errorf("after the reset: runs %d, stored %+v", runs.Load(), r.stored("commits/acme/a"))
 		}
 		r.stop()
 	})

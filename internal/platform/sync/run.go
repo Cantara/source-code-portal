@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"time"
 
+	"github.com/cantara/source-code-portal/internal/lib/floor"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 	"github.com/cantara/source-code-portal/internal/platform/store"
 )
@@ -95,7 +96,7 @@ func (e *Engine) start(ctx context.Context, en *entry) {
 	j := Job{Key: en.key, Source: en.source, Repo: en.repo, Prev: en.item, Event: en.prio == PrioEvent}
 	go func() {
 		started := time.Now()
-		jctx, cancel := context.WithTimeout(ctx, en.spec.Timeout)
+		jctx, cancel := context.WithTimeout(floor.With(ctx, en.prio.reserve()), en.spec.Timeout)
 		defer cancel()
 		res, err := safeRun(jctx, en.spec, j)
 		e.done <- outcome{e: en, res: res, err: err, started: started}
@@ -138,6 +139,8 @@ func (e *Engine) finish(ctx context.Context, o outcome) {
 		result = "ok"
 	case class == classRate:
 		result = "rate_limited"
+	case class == classFloor:
+		result = "floor"
 	}
 	e.observe(en.spec.Kind, result, now.Sub(o.started))
 	switch class {
@@ -153,6 +156,11 @@ func (e *Engine) finish(ctx context.Context, o outcome) {
 	case classTransient:
 		en.item = failed(en.item, o.err)
 		en.due, en.backoff = now.Add(backoff(en.item.Attempts)), true
+	case classFloor: // stopped at its rate floor: not an attempt, no pause; it runs at the reset, when the budget admits it again
+		en.due, en.backoff = retryAt, false
+		if earliest := now.Add(pace); en.due.Before(earliest) {
+			en.due = earliest
+		}
 	case classWaiting: // what it holds stays; an event (a credential arrived) runs it again at once
 		en.due = now.Add(min(waitRetry, e.TTLOf(en.spec, en.source)))
 	}
@@ -160,9 +168,9 @@ func (e *Engine) finish(ctx context.Context, o outcome) {
 		en.due, en.prio = en.settled(now), PrioEvent
 	}
 	en.dirty = false
-	if class == classRate || class == classAuth {
+	if class == classRate || class == classAuth || class == classFloor {
 		e.mu.Unlock()
-		return // not an attempt: the row is untouched and the job runs after the pause
+		return // not an attempt: the row is untouched and the job runs after the pause or the reset
 	}
 	en.item.NextDue = en.due
 	it, spec := en.item, en.spec

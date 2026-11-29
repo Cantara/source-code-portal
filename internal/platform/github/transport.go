@@ -8,9 +8,11 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/cantara/source-code-portal/internal/lib/floor"
 	"github.com/cantara/source-code-portal/internal/lib/lru"
 )
 
@@ -22,8 +24,9 @@ const (
 // notModifiedHeader marks a response replayed from the conditional cache after a 304.
 const notModifiedHeader = "X-Scp-Not-Modified"
 
-// scpTransport sits below authentication: it limits requests in flight, sends conditional GETs and replays the cached body on
-// 304 (go-github treats a 304 as an error), and records the rate-limit headers of every response.
+// scpTransport sits below authentication: it refuses a request below the job's rate floor (floor.Of), limits requests in flight,
+// sends conditional GETs and replays the cached body on 304 (go-github treats a 304 as an error), and records the rate-limit headers
+// of every response.
 type scpTransport struct {
 	base  http.RoundTripper
 	cache *etagCache
@@ -75,6 +78,9 @@ func (k *keyLocks) lock(ctx context.Context, key string) (func(), bool) {
 }
 
 func (t *scpTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if err := t.belowFloor(req); err != nil {
+		return nil, err
+	}
 	if req.Method == http.MethodGet {
 		if key := cacheKey(t.rate, req); key != "" {
 			unlock, ok := t.same.lock(req.Context(), key)
@@ -143,6 +149,20 @@ func (t *scpTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		resp.Body = io.NopCloser(bytes.NewReader(body))
 	}
 	return resp, nil
+}
+
+// belowFloor refuses a request when the credential's core limit is below the floor the job's context carries: the job stops and
+// runs again at the reset instead of spending the share kept for others. GraphQL has a limit of its own and is not checked; a
+// request with no floor, or before any limit is known, passes. Requests already in flight may each spend one more call.
+func (t *scpTransport) belowFloor(req *http.Request) error {
+	f := floor.Of(req.Context())
+	if f <= 0 || t.rate == nil || strings.HasSuffix(req.URL.Path, "/graphql") {
+		return nil
+	}
+	if left, reset := t.rate.remaining(); left < f {
+		return floor.Reached{Left: left, Floor: f, Until: reset}
+	}
+	return nil
 }
 
 // cacheKey binds an entry to the credential (its rate book: one per token and per App installation), as GitHub's ETags depend on who
