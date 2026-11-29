@@ -319,6 +319,25 @@ paths:
         "304": { $ref: "#/components/responses/NotModified" }
         "308": { $ref: "#/components/responses/Moved" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /repos/{owner}/{name}/modules/{modulePath}:
+    get:
+      operationId: getModule
+      summary: One module of a repository with its dependencies, the repositories that use it and its published package
+      parameters:
+        - { name: owner, in: path, required: true, schema: { type: string } }
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: modulePath, in: path, required: true, description: "The module's directory, percent-encoded into one segment (crates%2Fcore)",
+            schema: { type: string } }
+      responses:
+        "200":
+          description: The module
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModuleDetail" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "308": { $ref: "#/components/responses/Moved" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /repos/{owner}/{name}/history:
     get:
       operationId: getHistory
@@ -711,6 +730,7 @@ components:
         release: { oneOf: [{ $ref: "#/components/schemas/Release" }, { type: "null" }], description: The latest release; null when there is none or it is not read yet }
         packages: { type: array, items: { $ref: "#/components/schemas/Package" }, description: "The packages it publishes to a registry with their newest release, the newest first; empty when none is known" }
         language: { type: string, description: Language of the first package manifest; empty when there is none }
+        monorepo: { $ref: "#/components/schemas/Monorepo" }
         groups: { type: array, items: { type: string }, description: Group ids in configuration order }
         health: { oneOf: [{ $ref: "#/components/schemas/Health" }, { type: "null" }], description: Null for an archived or deprecated repository }
         freshness: { $ref: "#/components/schemas/Freshness" }
@@ -718,7 +738,7 @@ components:
     ActivityLevel: { type: string, enum: [active, recent, quiet, dormant, archived], description: "How recently the work that counts changed a repository; the ages are in /rules" }
     Rules:
       type: object
-      required: [windowDays, levels, severities, activity, findings, features]
+      required: [windowDays, levels, severities, activity, findings, modules, features]
       properties:
         windowDays: { type: integer, description: The days the activity counts cover }
         features:
@@ -734,6 +754,10 @@ components:
         activity: { type: array, items: { $ref: "#/components/schemas/ActivityRule" } }
         findings:
           type: array
+          items: { $ref: "#/components/schemas/FindingKind" }
+        modules:
+          type: array
+          description: "The problems of reading a repository's modules; none costs health"
           items: { $ref: "#/components/schemas/FindingKind" }
     LevelRule:
       type: object
@@ -841,6 +865,7 @@ components:
         descriptor: { $ref: "#/components/schemas/Descriptor" }
         commits: { type: array, items: { $ref: "#/components/schemas/Commit" }, description: The latest default-branch commits }
         commitsFreshness: { $ref: "#/components/schemas/Freshness" }
+        modules: { $ref: "#/components/schemas/Modules" }
     GroupRef:
       type: object
       required: [id, name]
@@ -1554,7 +1579,7 @@ components:
       required: [path, ecosystem, name, version, language, buildTool, toolchain, dependencies, problems]
       properties:
         path: { type: string }
-        ecosystem: { type: string, enum: [go, npm, maven, cargo, pypi] }
+        ecosystem: { type: string, enum: [go, npm, nx, maven, cargo, pypi] }
         name: { type: string, description: "Go module path, npm package name, Maven groupId:artifactId, crate or Python project name; empty when the file names none" }
         version: { type: string }
         language: { type: string }
@@ -1576,6 +1601,7 @@ components:
         version: { type: string, description: The requirement as written; empty when none }
         scope: { type: string, enum: [runtime, dev, peer, optional, provided, test, indirect, tool, parent, import] }
         repos: { type: array, items: { type: string }, description: Addresses of the catalogued repositories that declare this name }
+        module: { type: string, description: "The path of the module of the same repository that declares this name; absent when none does" }
     RepoLink:
       type: object
       required: [address, owner, name, via]
@@ -1584,6 +1610,80 @@ components:
         owner: { type: string }
         name: { type: string }
         via: { type: array, items: { type: string }, description: The dependency names that link the two repositories }
+        modules: { type: array, items: { type: string }, description: "In a repository of several modules, the paths of the modules that make the link; absent otherwise" }
+    Monorepo:
+      type: object
+      description: "Present when the repository holds two or more modules that count: modules without a role (not samples, docs, deployment, tests, benchmarks or tools), aggregators and BOMs not counted"
+      required: [modules, ecosystems]
+      properties:
+        modules: { type: integer }
+        ecosystems: { type: array, items: { type: string }, description: The ecosystems of the modules counted, in order of first appearance }
+    Modules:
+      type: object
+      description: "A repository's modules as a list in depth-first order; each node names its parent. Present on a repository's detail when it has two or more nodes"
+      required: [nodes, read, problems]
+      properties:
+        nodes: { type: array, items: { $ref: "#/components/schemas/Module" } }
+        runner: { type: string, description: "The task runner at the root: nx, turbo or lerna; absent when none" }
+        read:
+          type: object
+          required: [files, of]
+          properties:
+            files: { type: integer, description: The build files read }
+            of: { type: integer, description: The build files found }
+        problems: { type: array, items: { $ref: "#/components/schemas/FileProblem" }, description: "module-cut, module-ceiling, module-partial and the root aggregator's module-missing" }
+    Module:
+      type: object
+      required: [path, name, label, kind, ecosystems, language, buildTool, toolchains, version, members, links, readme, problems]
+      properties:
+        path: { type: string, description: "The directory; empty for the root module" }
+        name: { type: string, description: "The build file's own name (groupId:artifactId, a package or crate name, a Go module path); empty when none" }
+        label: { type: string, description: "The name's last part, else the directory's last segment" }
+        kind: { type: string, enum: [module, aggregator, bom] }
+        role: { type: string, enum: [samples, deploy, docs, test, bench, tools], description: "From its directory or a test kit's name; absent when none. A module with a role is not counted" }
+        ecosystems: { type: array, items: { type: string } }
+        language: { type: string }
+        buildTool: { type: string }
+        toolchains: { type: array, items: { $ref: "#/components/schemas/ModuleToolchain" } }
+        version: { type: string }
+        parent: { type: string, description: "The parent's path; absent when the parent is the repository" }
+        members: { type: array, items: { type: string }, description: "The paths of its members, in declared order" }
+        links: { type: array, items: { $ref: "#/components/schemas/ModuleLink" } }
+        readme: { type: boolean, description: "Its directory holds a README.md" }
+        problems: { type: array, items: { $ref: "#/components/schemas/FileProblem" } }
+    ModuleToolchain:
+      type: object
+      required: [name, version, file]
+      properties:
+        name: { type: string }
+        version: { type: string }
+        file: { type: string, description: The build file that states it }
+    ModuleLink:
+      type: object
+      required: [to, kind, via]
+      properties:
+        to: { type: string, description: "The path of a module of the same repository" }
+        kind: { type: string, enum: [build, bridge, contract] }
+        via: { type: string, description: "What links them: a dependency's name" }
+    ModuleRef:
+      type: object
+      required: [path, label]
+      properties:
+        path: { type: string }
+        label: { type: string }
+    ModuleDetail:
+      type: object
+      required: [address, module, dependencies, usedBy, usedIn, package, parent, members, freshness]
+      properties:
+        address: { type: string, description: The repository's address }
+        module: { $ref: "#/components/schemas/Module" }
+        dependencies: { type: array, items: { $ref: "#/components/schemas/Dependency" }, description: "Every dependency its build files declare" }
+        usedBy: { type: array, items: { $ref: "#/components/schemas/RepoLink" }, description: "Catalogued repositories that depend on it" }
+        usedIn: { type: array, items: { $ref: "#/components/schemas/ModuleRef" }, description: "The modules of the same repository that depend on it" }
+        package: { oneOf: [{ $ref: "#/components/schemas/Package" }, { type: "null" }], description: "What it publishes, when a registry is known to hold it" }
+        parent: { oneOf: [{ $ref: "#/components/schemas/ModuleRef" }, { type: "null" }], description: "Null when the parent is the repository" }
+        members: { type: array, items: { $ref: "#/components/schemas/ModuleRef" } }
+        freshness: { $ref: "#/components/schemas/Freshness" }
     RepoList:
       type: object
       required: [repos]

@@ -13,7 +13,7 @@ from a repository and how to describe it.
 | Latest commits | the 30 newest commits of the default branch |
 | Release | the latest GitHub release, else the newest version of a package the repository publishes (`pom.xml`, `package.json`: below) |
 | Title, owners, lifecycle, tags, links | the optional `scp.yaml` descriptor (below) |
-| Technology and dependencies | up to 30 package manifests: `go.mod`, `package.json`, `pom.xml`, `Cargo.toml` and `pyproject.toml`, at most four directories deep, outside `node_modules`, `vendor`, `test`, `tests`, `testdata`, `example`, `examples`, `fixtures` and hidden directories |
+| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml` and `pyproject.toml`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
 
 A document's front matter may set `title`, `order` (a number; lower comes first) and `hidden: true` (rendered and linkable, but not
 listed):
@@ -42,7 +42,36 @@ and `poetry.lock` beside it). A dependency whose name another catalogued reposit
 (Go module path, npm package name, Maven `groupId:artifactId`) links the two repositories: each page lists what it uses and what uses it.
 A file over 512 KiB, or one that does not parse, is listed with the problem.
 
-Packages are what the repository publishes, read from its build files up to two directories deep. The newest stable release (no
+### Modules
+
+A repository that holds several projects (a Maven parent with its modules, a Cargo, npm, pnpm, uv or Go workspace, or a Rust
+backend, a Go tool and a web app side by side) is shown with its modules. The portal reads them from the build files alone:
+
+- **A module is a directory with a build file.** Two build files in one directory are one module with two ecosystems. A Tauri app
+  (`src-tauri/Cargo.toml` below a `package.json` that uses `@tauri-apps/api` or `@tauri-apps/cli`) and a napi-rs package
+  (`native/Cargo.toml` below a `package.json` that uses `@napi-rs/cli`) are one module.
+- **A parent lists its members**: `<modules>` in a POM (in its profiles too), `[workspace] members` and `exclude` in `Cargo.toml`,
+  `workspaces` in `package.json`, `packages` in `pnpm-workspace.yaml` (`!` leaves one out) and `lerna.json`, `use` in `go.work`, and
+  `[tool.uv.workspace] members` and `exclude` in `pyproject.toml`. Patterns take `*`, `?` and `**`. A parent with no code of its own
+  (a POM with `<packaging>pom</packaging>` and modules, a workspace without a package, a `go.work`) is an *aggregator*: a heading for
+  its members, not a module. At the root, an aggregator is the repository itself.
+- **Modules nest at any depth.** A module's parent is the nearest parent that lists it, else the nearest module whose directory holds
+  it, else the repository. A parent may itself be listed by another. Members that list each other are shown under the repository with
+  the problem *Modules list each other*.
+- **A `package.json` is a module** when it has a `name` or a workspace lists it; one with only scripts and tools is not.
+- **A BOM** (a POM with `<packaging>pom</packaging>`, `<dependencyManagement>` and no modules) is shown as a BOM, not counted as a module.
+- **Roles.** A module below `samples`, `sample`, `examples` or `example` is a sample; below `deploy` or `deployment` a deployment;
+  below `docs` or `docsite` documentation; below `tck`, `test` or `tests`, or named `-tck`, `-testkit` or `-testutils`, a test kit;
+  below `bench`, `benches`, `benchmarks` or `loadtest` a benchmark; below `tools` or `scripts` a tool. A module with a role is shown with
+  it, and left out of the count of modules and of the repository's languages.
+- **A monorepo** is a repository with two or more modules that count. A dependency on another module of the same repository (a local
+  `path`, `file:` or `workspace:` dependency, a Go `replace` with a directory, or a name another module declares) links the two.
+
+Every listed member is read. The others are read up to 100 per repository, shallowest first, and up to 1,000 build files in all;
+a run of the portal reads at most 300 build files and reads the rest a minute later. Each cut is told on the repository's page,
+never silent.
+
+Packages are what the repository publishes, read from its build files up to four directories deep. The newest stable release (no
 pre-release, nothing yanked) shows on the release chip and in the page's *Packages* panel.
 
 | Build file | The package | Where it is looked up |

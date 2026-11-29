@@ -13,6 +13,7 @@ const none: Rules = {
   severities: [],
   activity: [],
   findings: [],
+  modules: [],
   features: { pulls: true, issues: true, people: false },
 }
 

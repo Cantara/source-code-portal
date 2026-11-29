@@ -158,6 +158,7 @@ repository; a milestone's row and note arrive with the pull request that builds 
 | EN5 | Enterprise, access lists: per person, from their tokens' listings, fresh within `access.max_age` | two people, two lists; a revoked repository leaves at the next refresh; a refused token makes the list unknown; the lists survive a restart | done |
 | EN6 | Enterprise, the shared fetch through people's tokens: a holder's token per repository, the catalogue the union of the lists | each repository fetched once with a holder's token; no request with a token that cannot read it | done |
 | EN7 | Enterprise, per-viewer views everywhere, the leak and twin tests with two people, the load check | each person sees exactly their set over every route, tool and MCP answer | done |
+| MR1 | Modules of a repository, the model and nesting (`design/manifests.md`, P-132): the rules over the build files, `go.work`, `pnpm-workspace.yaml`, `lerna.json`, Nx `project.json`, the Tauri and napi-rs pairs, the caps and the fetch budget, `modules` and `monorepo` in the API, `GET /api/v1/repos/{o}/{n}/modules/{path}`, the module problems in the rules | the fixtures node by node in `modules_test.go`, `TestModuleAPI`, `TestGetModule`; the load check with 300 modules | built |
 | EN8 | Enterprise, the onboarding page, the operator guide, the plugin and the Guide | a person with no token reaches the portal in three steps | done |
 
 ## 5. How we work

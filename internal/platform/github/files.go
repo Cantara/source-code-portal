@@ -22,17 +22,25 @@ const (
 // 100,000 entries or 7 MB) is read again directory by directory, shallow ones first, at most maxWalk calls: what the walk did not
 // reach is left out, never a failure.
 func (s *Source) Files(ctx context.Context, owner, name string, keep func(dir string) bool) ([]TreeEntry, error) {
-	wanted := func(e TreeEntry) bool { return e.Type == "blob" && (path.Dir(e.Path) == "." || keep(path.Dir(e.Path))) }
+	return s.FilesWhere(ctx, owner, name, keep, nil)
+}
+
+// FilesWhere is Files keeping only the blobs file admits by their whole path (every blob when file is nil), so a search of deep
+// directories for a few kinds of file holds only those.
+func (s *Source) FilesWhere(ctx context.Context, owner, name string, keep, file func(string) bool) ([]TreeEntry, error) {
+	wanted := func(e TreeEntry) bool {
+		return e.Type == "blob" && (path.Dir(e.Path) == "." || keep(path.Dir(e.Path))) && (file == nil || file(e.Path))
+	}
 	entries, truncated, err := s.readTree(ctx, owner, name, "HEAD", true, wanted)
 	if err != nil || !truncated {
 		return entries, err
 	}
 	s.log.Info("tree truncated: walking it", "repo", owner+"/"+name)
-	return s.walk(ctx, owner, name, keep)
+	return s.walk(ctx, owner, name, keep, file)
 }
 
 // walk reads the tree level by level from the root, entering the directories keep admits.
-func (s *Source) walk(ctx context.Context, owner, name string, keep func(dir string) bool) ([]TreeEntry, error) {
+func (s *Source) walk(ctx context.Context, owner, name string, keep, file func(string) bool) ([]TreeEntry, error) {
 	type dir struct{ ref, path string }
 	var out []TreeEntry
 	queue := []dir{{"HEAD", ""}}
@@ -53,7 +61,7 @@ func (s *Source) walk(ctx context.Context, owner, name string, keep func(dir str
 		for _, e := range entries {
 			e.Path = path.Join(d.path, e.Path)
 			switch {
-			case e.Type == "blob":
+			case e.Type == "blob" && (file == nil || file(e.Path)):
 				out = append(out, e)
 			case e.Type == "tree" && keep(e.Path):
 				queue = append(queue, dir{e.SHA, e.Path})

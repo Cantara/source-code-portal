@@ -36,6 +36,7 @@ func view(s *snapshot.Snapshot, e *snapshot.RepoEntry, now time.Time) oapi.Manif
 	out := oapi.Manifests{Manifests: make([]oapi.Manifest, 0, len(ms)), Freshness: oapi.FreshnessOf(fresh, now),
 		Technology: technology(ms), Uses: []oapi.RepoLink{}, UsedBy: []oapi.RepoLink{}}
 	uses := map[snapshot.RepoKey][]string{}
+	mods, _ := ModulesOf(e)
 	for _, m := range ms {
 		om := oapi.Manifest{Path: m.Path, Ecosystem: oapi.ManifestEcosystem(m.Ecosystem), Name: m.Name, Version: m.Version, Language: m.Language,
 			BuildTool: m.BuildTool, Toolchain: make([]oapi.Toolchain, 0, len(m.Toolchain)), Dependencies: make([]oapi.Dependency, 0, len(m.Dependencies)),
@@ -53,7 +54,13 @@ func view(s *snapshot.Snapshot, e *snapshot.RepoEntry, now time.Time) oapi.Manif
 					}
 				}
 			}
-			om.Dependencies = append(om.Dependencies, oapi.Dependency{Name: d.Name, Version: d.Version, Scope: oapi.DependencyScope(d.Scope), Repos: repos})
+			od := oapi.Dependency{Name: d.Name, Version: d.Version, Scope: oapi.DependencyScope(d.Scope), Repos: repos}
+			if own, ok := nodeOf(mods, m.Path); ok && d.Scope != "parent" {
+				if p, ok := declares(mods, ms, m.Ecosystem, d.Name, own); ok {
+					od.Module = &p
+				}
+			}
+			om.Dependencies = append(om.Dependencies, od)
 		}
 		for _, p := range m.Problems {
 			om.Problems = append(om.Problems, oapi.FileProblem{Pointer: p.Pointer, Code: p.Code, Message: p.Message})
@@ -77,7 +84,7 @@ func view(s *snapshot.Snapshot, e *snapshot.RepoEntry, now time.Time) oapi.Manif
 				}
 			}
 		}
-		out.UsedBy = append(out.UsedBy, link(s, k, via))
+		out.UsedBy = append(out.UsedBy, userLink(s, k, via))
 	}
 	return out
 }
@@ -95,6 +102,9 @@ func link(s *snapshot.Snapshot, k snapshot.RepoKey, via []string) oapi.RepoLink 
 func technology(ms []Manifest) oapi.Technology {
 	t := oapi.Technology{Languages: []string{}, BuildTools: []string{}, Toolchains: []oapi.ToolchainVersions{}}
 	for _, m := range ms {
+		if roleOf(dirOf(m.Path), m.Name) != "" {
+			continue // samples, docs, tests and the like are not what the repository is made of
+		}
 		if m.Language != "" && !slices.Contains(t.Languages, m.Language) {
 			t.Languages = append(t.Languages, m.Language)
 		}

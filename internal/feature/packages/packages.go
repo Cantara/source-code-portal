@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	gosync "sync"
@@ -34,10 +35,10 @@ const Kind = "packages"
 const (
 	ttl           = 6 * time.Hour    // pushes and tags notify the job
 	failedAgain   = 30 * time.Minute // a lookup that failed is asked again after this
-	maxDirDepth   = 2                // directories below the root searched for build files
-	maxFiles      = 20               // build files read
+	maxDirDepth   = 4                // directories below the root searched for build files, as deep as a repository's modules
+	maxFiles      = 100              // build files read
 	maxFileBytes  = 256 << 10        // a larger build file is not read
-	maxPackages   = 20               // coordinates looked up
+	maxPackages   = 100              // coordinates looked up
 	lookups       = 8                // lookups of one job at once
 	blobReads     = 4                // build files read at once
 	payloadSchema = 1
@@ -333,12 +334,7 @@ func Repo(_ *snapshot.Snapshot, e *snapshot.RepoEntry, r *oapi.Repo) {
 		if pk.Latest == nil {
 			continue
 		}
-		op := oapi.Package{Ecosystem: pk.Ecosystem, Name: pk.Name, Version: pk.Latest.Version, Url: pk.Latest.URL, Registry: pk.Latest.Registry}
-		if !pk.Latest.Published.IsZero() {
-			at := pk.Latest.Published.UTC()
-			op.PublishedAt = &at
-		}
-		out = append(out, op)
+		out = append(out, toPackage(pk))
 	}
 	slices.SortStableFunc(out, func(a, b oapi.Package) int {
 		switch {
@@ -352,6 +348,31 @@ func Repo(_ *snapshot.Snapshot, e *snapshot.RepoEntry, r *oapi.Repo) {
 		return b.PublishedAt.Compare(*a.PublishedAt)
 	})
 	r.Packages = out
+}
+
+func toPackage(pk Package) oapi.Package {
+	op := oapi.Package{Ecosystem: pk.Ecosystem, Name: pk.Name, Version: pk.Latest.Version, Url: pk.Latest.URL, Registry: pk.Latest.Registry}
+	if !pk.Latest.Published.IsZero() {
+		at := pk.Latest.Published.UTC()
+		op.PublishedAt = &at
+	}
+	return op
+}
+
+// InDir is the package published from a build file in the directory dir of e ("" the root) with its newest release, nil when none.
+func InDir(e *snapshot.RepoEntry, dir string) *oapi.Package {
+	ps, _ := facet.Get(e)
+	for _, pk := range ps {
+		d := path.Dir(pk.Path)
+		if d == "." {
+			d = ""
+		}
+		if d == dir && pk.Latest != nil {
+			op := toPackage(pk)
+			return &op
+		}
+	}
+	return nil
 }
 
 func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {

@@ -1,22 +1,26 @@
-# Package manifests
-Status: as built. Binding order: ../plan.md > this note.
+# Package manifests and modules
+Status: as built (modules: MR1, P-132). Binding order: ../plan.md > this note.
 
 ## Scope
-- `internal/feature/manifests` (feature): per repository, the `go.mod`, `package.json` and `pom.xml` files read as untrusted input, the
-  technology they state (languages, build tools, toolchain versions) and their declared dependencies.
+- `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
+  (languages, build tools, toolchain versions), their declared dependencies, and the tree of modules they make (`modules.go`).
 - Internal dependencies: which catalogued repositories a repository uses and is used by, matched on the names manifests declare.
 - `GET /api/v1/repos/{owner}/{name}/manifests`, a technology and dependency panel on the repository page, a section in the
-  repository's Markdown.
+  repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
+  `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package).
 
 ## Decisions
 - Declared dependencies only: no lockfiles, no registry lookups, no build tools run. The manifest says what the repository asks for.
-- One recursive tree call on `HEAD` finds the files (`github.Files`, with ETag, so an unchanged tree costs nothing); a blob is fetched
+- One recursive tree call on `HEAD` finds the files (`github.FilesWhere`: the build files and the files read for their presence only, with ETag, so an unchanged tree costs nothing); a blob is fetched
   only when its SHA changed or the parser version moved. The tree streams and only the files of the searched directories are kept, so
   a repository of any size costs only what is kept. A tree GitHub truncated (past 100,000 entries or 7 MB) is read again directory by
   directory, the searched ones only, shallow first, at most 100 calls: a giant repository keeps its manifests.
-- Discovery: base names `go.mod`, `package.json`, `pom.xml`; at most 4 directory levels; directories `node_modules`, `vendor`, `testdata`,
-  `test`, `tests`, `example`, `examples`, `fixtures` and any starting with `.` are skipped; shallow paths first, then by path; at most 30
-  files; files over 512 KiB are listed with a `too-large` problem and not fetched.
+- Discovery (`discover`, `reader.readAll`): base names `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`,
+  `project.json` (only with a root `nx.json`), `pom.xml`, `Cargo.toml`, `pyproject.toml`; never inside `node_modules`, `vendor`,
+  `testdata`, `fixtures` or a directory starting with `.`; shallow paths first, then by path; at most 1,000 (`module-ceiling` past it).
+  Every member a read parent lists is read, up to 12 directories deep; the others up to 100 (`module-cut`), at most 4 deep and not
+  inside `test`/`tests`. The reading repeats until no newly listed member waits. A run fetches at most 300 blobs; the rest gives
+  `module-partial` and `Result.Again` (a minute). Files over 512 KiB are listed with a `too-large` problem and not fetched.
 - Parsers are pure functions of the bytes with fixed bounds (1,000 dependencies per file, names 256 bytes, versions 128 bytes, every string
   through `untrusted.Text`); a parse failure is a problem on that file, never a job failure.
   - `go.mod`: `golang.org/x/mod/modfile.ParseLax`: module path, `go`, `toolchain`, `require` (`// indirect` is scope `indirect`), `tool`.
@@ -28,9 +32,30 @@ Status: as built. Binding order: ../plan.md > this note.
     and `runtime` are `runtime`, `provided` and `system` are `provided`, `test`), BOM imports in `dependencyManagement` (scope `import`),
     `properties`; `${name}` is replaced once from the properties and `project.version`/`project.groupId`/`project.parent.version`. Java
     version from `maven.compiler.release`, `maven.compiler.target`, `maven.compiler.source` or `java.version`.
+  - `go.work` (`modfile.ParseWork`): `use` members, local `replace`; `pnpm-workspace.yaml` (YAML): `packages`, `!` excludes;
+    `lerna.json`: `packages`, `npmClient`; Nx `project.json`: `name`, `implicitDependencies`. The existing readers also keep members
+    (`<modules>` with its profiles', `[workspace] members`/`exclude`, `workspaces`, `[tool.uv.workspace]`), whether a file is an
+    aggregator (a POM `pom` with modules, a workspace without a package, an unnamed `package.json` with workspaces) or a BOM (a POM
+    `pom` with `dependencyManagement` and no modules), and its local dependencies (Cargo `path`, npm `file:`/`link:`, a Go `replace`
+    with a directory, `[tool.uv.sources]` `path`).
+- Modules (`build`, rules 1 to 12 of the owner's plan): a node per directory with build files (a Tauri `src-tauri/Cargo.toml` and a
+  napi-rs `native/Cargo.toml` join the `package.json` above); a `package.json` with no name, no members and in no npm workspace is
+  tooling, not a node. Member patterns (`member`, `globMatch`: `*`, `?`, `**` in time bounded by the lengths, 200,000 matches a
+  repository) match the directories holding a build file of the lister's family; a literal member with none gives `module-missing`.
+  The parent: the nearest lister (deepest ancestor, else the longest shared prefix), else the nearest node above it by directory, else
+  the repository; the root's members sit under the repository; a cycle is broken at its first repeat (`module-cycle`). A node is an
+  `aggregator` when all its files are, a `bom` when all its others are BOMs, else a `module`; a root aggregator is not a node. Roles
+  from the first segment of the path that names one (`samples`, `deploy`, `docs`, `test`, `bench`, `tools`) or a `-tck`, `-testkit`,
+  `-testutils` label; a module with a role is not counted and leaves the technology and the summary's language. Links: a local
+  dependency's directory, else a name another node declares in the same namespace (npm and Nx share one); never to an aggregator. The
+  list is depth first: the root module, then the root's declared members, then by path. Monorepo: two or more counted modules.
 - Names: Go the module path, npm the package name, Maven `groupId:artifactId`. A dependency is internal when another catalogued repository
   declares a manifest with the same ecosystem and name; a name declared by several repositories links to each of them.
-- The index (name to repositories, repository to users) is built with each snapshot, like the commit feeds.
+- The index (name to repositories, repository to users) is built with each snapshot, like the commit feeds; a sample's, a deployment's
+  or a document's name provides nothing. A dependency that another module of the same repository declares names it (`module`); a
+  repository of several modules that uses another names the modules that do (`RepoLink.modules`).
+- The module problems (`module-cycle`, `module-missing`, `module-unresolved`, `module-too-large`, `module-cut`, `module-ceiling`,
+  `module-partial`) are described in `GET /api/v1/rules` `modules` (`health.Describe`) and cost no health.
 - Job `manifests` per repository: TTL 6 h plus `EventPush`. Tuning is constants; no config keys.
 
 ## Shapes
@@ -45,6 +70,9 @@ type Manifest struct {
 }
 type Toolchain struct{ Name, Version string }
 type Dependency struct{ Name, Version, Scope string } // runtime dev peer optional provided test indirect tool parent import
+type Modules struct{ Nodes []Module; Runner string; Files, Of int; Problems []Problem } // the facet "modules", ModulesOf(e)
+type Module struct{ Path, Name, Label, Kind, Role string; Ecosystems []string; Language, BuildTool, Version, Parent string
+    Toolchains []ModuleToolchain; Members []string; Links []Link; Readme bool; Problems []Problem; Files []string }
 // The manifests are the facet "manifests" (by path, Of(e)); the index "manifests" (Graph(), passed to NewPublisher) holds who
 // declares a package name and who depends on whom. Repo(e, *oapi.Repo) adds the language to a summary; Summarise(s, e) feeds llms.
 ```
@@ -56,6 +84,10 @@ API `GET /api/v1/repos/{owner}/{name}/manifests`: `technology` (languages, build
 ## Tests
 - `internal/feature/manifests`: `TestGoMod`, `TestPackageJSON`, `TestPOM` (inheritance, interpolation, scopes), `TestPOMHostile` (deep nesting,
   entity declarations, token counts, invalid encodings), `FuzzParsers` (no panic, bounds hold), `TestJob` (discovery rules, blob reuse by
-  SHA, too-large files, empty repositories), `TestAPI`.
+  SHA, too-large files, empty repositories), `TestAPI`; `modules_test.go`: `TestModules` and `TestModuleFacts` (the plan's fixtures node
+  by node: a Maven parent and a BOM, four levels of nesting, globs and excludes, a root module, npm and nested pnpm workspaces, tooling,
+  a mixed repository, nesting by directory, the Tauri pair, a cycle, a missing member, roles, links), `TestModuleLimits` (a deep member
+  past the cap, the cap, the fetch budget over two runs, the ceiling), `TestGlob`, `TestGlobHostile`, `TestModuleAPI`;
+  `internal/app/modulepage` `TestGetModule`; the load check holds a repository of 300 modules.
 - `internal/platform/snapshot` `TestDependencyIndex` (both directions, several providers, self-reference ignored); end to end in
   `cmd/scp/run_test.go`; the panel in `web/src/app/views.test.tsx` and the Playwright smoke.

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -479,5 +480,39 @@ func TestCheckToken(t *testing.T) {
 	}
 	if r := tokenEnd(&http.Response{Header: http.Header{"Github-Authentication-Token-Expiration": {"2024-01-31 06:25:19 -0800"}}}); !r.Equal(time.Date(2024, 1, 31, 14, 25, 19, 0, time.UTC)) {
 		t.Errorf("an end with an offset: %v", r)
+	}
+}
+
+// Two jobs reading one blob at once: the second waits for the first and asks with its ETag, so GitHub answers the body once.
+func TestSameReadsAtOnce(t *testing.T) {
+	srv := githubtest.New(t)
+	id := srv.AddRepo("acme", gh.Repository{Name: new("one")})
+	srv.SetCommits(id, githubtest.Commit{SHA: strings.Repeat("a", 40), Message: "first", AuthorName: "Bo", Date: time.Now()})
+	srv.SetFile(id, "go.mod", "module one\n")
+	s := tokenSource(t, srv, "acme")
+	root, err := s.Tree(t.Context(), "acme", "one", "HEAD", false)
+	if err != nil || len(root) != 1 {
+		t.Fatalf("root = %+v, %v", root, err)
+	}
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if b, err := s.Blob(t.Context(), "acme", "one", root[0].SHA); err != nil || string(b) != "module one\n" {
+				t.Errorf("blob = %q, %v", b, err)
+			}
+		})
+	}
+	wg.Wait()
+	full, unchanged := 0, 0
+	for _, l := range srv.Ledger() {
+		switch {
+		case strings.Contains(l, "/git/blobs/") && strings.HasSuffix(l, " 200"):
+			full++
+		case strings.Contains(l, "/git/blobs/") && strings.HasSuffix(l, " 304"):
+			unchanged++
+		}
+	}
+	if full != 1 || unchanged != 7 {
+		t.Errorf("the blob was answered whole %d times, unchanged %d: %v", full, unchanged, srv.Ledger())
 	}
 }

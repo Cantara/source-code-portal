@@ -2,6 +2,7 @@ package manifests
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"path"
 	"slices"
@@ -25,13 +26,13 @@ type repo struct {
 	blobs int
 }
 
-func (r *repo) Files(_ context.Context, _, _ string, keep func(string) bool) ([]github.TreeEntry, error) {
+func (r *repo) FilesWhere(_ context.Context, _, _ string, keep, file func(string) bool) ([]github.TreeEntry, error) {
 	if r.err != nil {
 		return nil, r.err
 	}
 	var out []github.TreeEntry
 	for p, c := range r.files {
-		if dir := path.Dir(p); dir == "." || keep(dir) {
+		if dir := path.Dir(p); (dir == "." || keep(dir)) && (file == nil || file(p)) {
 			out = append(out, github.TreeEntry{Path: p, Type: "blob", SHA: "blob:" + c, Size: int64(len(c))})
 		}
 	}
@@ -225,16 +226,29 @@ func TestPOMHostile(t *testing.T) {
 }
 
 func FuzzParsers(f *testing.F) {
-	for _, s := range []string{"module x\ngo 1.27\nrequire a v1\n", `{"name":"x","dependencies":{"a":"1"}}`,
-		"<project><groupId>g</groupId><artifactId>a</artifactId><properties><v>${v}</v></properties></project>"} {
+	for _, s := range []string{"module x\ngo 1.27\nrequire a v1\nreplace a => ../a\n", `{"name":"x","dependencies":{"a":"file:../a"},"workspaces":["p/*"]}`,
+		"<project><groupId>g</groupId><artifactId>a</artifactId><packaging>pom</packaging><modules><module>m</module></modules></project>",
+		"[workspace]\nmembers = [\"c/*\"]\n[package]\nname = \"x\"\n[dependencies]\ny = { path = \"../y\" }\n",
+		"[tool.uv.workspace]\nmembers = [\"p/*\"]\n[tool.uv.sources]\nz = { path = \"z\" }\n", "go 1.27\nuse ./a\nuse ./b\n",
+		"packages:\n  - 'a/*'\n  - '!a/x'\n", `{"packages":["p/*"],"npmClient":"yarn"}`, `{"name":"p","implicitDependencies":["q"]}`} {
 		f.Add([]byte(s))
 	}
+	none := func(string) bool { return false }
 	f.Fuzz(func(t *testing.T, b []byte) {
-		for _, m := range []Manifest{parseGoMod(b), parsePackageJSON(b, func(string) bool { return false }), parsePOM(b)} {
-			if len(m.Dependencies) > maxDependencies || len([]rune(m.Name)) > maxName {
-				t.Fatalf("bounds: %d dependencies, name %q", len(m.Dependencies), m.Name)
+		ms := []Manifest{parseGoMod(b), parseGoWork(b), parsePackageJSON(b, none), parsePnpmWorkspace(b), parseLerna(b), parseNxProject(b, none),
+			parsePOM(b), parseCargo(b), parsePyproject(b, none)}
+		for i, m := range ms {
+			if len(m.Dependencies) > maxDependencies || len([]rune(m.Name)) > maxName || len(m.Members) > maxMembers || len(m.Local) > maxMembers {
+				t.Fatalf("bounds: %d dependencies, %d members, %d local, name %q", len(m.Dependencies), len(m.Members), len(m.Local), m.Name)
 			}
+			ms[i].Path = fmt.Sprintf("d%d/%s", i, []string{"go.mod", "go.work", "package.json", "pnpm-workspace.yaml", "lerna.json", "project.json",
+				"pom.xml", "Cargo.toml", "pyproject.toml"}[i])
 		}
+		var files []string
+		for _, m := range ms {
+			files = append(files, m.Path)
+		}
+		build(ms, files, nil) // never panics, whatever the members say
 	})
 }
 

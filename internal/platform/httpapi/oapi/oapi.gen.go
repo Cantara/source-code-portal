@@ -545,6 +545,7 @@ const (
 	ManifestEcosystemGo    ManifestEcosystem = "go"
 	ManifestEcosystemMaven ManifestEcosystem = "maven"
 	ManifestEcosystemNpm   ManifestEcosystem = "npm"
+	ManifestEcosystemNx    ManifestEcosystem = "nx"
 	ManifestEcosystemPypi  ManifestEcosystem = "pypi"
 )
 
@@ -558,6 +559,8 @@ func (e ManifestEcosystem) Valid() bool {
 	case ManifestEcosystemMaven:
 		return true
 	case ManifestEcosystemNpm:
+		return true
+	case ManifestEcosystemNx:
 		return true
 	case ManifestEcosystemPypi:
 		return true
@@ -584,6 +587,78 @@ func (e MeVia) Valid() bool {
 	case MeViaProxy:
 		return true
 	case MeViaToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleKind.
+const (
+	ModuleKindAggregator ModuleKind = "aggregator"
+	ModuleKindBom        ModuleKind = "bom"
+	ModuleKindModule     ModuleKind = "module"
+)
+
+// Valid indicates whether the value is a known member of the ModuleKind enum.
+func (e ModuleKind) Valid() bool {
+	switch e {
+	case ModuleKindAggregator:
+		return true
+	case ModuleKindBom:
+		return true
+	case ModuleKindModule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleRole.
+const (
+	ModuleRoleBench   ModuleRole = "bench"
+	ModuleRoleDeploy  ModuleRole = "deploy"
+	ModuleRoleDocs    ModuleRole = "docs"
+	ModuleRoleSamples ModuleRole = "samples"
+	ModuleRoleTest    ModuleRole = "test"
+	ModuleRoleTools   ModuleRole = "tools"
+)
+
+// Valid indicates whether the value is a known member of the ModuleRole enum.
+func (e ModuleRole) Valid() bool {
+	switch e {
+	case ModuleRoleBench:
+		return true
+	case ModuleRoleDeploy:
+		return true
+	case ModuleRoleDocs:
+		return true
+	case ModuleRoleSamples:
+		return true
+	case ModuleRoleTest:
+		return true
+	case ModuleRoleTools:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleLinkKind.
+const (
+	Bridge   ModuleLinkKind = "bridge"
+	Build    ModuleLinkKind = "build"
+	Contract ModuleLinkKind = "contract"
+)
+
+// Valid indicates whether the value is a known member of the ModuleLinkKind enum.
+func (e ModuleLinkKind) Valid() bool {
+	switch e {
+	case Bridge:
+		return true
+	case Build:
+		return true
+	case Contract:
 		return true
 	default:
 		return false
@@ -1272,7 +1347,9 @@ type DashboardMember struct {
 
 // Dependency defines model for Dependency.
 type Dependency struct {
-	Name string `json:"name"`
+	// Module The path of the module of the same repository that declares this name; absent when none does
+	Module *string `json:"module,omitempty"`
+	Name   string  `json:"name"`
 
 	// Repos Addresses of the catalogued repositories that declare this name
 	Repos []string        `json:"repos"`
@@ -1987,6 +2064,122 @@ type Me struct {
 // MeVia How the viewer is identified; none when anonymous
 type MeVia string
 
+// Module defines model for Module.
+type Module struct {
+	BuildTool  string     `json:"buildTool"`
+	Ecosystems []string   `json:"ecosystems"`
+	Kind       ModuleKind `json:"kind"`
+
+	// Label The name's last part, else the directory's last segment
+	Label    string       `json:"label"`
+	Language string       `json:"language"`
+	Links    []ModuleLink `json:"links"`
+
+	// Members The paths of its members, in declared order
+	Members []string `json:"members"`
+
+	// Name The build file's own name (groupId:artifactId, a package or crate name, a Go module path); empty when none
+	Name string `json:"name"`
+
+	// Parent The parent's path; absent when the parent is the repository
+	Parent *string `json:"parent,omitempty"`
+
+	// Path The directory; empty for the root module
+	Path     string        `json:"path"`
+	Problems []FileProblem `json:"problems"`
+
+	// Readme Its directory holds a README.md
+	Readme bool `json:"readme"`
+
+	// Role From its directory or a test kit's name; absent when none. A module with a role is not counted
+	Role       *ModuleRole       `json:"role,omitempty"`
+	Toolchains []ModuleToolchain `json:"toolchains"`
+	Version    string            `json:"version"`
+}
+
+// ModuleKind defines model for Module.Kind.
+type ModuleKind string
+
+// ModuleRole From its directory or a test kit's name; absent when none. A module with a role is not counted
+type ModuleRole string
+
+// ModuleDetail defines model for ModuleDetail.
+type ModuleDetail struct {
+	// Address The repository's address
+	Address string `json:"address"`
+
+	// Dependencies Every dependency its build files declare
+	Dependencies []Dependency `json:"dependencies"`
+	Freshness    Freshness    `json:"freshness"`
+	Members      []ModuleRef  `json:"members"`
+	Module       Module       `json:"module"`
+
+	// Package What it publishes, when a registry is known to hold it
+	Package *Package `json:"package"`
+
+	// Parent Null when the parent is the repository
+	Parent *ModuleRef `json:"parent"`
+
+	// UsedBy Catalogued repositories that depend on it
+	UsedBy []RepoLink `json:"usedBy"`
+
+	// UsedIn The modules of the same repository that depend on it
+	UsedIn []ModuleRef `json:"usedIn"`
+}
+
+// ModuleLink defines model for ModuleLink.
+type ModuleLink struct {
+	Kind ModuleLinkKind `json:"kind"`
+
+	// To The path of a module of the same repository
+	To string `json:"to"`
+
+	// Via What links them: a dependency's name
+	Via string `json:"via"`
+}
+
+// ModuleLinkKind defines model for ModuleLink.Kind.
+type ModuleLinkKind string
+
+// ModuleRef defines model for ModuleRef.
+type ModuleRef struct {
+	Label string `json:"label"`
+	Path  string `json:"path"`
+}
+
+// ModuleToolchain defines model for ModuleToolchain.
+type ModuleToolchain struct {
+	// File The build file that states it
+	File    string `json:"file"`
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// Modules A repository's modules as a list in depth-first order; each node names its parent. Present on a repository's detail when it has two or more nodes
+type Modules struct {
+	Nodes []Module `json:"nodes"`
+
+	// Problems module-cut, module-ceiling, module-partial and the root aggregator's module-missing
+	Problems []FileProblem `json:"problems"`
+	Read     struct {
+		// Files The build files read
+		Files int `json:"files"`
+
+		// Of The build files found
+		Of int `json:"of"`
+	} `json:"read"`
+
+	// Runner The task runner at the root: nx, turbo or lerna; absent when none
+	Runner *string `json:"runner,omitempty"`
+}
+
+// Monorepo Present when the repository holds two or more modules that count: modules without a role (not samples, docs, deployment, tests, benchmarks or tools), aggregators and BOMs not counted
+type Monorepo struct {
+	// Ecosystems The ecosystems of the modules counted
+	Ecosystems []string `json:"ecosystems"`
+	Modules    int      `json:"modules"`
+}
+
 // Package defines model for Package.
 type Package struct {
 	// Ecosystem The package manager: maven, npm, ...
@@ -2338,7 +2531,10 @@ type Repo struct {
 
 	// License SPDX id; empty when unknown
 	License string `json:"license"`
-	Name    string `json:"name"`
+
+	// Monorepo Present when the repository holds two or more modules that count: modules without a role (not samples, docs, deployment, tests, benchmarks or tools), aggregators and BOMs not counted
+	Monorepo *Monorepo `json:"monorepo,omitempty"`
+	Name     string    `json:"name"`
 
 	// NotPublic Public on GitHub, but an administrator chose that only signed-in viewers see it here (Admin › Who sees what); only such a viewer reads it
 	NotPublic bool `json:"notPublic"`
@@ -2375,7 +2571,10 @@ type RepoDetail struct {
 
 	// Group The first of its groups in configuration order, the page above it; null when it is in none
 	Group *GroupRef `json:"group"`
-	Repo  Repo      `json:"repo"`
+
+	// Modules A repository's modules as a list in depth-first order; each node names its parent. Present on a repository's detail when it has two or more nodes
+	Modules *Modules `json:"modules,omitempty"`
+	Repo    Repo     `json:"repo"`
 
 	// Title The descriptor title
 	Title string `json:"title"`
@@ -2397,8 +2596,11 @@ type RepoFinding struct {
 // RepoLink defines model for RepoLink.
 type RepoLink struct {
 	Address string `json:"address"`
-	Name    string `json:"name"`
-	Owner   string `json:"owner"`
+
+	// Modules In a repository of several modules, the paths of the modules that make the link; absent otherwise
+	Modules *[]string `json:"modules,omitempty"`
+	Name    string    `json:"name"`
+	Owner   string    `json:"owner"`
 
 	// Via The dependency names that link the two repositories
 	Via []string `json:"via"`
@@ -2424,8 +2626,11 @@ type Rules struct {
 		// Pulls The open pull requests
 		Pulls bool `json:"pulls"`
 	} `json:"features"`
-	Findings   []FindingKind  `json:"findings"`
-	Levels     []LevelRule    `json:"levels"`
+	Findings []FindingKind `json:"findings"`
+	Levels   []LevelRule   `json:"levels"`
+
+	// Modules The problems of reading a repository's modules; none costs health
+	Modules    []FindingKind  `json:"modules"`
 	Severities []SeverityRule `json:"severities"`
 
 	// WindowDays The days the activity counts cover
@@ -2830,6 +3035,9 @@ type ServerInterface interface {
 	// GetManifests The repository's package manifests, the technology they state and its internal dependencies
 	// (GET /repos/{owner}/{name}/manifests)
 	GetManifests(w http.ResponseWriter, r *http.Request, owner string, name string)
+	// GetModule One module of a repository with its dependencies, the repositories that use it and its published package
+	// (GET /repos/{owner}/{name}/modules/{modulePath})
+	GetModule(w http.ResponseWriter, r *http.Request, owner string, name string, modulePath string)
 	// GetRules The rules the portal judges by, in their current terms
 	// (GET /rules)
 	GetRules(w http.ResponseWriter, r *http.Request)
@@ -3987,6 +4195,50 @@ func (siw *ServerInterfaceWrapper) GetManifests(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetModule operation middleware
+func (siw *ServerInterfaceWrapper) GetModule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "owner" -------------
+	var owner string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "owner", r.PathValue("owner"), &owner, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "owner", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", r.PathValue("name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "modulePath" -------------
+	var modulePath string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "modulePath", r.PathValue("modulePath"), &modulePath, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "modulePath", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetModule(w, r, owner, name, modulePath)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetRules operation middleware
 func (siw *ServerInterfaceWrapper) GetRules(w http.ResponseWriter, r *http.Request) {
 
@@ -4269,6 +4521,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}/docs", wrapper.ListDocs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}/docs/{docId}", wrapper.GetDoc)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}/manifests", wrapper.GetManifests)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}/modules/{modulePath}", wrapper.GetModule)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}/history", wrapper.GetHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/pages/{page}", wrapper.GetPage)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/rules", wrapper.GetRules)
@@ -5365,6 +5618,71 @@ func (response GetManifests404ApplicationProblemPlusJSONResponse) VisitGetManife
 	return err
 }
 
+type GetModuleRequestObject struct {
+	Owner      string `json:"owner"`
+	Name       string `json:"name"`
+	ModulePath string `json:"modulePath"`
+}
+
+type GetModuleResponseObject interface {
+	VisitGetModuleResponse(w http.ResponseWriter) error
+}
+
+type GetModule200ResponseHeaders struct {
+	ETag *string
+}
+
+type GetModule200JSONResponse struct {
+	Body    ModuleDetail
+	Headers GetModule200ResponseHeaders
+}
+
+func (response GetModule200JSONResponse) VisitGetModuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ETag != nil {
+		w.Header().Set("ETag", fmt.Sprint(*response.Headers.ETag))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetModule304Response = NotModifiedResponse
+
+func (response GetModule304Response) VisitGetModuleResponse(w http.ResponseWriter) error {
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetModule308Response = MovedResponse
+
+func (response GetModule308Response) VisitGetModuleResponse(w http.ResponseWriter) error {
+	w.Header().Set("Location", fmt.Sprint(response.Headers.Location))
+	w.WriteHeader(308)
+	return nil
+}
+
+type GetModule404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetModule404ApplicationProblemPlusJSONResponse) VisitGetModuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRulesRequestObject struct {
 }
 
@@ -5631,6 +5949,9 @@ type StrictServerInterface interface {
 	// GetManifests The repository's package manifests, the technology they state and its internal dependencies
 	// (GET /repos/{owner}/{name}/manifests)
 	GetManifests(ctx context.Context, request GetManifestsRequestObject) (GetManifestsResponseObject, error)
+	// GetModule One module of a repository with its dependencies, the repositories that use it and its published package
+	// (GET /repos/{owner}/{name}/modules/{modulePath})
+	GetModule(ctx context.Context, request GetModuleRequestObject) (GetModuleResponseObject, error)
 	// GetRules The rules the portal judges by, in their current terms
 	// (GET /rules)
 	GetRules(ctx context.Context, request GetRulesRequestObject) (GetRulesResponseObject, error)
@@ -6173,6 +6494,34 @@ func (sh *strictHandler) GetManifests(w http.ResponseWriter, r *http.Request, ow
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetManifestsResponseObject); ok {
 		if err := validResponse.VisitGetManifestsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetModule operation middleware
+func (sh *strictHandler) GetModule(w http.ResponseWriter, r *http.Request, owner string, name string, modulePath string) {
+	var request GetModuleRequestObject
+
+	request.Owner = owner
+	request.Name = name
+	request.ModulePath = modulePath
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetModule(ctx, request.(GetModuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetModule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetModuleResponseObject); ok {
+		if err := validResponse.VisitGetModuleResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

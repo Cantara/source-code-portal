@@ -308,6 +308,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/repos/{owner}/{name}/modules/{modulePath}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** One module of a repository with its dependencies, the repositories that use it and its published package */
+    get: operations["getModule"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/repos/{owner}/{name}/history": {
     parameters: {
       query?: never
@@ -709,6 +726,7 @@ export interface components {
       packages: components["schemas"]["Package"][]
       /** @description Language of the first package manifest; empty when there is none */
       language: string
+      monorepo?: components["schemas"]["Monorepo"]
       /** @description Group ids in configuration order */
       groups: string[]
       /** @description Null for an archived or deprecated repository */
@@ -741,6 +759,8 @@ export interface components {
       severities: components["schemas"]["SeverityRule"][]
       activity: components["schemas"]["ActivityRule"][]
       findings: components["schemas"]["FindingKind"][]
+      /** @description The problems of reading a repository's modules; none costs health */
+      modules: components["schemas"]["FindingKind"][]
     }
     LevelRule: {
       level: components["schemas"]["HealthLevel"]
@@ -844,6 +864,7 @@ export interface components {
       /** @description The latest default-branch commits */
       commits: components["schemas"]["Commit"][]
       commitsFreshness: components["schemas"]["Freshness"]
+      modules?: components["schemas"]["Modules"]
     }
     GroupRef: {
       id: string
@@ -1639,7 +1660,7 @@ export interface components {
     Manifest: {
       path: string
       /** @enum {string} */
-      ecosystem: "go" | "npm" | "maven" | "cargo" | "pypi"
+      ecosystem: "go" | "npm" | "nx" | "maven" | "cargo" | "pypi"
       /** @description Go module path, npm package name, Maven groupId:artifactId, crate or Python project name; empty when the file names none */
       name: string
       version: string
@@ -1662,6 +1683,8 @@ export interface components {
       scope: "runtime" | "dev" | "peer" | "optional" | "provided" | "test" | "indirect" | "tool" | "parent" | "import"
       /** @description Addresses of the catalogued repositories that declare this name */
       repos: string[]
+      /** @description The path of the module of the same repository that declares this name; absent when none does */
+      module?: string
     }
     RepoLink: {
       address: string
@@ -1669,6 +1692,91 @@ export interface components {
       name: string
       /** @description The dependency names that link the two repositories */
       via: string[]
+      /** @description In a repository of several modules, the paths of the modules that make the link; absent otherwise */
+      modules?: string[]
+    }
+    /** @description Present when the repository holds two or more modules that count: modules without a role (not samples, docs, deployment, tests, benchmarks or tools), aggregators and BOMs not counted */
+    Monorepo: {
+      modules: number
+      /** @description The ecosystems of the modules counted */
+      ecosystems: string[]
+    }
+    /** @description A repository's modules as a list in depth-first order; each node names its parent. Present on a repository's detail when it has two or more nodes */
+    Modules: {
+      nodes: components["schemas"]["Module"][]
+      /** @description The task runner at the root: nx, turbo or lerna; absent when none */
+      runner?: string
+      read: {
+        /** @description The build files read */
+        files: number
+        /** @description The build files found */
+        of: number
+      }
+      /** @description module-cut, module-ceiling, module-partial and the root aggregator's module-missing */
+      problems: components["schemas"]["FileProblem"][]
+    }
+    Module: {
+      /** @description The directory; empty for the root module */
+      path: string
+      /** @description The build file's own name (groupId:artifactId, a package or crate name, a Go module path); empty when none */
+      name: string
+      /** @description The name's last part, else the directory's last segment */
+      label: string
+      /** @enum {string} */
+      kind: "module" | "aggregator" | "bom"
+      /**
+       * @description From its directory or a test kit's name; absent when none. A module with a role is not counted
+       * @enum {string}
+       */
+      role?: "samples" | "deploy" | "docs" | "test" | "bench" | "tools"
+      ecosystems: string[]
+      language: string
+      buildTool: string
+      toolchains: components["schemas"]["ModuleToolchain"][]
+      version: string
+      /** @description The parent's path; absent when the parent is the repository */
+      parent?: string
+      /** @description The paths of its members, in declared order */
+      members: string[]
+      links: components["schemas"]["ModuleLink"][]
+      /** @description Its directory holds a README.md */
+      readme: boolean
+      problems: components["schemas"]["FileProblem"][]
+    }
+    ModuleToolchain: {
+      name: string
+      version: string
+      /** @description The build file that states it */
+      file: string
+    }
+    ModuleLink: {
+      /** @description The path of a module of the same repository */
+      to: string
+      /** @enum {string} */
+      kind: "build" | "bridge" | "contract"
+      /** @description What links them: a dependency's name */
+      via: string
+    }
+    ModuleRef: {
+      path: string
+      label: string
+    }
+    ModuleDetail: {
+      /** @description The repository's address */
+      address: string
+      module: components["schemas"]["Module"]
+      /** @description Every dependency its build files declare */
+      dependencies: components["schemas"]["Dependency"][]
+      /** @description Catalogued repositories that depend on it */
+      usedBy: components["schemas"]["RepoLink"][]
+      /** @description The modules of the same repository that depend on it */
+      usedIn: components["schemas"]["ModuleRef"][]
+      /** @description What it publishes, when a registry is known to hold it */
+      package: components["schemas"]["Package"] | null
+      /** @description Null when the parent is the repository */
+      parent: components["schemas"]["ModuleRef"] | null
+      members: components["schemas"]["ModuleRef"][]
+      freshness: components["schemas"]["Freshness"]
     }
     RepoList: {
       repos: components["schemas"]["Repo"][]
@@ -2264,6 +2372,35 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Manifests"]
+        }
+      }
+      304: components["responses"]["NotModified"]
+      308: components["responses"]["Moved"]
+      404: components["responses"]["NotFound"]
+    }
+  }
+  getModule: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        owner: string
+        name: string
+        /** @description The module's directory, percent-encoded into one segment (crates%2Fcore) */
+        modulePath: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The module */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"]
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ModuleDetail"]
         }
       }
       304: components["responses"]["NotModified"]

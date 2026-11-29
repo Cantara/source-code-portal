@@ -21,6 +21,7 @@ import (
 
 	"github.com/cantara/source-code-portal/internal/feature/commits"
 	"github.com/cantara/source-code-portal/internal/feature/docs"
+	"github.com/cantara/source-code-portal/internal/feature/manifests"
 	"github.com/cantara/source-code-portal/internal/platform/config"
 	"github.com/cantara/source-code-portal/internal/platform/github/githubtest"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
@@ -41,6 +42,9 @@ func (m inMemory) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // TestLoad1000 is the M4 load check: a cold start of 1,000 repositories completes within the GitHub budget without hitting the rate
 // limit, a warm start serves them at once, and every page of the API answers quickly under concurrent load.
+// loadMonorepo is the repository of the load check that holds 300 modules.
+const loadMonorepo = 500
+
 func TestLoad1000(t *testing.T) {
 	if race {
 		t.Skip("the load check measures time: it runs without the race detector (make test)")
@@ -66,6 +70,12 @@ func TestLoad1000(t *testing.T) {
 		gh.SetFile(id, "README.md", "# "+name+"\n\nWhat "+name+" does.\n\n## Use\n\nRun it.\n")
 		if i%2 == 0 {
 			gh.SetRelease(id, "v1.0."+fmt.Sprint(i), "Release", time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC))
+		}
+		if i == loadMonorepo { // a monorepo of 300 modules, more than one run of its manifests job reads
+			gh.SetFile(id, "Cargo.toml", "[workspace]\nmembers = [\"crates/*\"]\n")
+			for c := range 300 {
+				gh.SetFile(id, fmt.Sprintf("crates/c%03d/Cargo.toml", c), fmt.Sprintf("[package]\nname = \"c%03d\"\n[dependencies]\nc000 = { path = \"../c000\" }\n", c))
+			}
 		}
 		if i%10 == 0 {
 			gh.SetFile(id, "docs/guide.md", "# Guide\n\nSteps.\n")
@@ -171,7 +181,8 @@ func TestLoad1000(t *testing.T) {
 		"/api/v1/repos/acme/g3-svc-003", "/api/v1/repos/acme/g3-svc-003/docs", "/api/v1/commits?limit=200",
 		"/api/v1/commits?group=g7&limit=50", "/api/v1/repos/acme/g0-svc-100/history", "/api/v1/repos/acme/g0-svc-100/history?q=change+4", "/api/v1/repos/acme/g0-svc-100/history?page=4&limit=25",
 		"/api/v1/snapshot", "/badges/repos/acme/g4-svc-004/last-commit.svg",
-		"/badges/groups/all/repos.svg", "/llms.txt", "/llms-full.txt", "/repos/acme/g0-svc-010/readme.md"}
+		"/badges/groups/all/repos.svg", "/llms.txt", "/llms-full.txt", "/repos/acme/g0-svc-010/readme.md",
+		"/api/v1/repos/acme/g0-svc-500", "/api/v1/repos/acme/g0-svc-500/manifests", "/api/v1/repos/acme/g0-svc-500/modules/crates%2Fc000"}
 	var mu gosync.Mutex
 	took := map[string][]time.Duration{}
 	var wg gosync.WaitGroup
@@ -294,6 +305,9 @@ func complete(s *snapshot.Snapshot) bool {
 			if !fresh[kind] {
 				return false
 			}
+		}
+		if ms, _ := manifests.ModulesOf(e); e.Repo.Name == fmt.Sprintf("g0-svc-%03d", loadMonorepo) && ms.Count() != 300 {
+			return false // read whole: in two runs of its manifests job
 		}
 	}
 	return true

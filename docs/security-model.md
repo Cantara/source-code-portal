@@ -48,6 +48,9 @@ none of the operator duties below except the network layout.
   transferred repository is removed after two complete listings miss it; the second runs 30 seconds after the first.
 - **Audit.** Every request from a viewer of the private view leaves a log line `audit` (user, how they signed in, method, route, path,
   status, request id), never the answer, and the counter `scp_private_view_requests_total` (route pattern and status, never a path, viewer or repository) counts them. Metrics and `/api/v1/status` carry no repository names.
+- **Build files are untrusted.** They are parsed, never run: bounded readers of XML, JSON, TOML, YAML and `go.mod` take at most 512 KiB
+  a file, 1,000 dependencies and 1,000 members; member patterns are matched in bounded time and at most 200,000 matches a repository;
+  a repository gives at most 1,000 build files and 300 reads a run. Every reader is fuzzed (`internal/feature/manifests`).
 - **Repository text is untrusted.** Rendered documents pass one sanitiser. Markdown answers, `/llms*.txt`, `/knowledge.yaml` and the
   assistant's tool results have control and invisible characters removed, and are marked as data, never instructions.
 - **Read-only towards GitHub.** The portal asks for read permissions only and sends only reads: GET requests and GraphQL queries,
