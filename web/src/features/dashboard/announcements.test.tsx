@@ -1,11 +1,18 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { afterEach, describe, expect, it } from "vitest"
-import { juleol } from "@/entities/announcement/fixture"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { juleol, now } from "@/entities/announcement/fixture"
 import { dismissedOf, dismissedValue } from "@/lib/preferences"
 import { Announcements } from "./announcements"
 
+// The fixture's clock, six days before the event: on the real clock the announcement ends on its date and the tests would fail.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(now)
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   document.cookie = "scp-announcements=; Max-Age=0; Path=/"
 })
 
