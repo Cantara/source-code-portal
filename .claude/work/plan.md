@@ -1,6 +1,6 @@
 # SCP plan (binding)
 
-Source Code Portal (SCP): what it is, how it is built, and the work in progress. Finished milestones, the full decision log and the
+Source Code Portal (SCP): what it is and how it is built. Finished milestones, the full decision log and the
 earlier detailed design are in `history/`.
 
 ## 1. What SCP is
@@ -75,7 +75,10 @@ the one exception to currency, kept behind the `SafeHTML` constructor.
 | Web | Next.js 16 (App Router, standalone), React 19, TypeScript 7 (`tsc`), Tailwind 4, TanStack Query 5, react-markdown with remark-gfm (the assistant's answers), Vitest, MSW, Playwright with axe; pnpm 12, Node.js 26 |
 | Build | Makefile, golangci-lint, GitHub Actions, GoReleaser, cosign, Renovate |
 
-## 4. Work
+## 4. Work built
+
+The milestones that are built, each with the note that describes it. Plans and work not yet built are kept outside the
+repository; a milestone's row and note arrive with the pull request that builds it.
 
 | M | Delivers | Done when | State |
 |---|---|---|---|
@@ -120,7 +123,7 @@ the one exception to currency, kept behind the `SafeHTML` constructor.
 | RL3 | Releases, the rest: the tool `recent_releases`, the search kind `release`, llms, the repository's and the group's panel; docs, the Guide, the plugin | as PR3 | done; the dashboard element is not built (P-84) |
 | RL4 | Releases of published packages (`design/releases.md`, P-87): each package's newest release is a row beside the GitHub releases, `source` filters, the latest of a repository is the newer of both; the Source choice, the product page's rule, the tool | the API lists packages, the duplicates once, the counts follow source and variant; the page and the product page agree | done |
 | RL5 | Release notes (`design/releases.md`, P-88): a GitHub release's body, else the repository's changelog section for the version (package releases too), rendered by the docs pipeline and shown as a disclosure on `/releases`, the repository's and the product's panels | the API carries `notes`, `notesCut`, `notesFrom`; a package row takes the changelog's section; the panels show them | done |
-| SM1 | Store model for a personal edition and shared instances (`design/store-model.md`, P-89): additive migration `0002` (sources, principals, sealed credentials, `visible`, `repo.visibility`), views built per distinct entitlement set by the one function that builds `Public()`, first-claim-wins addresses, the pre-migration copy; the security model unchanged | design verified on a copy of the live database (data identical, view equals twin, cost, sealing, reference counting); built by the ladder of P-91: SM-a, rung 0 (the personal edition), rung 1 (the pilot site), SM-b, rung 2 (Entra groups), rung 3 (own access) | SM-a built; the rest design |
+| SM1 | The store's addresses and migrations (`design/sync-snapshot-store.md`, P-89, P-90): an address two sources list belongs to the source whose id sorts first; a copy `<path>.pre-NNNN` before every migration of a store that holds data | `TestAddressOwnedByOneSource`, `TestAddressHeldByTwoSources`; `make rehearse` | built |
 | PE1 | The personal edition, rung 0 (`design/personal.md`, P-92): `scp personal` with a terminal wizard (device flow or a pasted token, the host, which organisations), the credential sealed in the store (key in the OS keychain), a loopback portal behind a launch link; then "my work" | `scp personal` against the fake GitHub: wizard, sealed credential, launch link, session, the owner's private repository served, no session refused; "my work" puts what waits on the person first | built |
 | PE3 | The personal edition's first run in the browser (`design/personal.md`, P-93): a page on loopback signs in (device flow or a pasted token), lists accounts and repositories and sorts them into products; `--terminal` keeps the wizard | `internal/platform/setup` tests and `TestPersonalBrowserSetup`: entry code once, refusals, products into `personal.yaml` groups, credential sealed, handover to the portal | built |
 | PE4 | Products by drag and drop with calculated rules, and progress for long work (`design/personal.md`, P-94): the listing as a job per account with a progress bar, `Derive` (prefix and topic rules from the members, pinned entries for the rest), the drag-and-drop editor, progress after Start | `internal/platform/setup` tests: the job's progress and cancel, `Derive` on a real-shaped list (open rules fit a new repository, no spill into another product), `personalYAML` with rules loaded by `config`; the page walked in a browser | built |
@@ -133,7 +136,7 @@ the one exception to currency, kept behind the `SafeHTML` constructor.
 | H2 | The hardened profile's last gaps (issues 5 and 26): `scp_private_view_requests_total` counts the audited requests by route pattern and status; `auth.oidc.require_verified_email` and a startup warning for `admin_emails` trusted on a provider's silence (P-101) | `TestEveryRouteIsWalkedOrNamed` (every registered route is walked by the leak and twin tests or named with its reason; seven public routes were not), `TestAudit` (the counter takes the pattern, never the path), `TestSignInWithoutTheVerifiedClaim` (silence counts by default and not when asked), `TestEmailWarnings`, config key documented | built |
 | EV4 | Events that report themselves (`design/sync-modes.md` Durability, P-103; issue 5, question 9): the delivery log is read up to 10,000 deliveries and a longer one is said so (`ErrLogTruncated`, the status, the log, a counter) instead of read as complete; each log's last read and error are on `/api/v1/status` (`webhook.catchUps`) with a warning past 10 minutes, and a failing read is a warning in the log every time; the audit line carries `component=audit` | `TestDeliveriesAreReadAcrossPages`, `TestADeliveryLogLongerThanARead`, `TestCatchUpSaysWhenTheLogWasLongerThanARead`, `TestCatchUpStateFollowsTheReads`, `TestStatusWarnsOfALogNotRead`, `TestCatchUpWithoutAReceiver` (the status of a healthy log), `TestAudit`; the full gate | built |
 | EV5 | The refs and the unlogged sources (`design/sync-modes.md` Durability, P-104; issue 5, question 9): a push to another branch and a deleted branch are the event `branch` (the history listens), a deleted tag is `tag`, in the receiver and the delivery log; a source with a receiver but no App (no delivery log) reads its releases every 30 minutes, not 6 hours | `TestNormalise` (rows for the refs), `TestEveryRefEventHasAListener`, `TestSourcesByHowTheyAreTold`, `TestCatchUpPassesOnWhatTheReceiverMissed`; the full gate | built |
-| SC1 | The store re-baselined (`design/store-model.md`, P-106): one `0001_init.sql` with the final schema and the `SCP1` application mark; a store of an earlier generation is moved aside and the catalogue read again; the upgrade rehearsal runs both generations | goal: a flat schema for a product with two deployments; acceptance: a fresh store is the baseline, a v2.2.9 store is quarantined and rebuilt, the older binary serves the new store and its own store comes back by renaming; done: `make check` (incl. `make rehearse` against v2.2.9) green, documents current, PR open and CI green | built |
+| SC1 | The store re-baselined (`design/sync-snapshot-store.md`, P-106): one `0001_init.sql` with the final schema and the `SCP1` application mark; a store of an earlier generation is moved aside and the catalogue read again; the upgrade rehearsal runs both generations | goal: a flat schema for a product with two deployments; acceptance: a fresh store is the baseline, a v2.2.9 store is quarantined and rebuilt, the older binary serves the new store and its own store comes back by renaming; done: `make check` (incl. `make rehearse` against v2.2.9) green, documents current, PR open and CI green | built |
 | TH1 | A theme for a deployment (`design/theme.md`, P-108): `web.theme_dir` (`theme.css`, `logo.svg`, `favicon.svg`, served under `/theme/`) and `web.product_name`; the release binary, bundle and image stay the signed ones | goal and acceptance in the note; done: the gate, the real-browser look, the documents | built |
 | AN1 | Usage analytics with Plausible (`design/analytics.md`, P-113): `web.plausible_domain` and `web.plausible_endpoint`; the tracker package in the bundle, events relayed by the portal at `/_v/m`; never for a viewer who sees private repositories | goal and acceptance in the note | built |
 | IX1 | Keeping pages out of search engines (`history/indexing.md`, P-115, P-116): the admin's list of products, repositories and exclude/include patterns left out of the sitemap and served with noindex | goal and acceptance in the note | built; replaced by VS1 |
@@ -156,20 +159,14 @@ the one exception to currency, kept behind the `SafeHTML` constructor.
 | EN6 | Enterprise, the shared fetch through people's tokens: a holder's token per repository, the catalogue the union of the lists | each repository fetched once with a holder's token; no request with a token that cannot read it | done |
 | EN7 | Enterprise, per-viewer views everywhere, the leak and twin tests with two people, the load check | each person sees exactly their set over every route, tool and MCP answer | done |
 | EN8 | Enterprise, the onboarding page, the operator guide, the plugin and the Guide | a person with no token reaches the portal in three steps | done |
-| EN2 | Enterprise, logout: `id_token_hint` and `logout_hint` to the provider's end session, as an option | a real sign-in shows the provider needs it | planned |
-| E1 | Embedding, the contract (`design/embed.md`): versioned HTML fragments for host sites, their parameters, parts and `--scp-*` custom properties, `embed.origins` | a contract test fails when a fragment's parameter, part or custom property changes without a new version | dequeued: the owner returns to it later |
-| E2 | Embedding, the fragments: product card, fleet map, telemetry, latest commits, repository health in declarative shadow roots; the dashboard built from them | the dashboard renders through the fragments with its gates unchanged; a fragment alone renders in a blank page without script | dequeued |
-| E3 | Embedding, the behaviour module `/embed/v1/scp.js`: custom elements, hints, live updates, theming | a static host page with two fragments themes them, updates both on one push and passes axe | dequeued |
-| E4 | Embedding, the host side: outbound snapshot webhooks, `@scp/client`, a reference host | the reference host shows a push within one snapshot through the webhook, without polling | dequeued |
-
-Each milestone starts with its design note and lands as small commits on `main`, CI green.
 
 ## 5. How we work
 
 - Greenfield: code, contract, config and the store schema change in place, without compatibility layers or extra migrations.
 - The agent decides and records decisions in `decisions.md`; open questions are not left in documents.
 - No test touches the network: a fake GitHub server and recorded fixtures.
-- Planning stays under `.claude/work/`; `docs/` is user documentation; finished work moves to `.claude/work/history/`.
+- `.claude/work/` describes what is built; plans and work not yet built are kept outside the repository; `docs/` is user
+  documentation; finished work moves to `.claude/work/history/`.
 
 ## Complexity backlog
 

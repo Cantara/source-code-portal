@@ -1,10 +1,10 @@
-# The personal edition (rung 0 of the ladder, PE1)
+# The personal edition (PE1)
 
-Status: built, "my work" included (plan.md section 4, P-92). Binding order: ../plan.md > this note > `store-model.md`, `auth.md`, `access.md`.
+Status: built, "my work" included (plan.md section 4, P-92). Binding order: ../plan.md > this note > `sync-snapshot-store.md`, `auth.md`, `access.md`.
 
 One person runs the portal for themselves, on a laptop or a server of their own, against one GitHub host (github.com or a GitHub
-Enterprise Server), and sees every repository that person can read. It is the first rung of the ladder in `store-model.md` (P-91): one
-audience, one credential holder, the security model of today unchanged (I1 to I6 there). `scp personal` is the command.
+Enterprise Server), and sees every repository that person can read. One
+audience, one credential holder, the security model unchanged (`docs/security-model.md`). `scp personal` is the command.
 
 ## The choice
 
@@ -14,7 +14,7 @@ only.** A person who already runs `scp serve` with a token file is unaffected.
 
 - **The directory** holds `scp.db` (the store), `personal.yaml` (the configuration: no secret in it), `session.key` and `owner.token`
   (local secrets, mode 0600, the directory 0700). The portal reads no other file of the person's.
-- **The credential** is a row of `credential` (in the baseline `0001`: only `credential` at this rung; `principal` arrives with rung 1, when more than one person exists), sealed with AES-256-GCM under a key
+- **The credential** is a row of `credential` (in the baseline `0001`), sealed with AES-256-GCM under a key
   derived (HKDF) from a 32-byte vault key, with the row's id, source and kind as additional data, so a value moved to another row
   does not open. The vault key lives in the operating system's keychain (macOS Keychain, the Secret Service on Linux, the Credential
   Manager on Windows); where there is none (a server without a desktop) it is a file `vault.key` (0600) in the directory and the wizard
@@ -41,7 +41,7 @@ only.** A person who already runs `scp serve` with a token file is unaffected.
 
 ## What is not in it
 
-No hosted multi-person mode (rung 1 and on) and no refresh of expiring tokens. (The first run later became a browser page, PE3 and PE4,
+No multi-person mode (several people on one instance is the enterprise mode, `enterprise.md`) and no refresh of expiring tokens. (The first run later became a browser page, PE3 and PE4,
 and the Events step makes a GitHub App of the person's own, EV3: `design/sync-modes.md`. The terminal wizard stays as `--terminal`.)
 
 ## Tests

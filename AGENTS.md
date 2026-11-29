@@ -3,9 +3,9 @@
 Instructions for coding agents working in this repository (Source Code Portal, Go module `github.com/cantara/source-code-portal`).
 
 - Way of working for everyone, people and agents: `CONTRIBUTING.md` (goal, acceptance criteria and definition of done first; decide and carry through; the pull request template asks for them).
-- Plan and design: `.claude/work/plan.md` (binding), `.claude/work/design/*.md`, decisions in `.claude/work/decisions.md`.
+- What is built: `.claude/work/plan.md` (binding), `.claude/work/design/*.md`, decisions in `.claude/work/decisions.md`. The repository holds only what is built: plans and progress of work not yet built are kept outside it, and a note, row or decision arrives with the pull request that builds it.
 - The agent drives, goal first: write the goal, acceptance criteria and definition of done, then work alone to the end without asking the owner for input or confirmation (see `.claude/CLAUDE.md`). Milestones in order, the next one started when the last is green; the specs cover the requirements, the owner
-  accepts the agent's choices. Decide, record in `decisions.md` and continue; never ask the owner.
+  accepts the agent's choices. Decide, record the decision with the code that follows it and continue; never ask the owner.
 - Layout: `cmd/scp` (Cobra CLI and all wiring), `internal/app/` (what joins features: the tool catalogue, what search reads, the fleet's health), `internal/feature/` (what users see: each package owns its jobs, facets and API), `internal/platform/` (what the features stand on: snapshot, sync engine, store, GitHub client, HTTP, config, sign-in) and `internal/lib/` (pure helpers), each package created with its first code, `api/openapi.yaml` (the `/api/v1`
   contract), `web/` (Next.js web UI; `pnpm build` makes `web/bundle`, which `scp serve` runs with Node via `web.dir`), `deploy/` (Dockerfile, example config), `docs/` (user documentation).
 - Greenfield: change code, contract, config keys and the store schema in place; no compatibility layers or extra migrations.
