@@ -109,9 +109,34 @@ func (l *LLMs) buildKCP(s *snapshot.Snapshot) []byte {
 		}
 		count++
 
+		if ms := l.modules(e); ms != nil {
+			modID := map[string]string{}
+			for _, m := range ms {
+				if paged(m) {
+					modID[m.Path] = ids.add(repoID[k] + "-module-" + slug(m.Path))
+				}
+			}
+			for _, m := range ms {
+				if !paged(m) || count+docN >= maxKCPUnits {
+					continue
+				}
+				deps := []string{repoID[k]}
+				for _, ln := range m.Links {
+					if id, ok := modID[ln.To]; ok {
+						deps = append(deps, id)
+					}
+				}
+				docN++
+				fmt.Fprintf(&docUnits, "  - id: %s\n    path: %s\n    intent: %s\n    scope: module\n    audience: [agent, developer]\n    validated: %q\n    depends_on: [%s]\n",
+					modID[m.Path], quote(rel(snapshot.ModulePage(k, m.Path)+".md")),
+					quote(fmt.Sprintf("What is the module %s of %s and what does it use?", untrusted.Text(cmpOr(m.Label, m.Path), maxDescription), k)), seen,
+					strings.Join(deps, ", "))
+			}
+		}
+
 		listed := 0
 		for _, d := range docs {
-			if d.README || listed == maxDocsPerRepo || count+docN >= maxKCPUnits {
+			if d.README || d.Module || listed == maxDocsPerRepo || count+docN >= maxKCPUnits {
 				continue
 			}
 			listed++

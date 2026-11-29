@@ -25,6 +25,16 @@ func DocPage(k RepoKey, path string) string {
 	return RepoPage(k) + "/docs/" + strings.Join(segs, "/")
 }
 
+// ModulePage is a module's page: its directory, each segment escaped, below the repository's /modules/ (never the repository's own
+// pages: a module called commits or docs keeps its place).
+func ModulePage(k RepoKey, dir string) string {
+	segs := strings.Split(dir, "/")
+	for i, s := range segs {
+		segs[i] = Segment(s)
+	}
+	return RepoPage(k) + "/modules/" + strings.Join(segs, "/")
+}
+
 // Segment escapes one path segment as JavaScript's encodeURIComponent does: everything but A-Z a-z 0-9 - _ . ! ~ * ' ( ).
 func Segment(s string) string {
 	const hex = "0123456789ABCDEF"

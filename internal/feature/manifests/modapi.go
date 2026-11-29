@@ -1,9 +1,11 @@
 package manifests
 
 import (
+	"cmp"
 	"maps"
 	"path"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/cantara/source-code-portal/internal/platform/httpapi/oapi"
@@ -203,4 +205,47 @@ func userLink(s *snapshot.Snapshot, k snapshot.RepoKey, via []string) oapi.RepoL
 		l.Modules = &mods
 	}
 	return l
+}
+
+// maxCardTrees is how many of a product's repositories of several modules its card draws.
+const maxCardTrees = 2
+
+// Dashboard adds to each product the modules of its members of several modules, and the largest two with their trees.
+func Dashboard(s *snapshot.Snapshot, d *oapi.Dashboard) {
+	for i := range d.Groups {
+		g := &d.Groups[i]
+		var trees []oapi.MonorepoTree
+		for _, m := range g.Members {
+			e := s.Repos[snapshot.RepoKey(m.Address)]
+			if e == nil {
+				continue
+			}
+			ms, _ := ModulesOf(e)
+			if !ms.Monorepo() {
+				continue
+			}
+			g.Modules += ms.Count()
+			nodes := make([]oapi.Module, 0, len(ms.Nodes))
+			for _, n := range ms.Nodes {
+				nodes = append(nodes, toModule(n))
+			}
+			trees = append(trees, oapi.MonorepoTree{Address: m.Address, Owner: e.Repo.Owner, Name: e.Repo.Name, Modules: ms.Count(), Nodes: nodes})
+		}
+		slices.SortStableFunc(trees, func(a, b oapi.MonorepoTree) int {
+			return cmp.Or(cmp.Compare(b.Modules, a.Modules), strings.Compare(a.Address, b.Address))
+		})
+		g.MoreMonorepos = max(0, len(trees)-maxCardTrees)
+		g.Monorepos = append([]oapi.MonorepoTree{}, trees[:min(len(trees), maxCardTrees)]...)
+	}
+}
+
+// Group adds to a product's page the modules of its members of several modules.
+func Group(s *snapshot.Snapshot, g snapshot.Group, out *oapi.Group) {
+	for _, k := range g.Members {
+		if e := s.Repos[k]; e != nil {
+			if ms, _ := ModulesOf(e); ms.Monorepo() {
+				out.Modules += ms.Count()
+			}
+		}
+	}
 }

@@ -75,6 +75,25 @@ export const ld = {
     }
   },
 
+  /** module is one module of a repository: its own SoftwareSourceCode, its folder on GitHub, part of its repository's code. */
+  module: (base: string, path: string, d: Schemas["RepoDetail"], m: Schemas["ModuleDetail"]): Thing => {
+    const r = d.repo
+    const mod = m.module
+    return {
+      "@type": "SoftwareSourceCode",
+      "@id": `${base}${path}#code`,
+      name: mod.name || mod.label || mod.path,
+      ...(m.readme?.description && { description: m.readme.description }),
+      url: `${base}${path}`,
+      codeRepository: `${r.htmlUrl}/tree/HEAD/${mod.path.split("/").map(encodeURIComponent).join("/")}`,
+      ...(mod.language && { programmingLanguage: mod.language }),
+      ...(mod.version && { version: mod.version }),
+      ...(r.lastCommitAt && { dateModified: r.lastCommitAt }),
+      isPartOf: { "@id": `${base}${repoPath(r.owner, r.name)}#code` },
+      mainEntityOfPage: { "@id": `${base}${path}` },
+    }
+  },
+
   /** group is a group's page: a CollectionPage whose main entity is the list of its repositories. */
   group: (base: string, path: string, g: Schemas["Group"]): Thing => ({
     ...ld.page(base, path, g.name, "CollectionPage"),

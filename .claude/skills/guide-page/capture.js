@@ -22,6 +22,7 @@ async (page) => {
     await shot(p.getByRole("region", { name: "Fleet" }), "fleet")
     await shot(card("Payments"), "card")
     await shot(card("Developer tools"), "card-watch")
+    await shot(card("Developer tools").getByRole("region", { name: "Modules of dev-cli" }), "card-modules")
     // The latest commits, cut after the fifth: the other sections of the side panel folded first, so they have the panel's height.
     for (const name of ["Hide pull requests", "Hide issues"]) {
       const hide = p.getByRole("button", { name })

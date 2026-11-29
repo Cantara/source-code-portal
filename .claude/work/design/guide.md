@@ -7,7 +7,7 @@ released portal (P-44, P-45).
 
 `/guide` ("Guide" in the header, the page titled *Getting started*) explains the portal in two parts, the readers'
 first and the operators' after, in sixteen numbered sections. **Part 1, Read the portal**: signals not lists, the telemetry, the fleet
-map, a product card (its picture numbered row by row beside the explanations), health and findings (the score rings of the three
+map, a product card (its picture numbered row by row beside the explanations, then a repository of several modules: the card's tree), health and findings (the score rings of the three
 levels, the legend of the findings: each kind's icon on its severity's tile, what it means, when it is found and what it costs; the
 severities), the work that counts (the three kinds, Settings), tables, commits, pull requests and issues (the side panel, Commits, Pull requests, Issues, the repository page),
 search (the box, the query language), on a wall (the presentation page, its addresses, the home screen) and make it yours
@@ -28,7 +28,8 @@ options, the documents and the plugin).
 - **Pictures are screenshots of a made-up catalogue**: `cmd/scp` `TestServeForGuide` (organisation `acme`, products Payments,
   Identity and Developer tools, people named *Example*, dates relative to now) serves it on `GUIDE_SCP_ADDR`. Its cards show every
   signal: work by hand and with AI, a coding agent, automation, a sweep, dormant, quiet and unlicensed repositories, open issues,
-  unreleased changes, a product to watch and an archived repository. No picture ever shows a real portal.
+  unreleased changes, a product to watch, an archived repository and a monorepo (`dev-cli`: a Go workspace with two plugins and a
+  TypeScript site, set by its files alone so the seeded commits stay the same). No picture ever shows a real portal.
 - `.claude/skills/guide-page/capture.js` takes them with the Playwright MCP tool, in both themes at twice the pixels, and measures
   where the product card's rows are; `publish.mjs` writes WebP (`cwebp -q 90`) to `web/public/guide/` and the sizes and callouts to
   `web/src/features/guide/shots.json`. The skill `guide-page` holds the procedure and the design rules.

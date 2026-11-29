@@ -15,6 +15,7 @@ export const keys = {
   docs: (owner: string, name: string) => ["docs", lc(owner), lc(name)] as const,
   doc: (owner: string, name: string, id: string) => ["doc", lc(owner), lc(name), id] as const,
   manifests: (owner: string, name: string) => ["manifests", lc(owner), lc(name)] as const,
+  module: (owner: string, name: string, path: string) => ["module", lc(owner), lc(name), path] as const,
   groups: () => ["groups"] as const,
   group: (group: string) => ["group", group] as const,
   commitLog: (group = "", repo = "", automation = true, size = 50, page = 1) =>

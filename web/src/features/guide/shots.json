@@ -40,7 +40,7 @@
     },
     "card-watch": {
       "width": 388,
-      "height": 356
+      "height": 521
     },
     "fleet": {
       "width": 1232,
@@ -48,7 +48,7 @@
     },
     "latest": {
       "width": 416,
-      "height": 550
+      "height": 650
     },
     "present": {
       "width": 1180,
@@ -69,6 +69,10 @@
     "webmcp": {
       "width": 378,
       "height": 1084
+    },
+    "card-modules": {
+      "width": 354,
+      "height": 154
     }
   }
 }

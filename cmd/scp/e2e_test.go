@@ -99,6 +99,23 @@ func TestServeForPlaywright(t *testing.T) {
 		"```go\nfunc main() { println(\"hi\") }\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
 	gh.SetFile(core, "docs/setup.md", "# Setup\n\n## Install\n\nRun it.\n\n## Configure\n\n<script>alert(1)</script>\n")
 	gh.SetFile(sso, "README.md", "# SSO\n")
+	// tool is a repository of several modules (design/manifests.md): a Cargo workspace, a Maven aggregator nested three deep
+	// with a folder name that needs escaping, and a TypeScript site.
+	for f, c := range map[string]string{
+		"Cargo.toml":                            "[workspace]\nmembers = [\"crates/*\"]\n",
+		"crates/core/Cargo.toml":                "[package]\nname = \"tool-core\"\nversion = \"0.3.0\"\n",
+		"crates/cli/Cargo.toml":                 "[package]\nname = \"tool-cli\"\nversion = \"0.3.0\"\n\n[dependencies]\ntool-core = { path = \"../core\" }\n",
+		"crates/cli/README.md":                  "# Tool CLI\n\nThe command line of the tool.\n",
+		"server/pom.xml":                        "<project><groupId>no.acme</groupId><artifactId>tool-server</artifactId><packaging>pom</packaging><modules><module>services</module></modules></project>",
+		"server/services/pom.xml":               "<project><groupId>no.acme</groupId><artifactId>tool-services</artifactId><packaging>pom</packaging><modules><module>auth server</module></modules></project>",
+		"server/services/auth server/pom.xml":   "<project><groupId>no.acme</groupId><artifactId>tool-auth</artifactId><version>2.1.0</version></project>",
+		"server/services/auth server/README.md": "# Tool auth\n\nSigns the tool's users in.\n\n![Flow](flow.png)\n",
+		"server/services/auth server/flow.png":  string(logo),
+		"site/package.json":                     `{"name": "tool-site", "private": true}`,
+		"site/tsconfig.json":                    "{}",
+	} {
+		gh.SetFile(tool, f, c)
+	}
 	gh.SetFile(sso, "CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n- soon\n\n## [1.4.0] - 2026-10-01\n\n### Added\n\n- Sign in over OIDC\n")
 	gh.SetFile(core, "pom.xml", "<project><groupId>no.acme</groupId><artifactId>whydah-core</artifactId><version>1.0</version>"+
 		"<properties><maven.compiler.release>21</maven.compiler.release></properties><dependencies>"+

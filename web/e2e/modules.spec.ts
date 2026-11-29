@@ -1,0 +1,74 @@
+import AxeBuilder from "@axe-core/playwright"
+import type { Page } from "@playwright/test"
+import { expect, test } from "./fixtures"
+
+// A repository of several modules (cmd/scp/e2e_test.go's acme/tool: a Cargo workspace, a Maven aggregator nested three deep with
+// a folder name that needs escaping, a TypeScript site) on the card, the repository page and a module's own page.
+
+const modulePage = "/repos/acme/tool/modules/server/services/auth%20server"
+
+async function clean(page: Page) {
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([])
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBeLessThanOrEqual(0)
+}
+
+for (const width of [1280, 375]) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`the modules at ${width} px in the ${scheme} theme`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ colorScheme: scheme })
+
+      // The card: the repository, its count and its tree, each module a link to its page.
+      await page.goto("/")
+      const tree = page.getByRole("region", { name: "Modules of tool" })
+      await expect(tree).toBeVisible()
+      await expect(tree).toContainText("4 modules · 3 languages")
+      await expect(tree.getByRole("link", { name: "crates/" })).toHaveCount(0)
+      await expect(tree.getByText("crates/")).toBeVisible()
+      await expect(tree.getByRole("link", { name: "tool-auth" })).toHaveAttribute("href", modulePage)
+      await expect(tree.getByRole("link", { name: "tool-server" })).toHaveAttribute("href", "/repos/acme/tool#modules-server")
+      await clean(page)
+
+      // The repository page's panel: the full tree, the nested aggregator a heading with its anchor.
+      await page.goto("/repos/acme/tool")
+      const panel = page.getByRole("region", { name: "Modules" })
+      await expect(panel).toBeVisible()
+      await expect(panel.locator("#modules-server-services")).toContainText("tool-services")
+      await expect(panel.getByRole("link", { name: "tool-cli" })).toHaveAttribute("href", "/repos/acme/tool/modules/crates/cli")
+      await clean(page)
+
+      // A module three levels deep: its trail through its parents, its README with its image, its build file.
+      const res = await page.goto(modulePage)
+      expect(res?.status()).toBe(200)
+      await expect(page.getByRole("heading", { level: 1, name: "tool-auth", exact: true })).toBeVisible()
+      const trail = page.getByRole("navigation", { name: "Breadcrumb" })
+      await expect(trail.getByRole("link", { name: "tool-services" })).toHaveAttribute(
+        "href",
+        "/repos/acme/tool#modules-server-services",
+      )
+      await expect(page.getByRole("article", { name: "README of tool-auth" })).toContainText("Signs the tool's users in.")
+      await expect(page.getByRole("img", { name: "Flow" })).toHaveJSProperty("complete", true)
+      await expect(page.getByRole("region", { name: "Build file" })).toContainText("no.acme:tool-auth")
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        "href",
+        /\/repos\/acme\/tool\/modules\/server\/services\/auth%20server$/,
+      )
+      await clean(page)
+    })
+  }
+}
+
+test("the search finds a module by its label", async ({ page }) => {
+  await page.goto("/search?q=tool-auth&in=module")
+  await expect(page.getByRole("link", { name: /tool › tool-auth/ })).toHaveAttribute("href", modulePage)
+})
+
+test("a module page answers as Markdown, and an aggregator has none", async ({ request }) => {
+  const md = await request.get(`${modulePage}.md`)
+  expect(md.status()).toBe(200)
+  expect(await md.text()).toContain("Signs the tool's users in.")
+  expect((await request.get("/repos/acme/tool/modules/server/services")).status()).toBe(404)
+})

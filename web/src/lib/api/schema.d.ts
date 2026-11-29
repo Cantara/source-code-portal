@@ -585,7 +585,7 @@ export type webhooks = Record<string, never>
 export interface components {
   schemas: {
     /** @enum {string} */
-    SearchKind: "repo" | "group" | "doc" | "dep" | "package" | "commit" | "pull" | "issue" | "release"
+    SearchKind: "repo" | "group" | "doc" | "dep" | "package" | "commit" | "pull" | "issue" | "release" | "module"
     TextPart: {
       text: string
       /** @description The part matched the query */
@@ -619,6 +619,8 @@ export interface components {
       issue: number
       /** @description Releases held */
       release: number
+      /** @description Modules of repositories of several */
+      module: number
     }
     SearchCorrection: {
       from: string
@@ -1439,6 +1441,12 @@ export interface components {
       summary: components["schemas"]["GroupSummaryFacts"]
       /** @description The members' open pull requests; automation's only when the work that counts holds it */
       pulls: components["schemas"]["PullCounts"]
+      /** @description The modules that count of its members of several modules; 0 when none has several */
+      modules: number
+      /** @description Its members of several modules, the largest first, at most two */
+      monorepos: components["schemas"]["MonorepoTree"][]
+      /** @description Its other members of several modules, past the two */
+      moreMonorepos: number
     }
     /** @description Work on the default branches. People's work is every commit not made by automation (CI, dependency and release bots) and not part of a sweep: a subject that landed in more than 10 repositories on one day (UTC). A coding agent's commit is people's work: someone set the agent to it. People's work is by hand or with an AI (an AI co-author or footer, or a coding agent as the author); AI use leaves no trace in some tools (inline completion), so ai is a lower bound. Automation and sweeps are maintenance. The counts give every kind; the people (of people's work that counts), the last change and the recent repositories follow the work that counts (Dashboard.work). */
     Activity: {
@@ -1776,7 +1784,18 @@ export interface components {
       /** @description Null when the parent is the repository */
       parent: components["schemas"]["ModuleRef"] | null
       members: components["schemas"]["ModuleRef"][]
+      /** @description The module's own README.md, rendered; null when it has none */
+      readme: components["schemas"]["Doc"] | null
       freshness: components["schemas"]["Freshness"]
+    }
+    /** @description A member repository of several modules with its tree, for a product's card */
+    MonorepoTree: {
+      address: string
+      owner: string
+      name: string
+      /** @description The modules that count */
+      modules: number
+      nodes: components["schemas"]["Module"][]
     }
     RepoList: {
       repos: components["schemas"]["Repo"][]
@@ -1804,6 +1823,8 @@ export interface components {
       repoCount: number
       /** @description The group's forks left out of this view unless asked for with forks=show */
       hiddenForks: number
+      /** @description The modules that count of its members of several modules; 0 when none has several */
+      modules: number
       /** @description Every finding */
       health: components["schemas"]["ProductHealth"] | null
       repos: components["schemas"]["Repo"][]

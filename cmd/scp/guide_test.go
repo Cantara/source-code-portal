@@ -151,6 +151,18 @@ func TestServeForGuide(t *testing.T) {
 	cli := repo("dev-cli", "The developers' command line", "go", []work{{"bo", 3, 50, 9}, {"bo+claude", 7, 30, 1}}, true,
 		gogh.Repository{OpenIssuesCount: new(56)})
 	gh.SetRelease(cli, "v1.4.0", "1.4.0", days(200))
+	// The command line is a monorepo (design/manifests.md): a Go workspace of the tool and its plugins, and a TypeScript site; its
+	// files only, so the commits the pictures count stay the same.
+	for f, c := range map[string]string{
+		"go.work":                   "go 1.27\n\nuse (\n\t.\n\t./plugins/release\n\t./plugins/secrets\n)\n",
+		"plugins/release/go.mod":    "module github.com/acme/dev-cli/plugins/release\n\ngo 1.27\n",
+		"plugins/secrets/go.mod":    "module github.com/acme/dev-cli/plugins/secrets\n\ngo 1.27\n",
+		"plugins/secrets/README.md": "# secrets\n\nReads the team's secrets into the shell.\n",
+		"site/package.json":         `{"name": "dev-cli-site", "private": true}`,
+		"site/tsconfig.json":        "{}",
+	} {
+		gh.SetFile(cli, f, c)
+	}
 	// Open pull requests (design/pulls.md): one waiting long for a review, one ready, one failing, and automation's updates.
 	pull := func(n int, title, who string, opened, updated float64, p githubtest.Pull) githubtest.Pull {
 		p.Number, p.Title, p.Author, p.Created, p.Updated, p.Base = n, title, who, days(opened), days(updated), "main"

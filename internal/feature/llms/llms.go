@@ -55,6 +55,8 @@ type Options struct {
 	IndexRevision func() string
 	// Origin is the request's public origin, for the sitemap's absolute URLs when there is no server.public_url.
 	Origin func(*http.Request) string
+	// Modules is a repository's tree of modules, depth first; nil: not said.
+	Modules func(*snapshot.RepoEntry) []Module
 }
 
 // Release is a repository's latest release as the surface says it.
@@ -65,9 +67,9 @@ type Release struct {
 
 // Doc is a document as the surface serves it.
 type Doc struct {
-	Path, BlobSHA             string
-	README, Truncated, Hidden bool
-	Source                    []byte // Markdown
+	Path, BlobSHA                     string
+	README, Truncated, Hidden, Module bool   // Module: a module's README, on the module's page
+	Source                            []byte // Markdown
 }
 
 // About is what the repository says about itself (its scp.yaml).
@@ -169,6 +171,7 @@ func (l *LLMs) Repo() http.Handler {
 			fmt.Fprintf(&b, "---\nscp:\n  repo: %s\n---\n\n# %s\n", quote(string(e.Repo.Key())), line(e.Repo.Owner+"/"+e.Repo.Name, maxDescription))
 		}
 		b.WriteString(l.technology(l.current(r.Context()), e))
+		b.WriteString(l.modulesSection(e))
 		b.WriteString(l.release(e))
 		b.WriteString(l.pulls(e))
 		b.WriteString(l.issues(e))
@@ -347,6 +350,9 @@ func (l *LLMs) buildIndex(s *snapshot.Snapshot) []byte {
 	repos.WriteString("\n## Repositories\n\n")
 	for _, k := range keys {
 		repos.WriteString(l.repoLine(s.Repos[k]))
+		if ms := l.modules(s.Repos[k]); ms != nil {
+			repos.WriteString(l.moduleLines(s.Repos[k], ms, "  ", ".md"))
+		}
 	}
 	optional := fmt.Sprintf("\n## Optional\n\n- [llms-full.txt](%s): every README in one file\n- [OpenAPI](%s): the JSON API contract\n"+
 		"- [Repositories](%s): every repository as JSON\n- [Releases](%s): the recent releases as JSON\n- [Retired repositories](%s): archived and deprecated "+

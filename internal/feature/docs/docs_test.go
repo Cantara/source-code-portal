@@ -58,6 +58,19 @@ func (r *repo) Tree(_ context.Context, _, _, ref string, recursive bool) ([]gith
 	return out, nil
 }
 
+func (r *repo) FilesWhere(_ context.Context, _, _ string, keep, file func(string) bool) ([]github.TreeEntry, error) {
+	if r.err != nil {
+		return nil, r.err
+	}
+	var out []github.TreeEntry
+	for p, c := range r.files {
+		if dir := path.Dir(p); (dir == "." || keep(dir)) && file(p) {
+			out = append(out, github.TreeEntry{Path: p, Type: "blob", SHA: "blob:" + c, Size: int64(len(c))})
+		}
+	}
+	return out, nil
+}
+
 func (r *repo) Blob(_ context.Context, _, _, sha string) ([]byte, error) {
 	r.blobs++
 	return []byte(strings.TrimPrefix(sha, "blob:")), nil
@@ -209,5 +222,33 @@ func TestNotes(t *testing.T) {
 		if strings.Contains(h, bad) {
 			t.Errorf("holds %s in %s", bad, h)
 		}
+	}
+}
+
+func TestModuleReadmes(t *testing.T) {
+	r := &repo{files: map[string]string{
+		"README.md":               "# Root\n",
+		"Cargo.toml":              "[workspace]\n",
+		"crates/a/Cargo.toml":     "[package]\n",
+		"crates/a/README.md":      "# Crate a\n\n![logo](img/logo.png) [b](../b/README.md)\n",
+		"crates/a/img/logo.png":   "png",
+		"notes/README.md":         "# Not a module\n",
+		"docs/guide/README.md":    "# Guide\n",
+		"docs/guide/package.json": "{}",
+		".hidden/x/README.md":     "# Hidden\n",
+		".hidden/x/package.json":  "{}",
+	}}
+	_, p := run(t, New(map[string]GitHub{"gh": r}, safehtml.New()), store.Item{})
+	var mods []string
+	for _, d := range p.Docs {
+		if d.Module {
+			mods = append(mods, d.Path)
+			if !d.Hidden || d.Title != "Crate a" || len(d.Images) != 1 || d.Images[0].Path != "crates/a/img/logo.png" {
+				t.Errorf("module README %+v", d)
+			}
+		}
+	}
+	if !slices.Equal(mods, []string{"crates/a/README.md"}) {
+		t.Errorf("module READMEs %v", mods)
 	}
 }

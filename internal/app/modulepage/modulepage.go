@@ -1,5 +1,5 @@
 // Package modulepage answers for one module of a repository: the module and its dependencies (manifests) joined with what it
-// publishes (packages).
+// publishes (packages) and its README (docs).
 package modulepage
 
 import (
@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/cantara/source-code-portal/internal/feature/docs"
 	"github.com/cantara/source-code-portal/internal/feature/manifests"
 	"github.com/cantara/source-code-portal/internal/feature/packages"
 	"github.com/cantara/source-code-portal/internal/platform/httpapi/oapi"
@@ -38,5 +39,10 @@ func (a API) GetModule(ctx context.Context, req oapi.GetModuleRequestObject) (oa
 		return notFound("no such module"), nil
 	}
 	d.Package = packages.InDir(e, req.ModulePath)
+	if doc, ok := docs.ModuleReadme(e)(req.ModulePath); ok {
+		_, fresh := docs.Of(e)
+		r := docs.ToAPI(e, doc, fresh, time.Now())
+		d.Readme = &r
+	}
 	return oapi.GetModule200JSONResponse{Body: d}, nil
 }

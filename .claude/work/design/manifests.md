@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -7,7 +7,19 @@ Status: as built (modules: MR1, P-132). Binding order: ../plan.md > this note.
 - Internal dependencies: which catalogued repositories a repository uses and is used by, matched on the names manifests declare.
 - `GET /api/v1/repos/{owner}/{name}/manifests`, a technology and dependency panel on the repository page, a section in the
   repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
-  `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package).
+  `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package and its
+  README, `docs.ModuleReadme`).
+- What readers see (MR2): `Dashboard` adds to each product its modules (`modules`) and its largest two monorepos with their trees
+  (`monorepos`, `moreMonorepos`), `Group` the count on a product's page. The web side: `web/src/entities/module/` (`tree.ts`:
+  `build`, the card's rules (a folder of two or more modules a branch, more than 8 children a count `N · language`, past 3 levels
+  `+N deeper`, a nested aggregator a heading linking to `#modules-<path>`, the top level capped at 12 rows), `bridges` (the links
+  between languages and the pairs); `tree-view.tsx` draws them; `card.tsx` the card's section; `language.ts` the language dots);
+  `web/src/features/manifests/modules.tsx` (the repository page's Modules panel, the module page), `module-route.tsx`
+  (`/repos/{o}/{n}/modules/{path...}`), `trail.ts` (the trail through the parents; an aggregator's crumb is its group in the panel).
+  A module's README is read by the docs job (`moduleReadmes`: `README.md` beside a build file, `internal/lib/buildfile` names the
+  build files both features look for; up to 100 a repository, 256 KiB each, hidden from the document list). Search has the kind
+  `module`, the tools `get_module`, llms the module's Markdown, its lines in `/llms.txt` and the repository's, its sitemap entry
+  and its KCP unit (`internal/feature/llms/modules.go`, `Options.Modules`).
 
 ## Decisions
 - Declared dependencies only: no lockfiles, no registry lookups, no build tools run. The manifest says what the repository asks for.
@@ -88,6 +100,11 @@ API `GET /api/v1/repos/{owner}/{name}/manifests`: `technology` (languages, build
   by node: a Maven parent and a BOM, four levels of nesting, globs and excludes, a root module, npm and nested pnpm workspaces, tooling,
   a mixed repository, nesting by directory, the Tauri pair, a cycle, a missing member, roles, links), `TestModuleLimits` (a deep member
   past the cap, the cap, the fetch budget over two runs, the ceiling), `TestGlob`, `TestGlobHostile`, `TestModuleAPI`;
-  `internal/app/modulepage` `TestGetModule`; the load check holds a repository of 300 modules.
+  `internal/app/modulepage` `TestGetModule` (a module three levels deep with its parent, its README and an image resolved against
+  its folder, a dependency on a module of the repository; 404 for the root, an aggregator and an unknown path); the load check holds a
+  repository of 300 modules. MR2: `docs` `TestModuleReadmes`, `llms` `TestModules` (the module's Markdown, `/llms.txt`,
+  `/knowledge.yaml`), the Vitest `entities/module/tree.test.ts` (each rule of the card's tree by name), the leak and twin tests (a
+  private repository's module, its routes, search and `get_module`), and `web/e2e/modules.spec.ts` (the card, the panel and a module
+  page three levels deep at 1280 and 375 px in both themes with axe; search; the Markdown answer).
 - `internal/platform/snapshot` `TestDependencyIndex` (both directions, several providers, self-reference ignored); end to end in
   `cmd/scp/run_test.go`; the panel in `web/src/app/views.test.tsx` and the Playwright smoke.

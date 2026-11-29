@@ -75,7 +75,7 @@ func llmsOptions(origin func(*http.Request) string, f config.Features, vis *visi
 			out := make([]llms.Doc, 0, len(ds))
 			for _, d := range ds {
 				out = append(out, llms.Doc{Path: d.Path, BlobSHA: d.BlobSHA, README: d.README, Truncated: d.Truncated, Hidden: d.Hidden,
-					Source: d.Source})
+					Module: d.Module, Source: d.Source})
 			}
 			return out, fresh
 		},
@@ -107,6 +107,7 @@ func llmsOptions(origin func(*http.Request) string, f config.Features, vis *visi
 			return llms.Release{Tag: rel.Tag, URL: rel.URL, Published: rel.Published}, true
 		},
 		Retired: func(e *snapshot.RepoEntry) string { return string(catalog.Retired(e)) },
+		Modules: llmsModules,
 	}
 	if f.Pulls {
 		o.Pulls = pulls.Badge
@@ -115,6 +116,21 @@ func llmsOptions(origin func(*http.Request) string, f config.Features, vis *visi
 		o.Issues = issues.Summary
 	}
 	return o
+}
+
+// llmsModules is a repository's tree of modules as the Markdown surface says it.
+func llmsModules(e *snapshot.RepoEntry) []llms.Module {
+	ms, _ := manifests.ModulesOf(e)
+	out := make([]llms.Module, 0, len(ms.Nodes))
+	for _, n := range ms.Nodes {
+		m := llms.Module{Path: n.Path, Name: n.Name, Label: n.Label, Kind: n.Kind, Role: n.Role, Language: n.Language, BuildTool: n.BuildTool,
+			Version: n.Version, Parent: n.Parent, Members: n.Members}
+		for _, l := range n.Links {
+			m.Links = append(m.Links, llms.ModuleLink{To: l.To, Via: l.Via})
+		}
+		out = append(out, m)
+	}
+	return out
 }
 
 // badgeData is what the badges show of the other features; without pull requests there is no pulls badge.
@@ -338,8 +354,8 @@ func catalogWith(view func(context.Context) *snapshot.Snapshot, f config.Feature
 	}
 	repoHooks = append(repoHooks, fleethealth.RepoIssuesAPI, fleethealth.RepoAPI)
 	a := catalog.API{Current: view,
-		Dashboard:    []func(*snapshot.Snapshot, *oapi.Dashboard){commits.Dashboard, fleethealth.DashboardAPI, fleethealth.DashboardSummary},
-		Group:        []func(*snapshot.Snapshot, snapshot.Group, *oapi.Group){fleethealth.GroupAPI},
+		Dashboard:    []func(*snapshot.Snapshot, *oapi.Dashboard){commits.Dashboard, fleethealth.DashboardAPI, fleethealth.DashboardSummary, manifests.Dashboard},
+		Group:        []func(*snapshot.Snapshot, snapshot.Group, *oapi.Group){fleethealth.GroupAPI, manifests.Group},
 		Repo:         repoHooks,
 		Detail:       []func(*snapshot.Snapshot, *snapshot.RepoEntry, *oapi.RepoDetail){commits.Detail, manifests.Detail},
 		ArchiveEntry: []func(*snapshot.Snapshot, *snapshot.RepoEntry, *oapi.ArchiveEntry){manifests.ArchiveEntry, commits.ArchiveEntry}}

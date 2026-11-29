@@ -13,9 +13,10 @@ func TestPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	var cases struct {
-		Repos  []struct{ Owner, Name, Path string }
-		Groups []struct{ ID, Path string }
-		Docs   []struct{ Owner, Name, Doc, Path string }
+		Repos   []struct{ Owner, Name, Path string }
+		Groups  []struct{ ID, Path string }
+		Docs    []struct{ Owner, Name, Doc, Path string }
+		Modules []struct{ Owner, Name, Module, Path string }
 	}
 	if err := json.Unmarshal(b, &cases); err != nil {
 		t.Fatal(err)
@@ -28,6 +29,11 @@ func TestPages(t *testing.T) {
 	for _, c := range cases.Groups {
 		if got := GroupPage(c.ID); got != c.Path {
 			t.Errorf("GroupPage(%s) = %s, want %s", c.ID, got, c.Path)
+		}
+	}
+	for _, c := range cases.Modules {
+		if got := ModulePage(KeyOf(c.Owner, c.Name), c.Module); got != c.Path {
+			t.Errorf("ModulePage(%s) = %s, want %s", c.Module, got, c.Path)
 		}
 	}
 	for _, c := range cases.Docs {

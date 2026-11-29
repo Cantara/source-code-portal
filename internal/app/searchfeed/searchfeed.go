@@ -97,6 +97,18 @@ func Read(e *snapshot.RepoEntry) search.Repository {
 		out.Documents = append(out.Documents, md)
 	}
 
+	mods, _ := manifests.ModulesOf(e)
+	for _, n := range mods.Nodes { // every module with a page of its own: not the root's, not an aggregator
+		if n.Path == "" || n.Kind == manifests.KindAggregator {
+			continue
+		}
+		md := search.Document{Kind: search.KindModule, Title: r.Name + " › " + n.Label, URL: snapshot.ModulePage(k, n.Path)}
+		md.Fields[search.FieldName], md.Fields[search.FieldTitle] = n.Name, n.Label
+		md.Fields[search.FieldMeta] = strings.Join([]string{n.Language, n.BuildTool, n.Role}, " ")
+		md.Fields[search.FieldText] = n.Path
+		out.Documents = append(out.Documents, md)
+	}
+
 	ps, _ := packages.Of(e)
 	for _, p := range ps {
 		pd := search.Document{Kind: search.KindPackage, Title: p.Name, URL: page + "#packages"}

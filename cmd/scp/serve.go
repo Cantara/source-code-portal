@@ -329,6 +329,7 @@ func newServer(ctx context.Context, cfg config.Config, d deps, log *slog.Logger)
 		{Pattern: "GET /repos/{owner}/{name}/readme.md", Handler: md.Readme()},
 		{Pattern: "GET /repos/{owner}/{name}", Handler: md.Repo(), Markdown: true},
 		{Pattern: "GET /repos/{owner}/{name}/docs/{path...}", Handler: md.Doc(), Markdown: true},
+		{Pattern: "GET /repos/{owner}/{name}/modules/{path...}", Handler: md.Module(), Markdown: true},
 		{Pattern: "GET /groups/{group}", Handler: md.Group(), Markdown: true}, events.Route()}
 	routes = append(routes, themeRoutes...)
 	routes = append(routes, catalog.Legacy(view)...)
@@ -361,7 +362,7 @@ func newServer(ctx context.Context, cfg config.Config, d deps, log *slog.Logger)
 		return names
 	}
 	searchAPI := search.API{Current: view, Observe: m.search}
-	catalogue, err := toolset.Reads{Find: searchAPI, Catalog: catalogAPI, Commits: commitsAPI, Pulls: pullsAPI, Issues: issuesAPI, Releases: newReleases(view, documents), Insights: newInsights(view), Repo: md.Repo(), Doc: md.Doc(), Group: md.Group(), Features: f}.Catalogue()
+	catalogue, err := toolset.Reads{Find: searchAPI, Catalog: catalogAPI, Commits: commitsAPI, Pulls: pullsAPI, Issues: issuesAPI, Releases: newReleases(view, documents), Insights: newInsights(view), Repo: md.Repo(), Doc: md.Doc(), Module: md.Module(), Group: md.Group(), Features: f}.Catalogue()
 	if err != nil {
 		return nil, err
 	}

@@ -77,6 +77,9 @@ func portalAt(t *testing.T, extra string, private bool, setup ...func(*githubtes
 	gh.SetFile(hidden, "README.md", "# Zq Hidden\n\n![x](docs/x.png)\n")
 	gh.SetFile(hidden, "docs/guide.md", "# Zq Hidden guide\n")
 	gh.SetFile(hidden, "go.mod", "module example.com/lib/q7\n\ngo 1.27\n")
+	gh.SetFile(hidden, "go.work", "go 1.27\n\nuse (\n\t.\n\t./lib\n)\n")
+	gh.SetFile(hidden, "lib/go.mod", "module example.com/lib/q7/zqvault\n\ngo 1.27\n")
+	gh.SetFile(hidden, "lib/README.md", "# Zq Hidden lib of the q7 vault\n")
 	gh.SetPulls(hidden, githubtest.Pull{Number: 1, Title: "zq hidden pull to the q7 vault", Author: "ann", Created: at, Updated: at,
 		Base: "main", Head: "zq-hidden-work", HeadSHA: strings.Repeat("c", 40)})
 	gh.SetIssues(hidden, githubtest.Issue{Number: 2, Title: "zq hidden issue in the q7 vault", Author: "ann", Created: at, Updated: at,
@@ -260,7 +263,7 @@ func publicPaths(t *testing.T) []string {
 	var paths []string
 	for _, m := range regexp.MustCompile(`(?m)^  (/\S+):\n    get:`).FindAllStringSubmatch(string(contract.OpenAPI), -1) {
 		paths = append(paths, "/api/v1"+param.ReplaceAllStringFunc(m[1], func(p string) string {
-			return map[string]string{"{owner}": "acme", "{name}": "zq-hidden", "{group}": "all", "{docId}": "docs%2Fguide.md", "{page}": "dashboard"}[p]
+			return map[string]string{"{owner}": "acme", "{name}": "zq-hidden", "{group}": "all", "{docId}": "docs%2Fguide.md", "{page}": "dashboard", "{modulePath}": "lib"}[p]
 		}))
 	}
 	if len(paths) < 12 {
@@ -268,6 +271,7 @@ func publicPaths(t *testing.T) []string {
 	}
 	return append(paths, "/llms.txt", "/llms-full.txt", "/knowledge.yaml", "/.well-known/kcp.json", "/sitemap.xml", "/sitemaps/1.xml",
 		"/groups/all.md", "/repos/acme/open/readme.md", "/repos/acme/zq-hidden/readme.md", "/repos/acme/zq-hidden/docs/docs/guide.md",
+		"/repos/acme/zq-hidden/modules/lib.md", "/api/v1/search?q=zqvault", "/api/v1/search?q=in:module+lib",
 		"/badges/repos/acme/zq-hidden/last-commit.svg", "/badges/repos/acme/zq-hidden/release.svg", "/badges/repos/acme/zq-hidden/license.svg",
 		"/badges/repos/acme/zq-hidden/issues.svg", "/badges/repos/acme/zq-hidden/pulls.svg", "/badges/repos/acme/zq-hidden/health.svg", "/badges/groups/all/repos.svg",
 		"/badges/groups/all/health.svg", "/badges/groups/all/last-commit.svg", "/badges/groups/all/release.svg",
@@ -337,7 +341,7 @@ func noLeak(t *testing.T, get fetch) {
 		}
 	}
 	for _, p := range []string{"/api/v1/pages/dashboard", "/api/v1/pages/present", "/api/v1/repos/acme/zq-hidden", "/api/v1/pulls", "/api/v1/issues", "/llms.txt", "/knowledge.yaml", "/api/v1/repos/acme/open/manifests",
-		"/api/v1/search?q=zq-hidden", "/api/v1/search?q=zq-hidden+in:commit", "/api/v1/search?q=vault+in:pull", "/api/v1/search?q=vault+in:issue", "/api/v1/search?q=in:doc+zq-hidden+guide", "/api/v1/search/suggest?q=zq-hid"} {
+		"/api/v1/search?q=zq-hidden", "/api/v1/search?q=zq-hidden+in:commit", "/api/v1/search?q=vault+in:pull", "/api/v1/search?q=vault+in:issue", "/api/v1/search?q=in:doc+zq-hidden+guide", "/api/v1/search/suggest?q=zq-hid", "/api/v1/search?q=zqvault+in:module", "/api/v1/repos/acme/zq-hidden/modules/lib"} {
 		if _, b, _ := get(p, staff...); !strings.Contains(b, "zq-hidden") {
 			t.Errorf("staff %s does not show the private repository:\n%s", p, b)
 		}
@@ -357,6 +361,7 @@ func TestNoLeakThroughTools(t *testing.T) {
 		return map[string]string{
 			"search": `{"input":{"query":"` + repo + `"}}`, "list_groups": `{"input":{}}`, "get_group": `{"input":{"group":"all"}}`,
 			"get_document":         `{"input":{"owner":"acme","name":"` + repo + `","path":"docs/guide.md"}}`,
+			"get_module":           `{"input":{"owner":"acme","name":"` + repo + `","path":"lib"}}`,
 			"recent_commits":       `{"input":{"repo":"acme/` + repo + `","work":["hand","ai","automation"]}}`,
 			"open_pull_requests":   `{"input":{"repo":"acme/` + repo + `"}}`,
 			"open_issues":          `{"input":{"repo":"acme/` + repo + `"}}`,
@@ -380,12 +385,19 @@ func TestNoLeakThroughTools(t *testing.T) {
 			t.Errorf("public %s answers %d, unlike a repository that does not exist (%d):\n%s\n%s", tool.Name, code, ac, b, ab)
 		}
 		if code, b, _ := get("/api/v1/tools/"+tool.Name, append([]string{":post", body}, staff...)...); code != 200 || strings.Contains(b, `"isError":true`) &&
-			tool.Name != "get_document" {
+			tool.Name != "get_document" && tool.Name != "get_module" {
 			t.Errorf("staff %s: %d %s", tool.Name, code, b)
 		}
 	}
 	if _, b, _ := get("/api/v1/tools/repository_health", append([]string{":post", `{"input":{"owner":"acme","name":"zq-hidden"}}`}, staff...)...); !strings.Contains(b, "Health") {
 		t.Errorf("staff does not read the private repository's health: %s", b)
+	}
+	if _, b, _ := get("/api/v1/tools/get_repository", append([]string{":post", `{"input":{"owner":"acme","name":"zq-hidden"}}`}, staff...)...); !strings.Contains(b, "## Modules") ||
+		!strings.Contains(b, "/repos/acme/zq-hidden/modules/lib") {
+		t.Errorf("staff's get_repository does not list the modules: %s", b)
+	}
+	if _, b, _ := get("/api/v1/tools/get_module", append([]string{":post", `{"input":{"owner":"acme","name":"zq-hidden","path":"lib"}}`}, staff...)...); !strings.Contains(b, "Zq Hidden lib of the q7 vault") {
+		t.Errorf("staff's get_module does not read the module's README: %s", b)
 	}
 	// A cookie-carrying call from another site is refused; a bad input is a problem, not a run.
 	if code, _, _ := get("/api/v1/tools/list_groups", ":post", `{"input":{}}`, "Cookie", "scp-session=x", "Sec-Fetch-Site", "cross-site"); code != http.StatusForbidden {

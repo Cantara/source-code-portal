@@ -14,6 +14,12 @@ subjects.
   that use it and its package. Every member a parent lists is read; up to 100 other build files, 1,000 in all, 300 a run; each cut is
   a problem described in `GET /api/v1/rules` (`modules`) that costs no health. Packages are looked for four directories deep.
   Nothing new is asked of GitHub, no key changes, and the store's schema does not change; the build files are read again once.
+- **Readers see the modules.** A product's card draws each monorepo's tree (the largest two), every module a link to its own page,
+  `/repos/{owner}/{name}/modules/{path}`, with its build file, its place in the repository, what it uses and what uses it, its package
+  and its own README. The repository page has a Modules panel; the card, the product table and the product's page count modules,
+  and the product's page shows the monorepos only on request. Search has the kind `module`, agents the tool `get_module`, and
+  `get_repository`, `/llms.txt`, the sitemap and `/knowledge.yaml` list the modules. A module's README is read beside its build file.
+- The action of a finding on a repository's Health card is underlined, so it is told from its sentence without colour.
 
 ## 2.2.25
 

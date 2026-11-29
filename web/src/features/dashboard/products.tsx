@@ -10,6 +10,7 @@ import { addressPath, groupPath } from "@/lib/paths"
 import { Author } from "@/entities/commit/author"
 import { levels } from "@/entities/health/health"
 import { FindingList, HealthScore } from "@/entities/health/findings"
+import { MonorepoTree } from "@/entities/module/card"
 import { EmptyState } from "@/shared/empty-state"
 import { RelativeTime } from "@/shared/relative-time"
 import { Sparkline } from "@/shared/sparkline"
@@ -125,6 +126,14 @@ function ProductCard({ group, work: w, now }: { group: Group; work: Work; now: n
           ))}
         </ul>
       )}
+      {group.monorepos.map((t) => (
+        <MonorepoTree key={t.address} tree={t} />
+      ))}
+      {group.moreMonorepos > 0 && (
+        <Link href={groupPath(group.id)} className="text-xs text-muted-foreground hover:underline">
+          +{plural(group.moreMonorepos, "repository", "repositories")} with modules
+        </Link>
+      )}
       <div className="mt-auto flex flex-col gap-1 border-t border-border/60 pt-2">
         {findings.length > 0 ? (
           <FindingList findings={findings} className="text-xs" />
@@ -136,6 +145,7 @@ function ProductCard({ group, work: w, now }: { group: Group; work: Work; now: n
           <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
             {more > 0 ? `${plural(more, "more finding", "more findings")} · ` : ""}
             {plural(group.repoCount, "repository", "repositories")}
+            {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}
             <span className="sr-only"> of {group.name}</span>
           </Link>
         </div>
@@ -164,6 +174,13 @@ const columns = (w: Work): Column[] => [
     ),
   },
   { key: "repos", label: "Repositories", numeric: true, value: (g) => g.repoCount, cell: (g) => count(g.repoCount) },
+  {
+    key: "modules",
+    label: "Modules",
+    numeric: true,
+    value: (g) => g.modules,
+    cell: (g) => (g.modules > 0 ? count(g.modules) : "–"),
+  },
   {
     key: "commits",
     label: isEvery(w) ? "Commits, 30 days" : `${by(w).replace(/^./, (c) => c.toUpperCase())}, 30 days`,

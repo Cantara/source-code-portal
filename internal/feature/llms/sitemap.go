@@ -127,7 +127,7 @@ func (l *LLMs) sitemaps(r *http.Request) [][]byte {
 	return m.files
 }
 
-// pages are what a view offers search engines (P-118): the home page, the groups and the repositories, each with the time of its
+// pages are what a view offers search engines (P-118): the home page, the groups, the repositories and their modules, each with the time of its
 // newest commit. The listing pages (commits, releases, archive, insights, pulls, issues) change with every push and say nothing a
 // search should land on, and a repository's documents are reached from its page; neither is listed.
 func (l *LLMs) pages(s *snapshot.Snapshot) []entry {
@@ -159,6 +159,11 @@ func (l *LLMs) pages(s *snapshot.Snapshot) []entry {
 			continue
 		}
 		out = append(out, entry{snapshot.RepoPage(k), last[k]})
+		for _, m := range l.modules(s.Repos[k]) {
+			if paged(m) {
+				out = append(out, entry{snapshot.ModulePage(k, m.Path), last[k]})
+			}
+		}
 	}
 	return out
 }

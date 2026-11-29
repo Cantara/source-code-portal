@@ -37,7 +37,7 @@ Rejected:
 
 ## What is indexed
 
-Each repository yields documents of five kinds. Text goes in as the portal holds it: cleaned repository text (`untrusted`), the
+Each repository yields documents of these kinds. Text goes in as the portal holds it: cleaned repository text (`untrusted`), the
 documents' Markdown source after truncation, the parsed manifests. Nothing is fetched for search.
 
 | Kind | Document | Fields (weight) | Hit opens |
@@ -46,6 +46,7 @@ documents' Markdown source after truncation, the parsed manifests. Nothing is fe
 | `doc` | one section of a document: the text between two headings (h1 to h3), the README's first section included | the document's title (5), the section's heading (4), its text (1) | the document at the heading's anchor (`DocPage#id`) |
 | `dep` | one manifest | its module coordinates (6), each dependency's name (3) | the repository page's manifests panel |
 | `package` | one published package | its coordinates (6), the newest version and registry (1) | the repository page's packages panel |
+| `module` | one module of a repository of several (not the root's, not an aggregator) | its name (6), label (5), language, build tool and role (2), path (1) | the module's page |
 | `commit` | one default-branch commit | subject (2), body's first 4 KiB (0.5), author name and login (2) | the commit in the navigator (`?at=sha`) |
 
 Groups are searched too: their name (8) and description (3), from `snapshot.Groups` per view, a handful of documents built with the

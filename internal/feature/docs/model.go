@@ -13,6 +13,7 @@ type Doc struct {
 	Description string
 	Order       int    // front matter order
 	Hidden      bool   // front matter hidden: left out of the document list
+	Module      bool   // a module's README (and hidden): its module's page shows it
 	Format      string // markdown | text
 	HTML        safehtml.SafeHTML
 	Source      []byte    // the text after truncation, for the Markdown surface
@@ -44,3 +45,16 @@ const facet snapshot.Facet[[]Doc] = "docs"
 
 // Of returns the documents of e, README first, with their freshness.
 func Of(e *snapshot.RepoEntry) ([]Doc, snapshot.Freshness) { return facet.Get(e) }
+
+// ModuleReadme is the README of the module in the directory dir of e.
+func ModuleReadme(e *snapshot.RepoEntry) func(dir string) (Doc, bool) {
+	docs, _ := facet.Get(e)
+	return func(dir string) (Doc, bool) {
+		for _, d := range docs {
+			if d.Module && d.Path == dir+"/README.md" {
+				return d, true
+			}
+		}
+		return Doc{}, false
+	}
+}

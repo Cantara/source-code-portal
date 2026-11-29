@@ -48,6 +48,8 @@ The tools (from A1): `search_repositories`, `list_groups`, `get_group`, `get_rep
 (with `work`: hand, ai, automation, as `/commits?work=`), `repository_health` (with the packages), and `repository_packages`.
 Later features add theirs: `open_pull_requests`, `open_issues`, `recent_releases` (`variant`, `since`, `sort`, as `/releases`) and
 `retired_repositories` (`reason`, `used`, `sort`, as `/archive`); each reads the feature's own API with the request's context.
+`get_module` (owner, name, path) reads one module's Markdown (`/repos/{o}/{n}/modules/{path}.md`), and `get_repository` carries the
+repository's tree of modules (MR2).
 
 The contract gains `GET /api/v1/tools` (name, title, description, input schema, annotations `readOnly` and `untrustedContent`) and
 `POST /api/v1/tools/{name}` (`{"input": {...}}` to `{"source", "text"}`, 400 for an input that fails its schema, 404 for an

@@ -10,6 +10,7 @@ export type TextPart = Schemas["TextPart"]
 /** kinds are what the search finds, in the order of its tabs: the plural for a tab, the singular for a hit. */
 export const kinds: { kind: Kind; tab: string; one: string }[] = [
   { kind: "repo", tab: "Repositories", one: "Repository" },
+  { kind: "module", tab: "Modules", one: "Module" },
   { kind: "group", tab: "Groups", one: "Group" },
   { kind: "doc", tab: "Documents", one: "Document" },
   { kind: "dep", tab: "Dependencies", one: "Manifest" },

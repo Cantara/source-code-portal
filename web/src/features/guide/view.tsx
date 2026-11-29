@@ -542,6 +542,29 @@ export function GuideView({ version, rules = none }: { version: string; rules?: 
               ))}
             </ol>
           </div>
+          <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,27rem)_1fr]">
+            <Figure caption="A repository of several modules on its product's card.">
+              <Shot
+                name="card-modules"
+                alt="The modules of dev-cli on the Developer tools card: dev-cli itself, a plugins folder with release and secrets, and the site, each with its language and build tool."
+              />
+            </Figure>
+            <div className="flex max-w-prose flex-col gap-3 text-sm text-muted-foreground">
+              <p className="font-semibold text-foreground">A repository of several modules</p>
+              <p>
+                When a product holds a repository of several projects (a Maven parent and its modules, a Cargo, npm or Go
+                workspace, or a backend and a web app side by side), its card draws that repository as a tree: the repository,
+                then its modules, each a link to a page of its own with its build file, what it uses and its README. A dot is the
+                module&apos;s language. A folder of several modules is a branch, a long list is a count such as{" "}
+                <span className="font-mono">78 · Rust</span>, and deeper levels fold into{" "}
+                <span className="font-mono">+N deeper</span>; the repository&apos;s page shows the whole tree.
+              </p>
+              <p>
+                Samples, deployments, documentation and test kits are shown with their role but not counted. The card&apos;s last
+                line counts modules beside repositories.
+              </p>
+            </div>
+          </div>
         </Section>
 
         <Section
@@ -639,7 +662,7 @@ export function GuideView({ version, rules = none }: { version: string; rules?: 
             <Figure caption="A product to watch: its main repository has 56 open issues and unreleased changes.">
               <Shot
                 name="card-watch"
-                alt="The Developer tools card with the health score 74 and the level Watch, and four findings."
+                alt="The Developer tools card with the health score 74 and the level Watch, the tree of dev-cli's four modules, and four findings."
               />
             </Figure>
           </div>
