@@ -20,6 +20,11 @@ subjects.
   and the product's page shows the monorepos only on request. Search has the kind `module`, agents the tool `get_module`, and
   `get_repository`, `/llms.txt`, the sitemap and `/knowledge.yaml` list the modules. A module's README is read beside its build file.
 - The action of a finding on a repository's Health card is underlined, so it is told from its sentence without colour.
+- **Gradle, sbt and .NET.** The modules of a Gradle build (`settings.gradle(.kts)`, each `build.gradle(.kts)`, the version catalog and
+  lock file, nested builds), an sbt build (each project `build.sbt` defines) and a .NET solution (`.sln`, `.slnx`, each project file,
+  central package versions, `global.json`) are read with their dependencies and the links between them. Gradle's and sbt's files are
+  read as text with the forms the repository guide lists; what is written another way is counted as not resolved, never guessed.
+  Every Gradle subproject that publishes is a package of its own.
 - **Languages and the links between them.** A repository's languages are its real mix: each language GitHub counts with at least
   5% of the bytes, with its share, and each language of a module of its own; `lang:` and the language a product shares match any of
   them. The portal reads GitHub's languages of each repository (the Metadata permission every source already has). Modules are

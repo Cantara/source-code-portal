@@ -411,13 +411,28 @@ func TestGlobHostile(t *testing.T) {
 // The build files manifests reads are the ones buildfile names, so docs finds a module's README beside the same files.
 func TestBuildFilesAgree(t *testing.T) {
 	for _, n := range buildfile.Names() {
-		if ecosystems[n] == "" {
-			t.Errorf("buildfile names %s, manifests does not read it", n)
+		if ecosystemOf(n) == "" || isShared(n) {
+			t.Errorf("buildfile names %s, manifests does not read it as a build file", n)
 		}
 	}
-	for n := range ecosystems {
+	for n := range buildNames {
 		if !buildfile.Is(n) {
 			t.Errorf("manifests reads %s, buildfile does not name it", n)
+		}
+	}
+	for _, x := range buildfile.Suffixes() {
+		if buildSuffixes[x] == "" {
+			t.Errorf("buildfile names *%s, manifests does not read it", x)
+		}
+	}
+	for x := range buildSuffixes {
+		if !buildfile.Is("Core" + x) {
+			t.Errorf("manifests reads *%s, buildfile does not name it", x)
+		}
+	}
+	for n := range sharedNames {
+		if buildfile.Is(n) {
+			t.Errorf("%s is shared, no build file of a module", n)
 		}
 	}
 }

@@ -12,6 +12,10 @@ const dots: Record<string, string> = {
   Rust: "bg-[#dea584]",
   Swift: "bg-[#f05138]",
   "C#": "bg-[#178600]",
+  "F#": "bg-[#b845fc]",
+  "Visual Basic": "bg-[#945db7]",
+  Scala: "bg-[#c22d40]",
+  Groovy: "bg-[#4298b8]",
   Ruby: "bg-[#701516]",
   PHP: "bg-[#4f5d95]",
 }

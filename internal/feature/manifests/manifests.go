@@ -38,12 +38,8 @@ const (
 	payloadSchema = 1
 	// parserVersion moves when any parser's output or the modules' rules change; stored manifests made by another version are
 	// parsed again.
-	parserVersion = 3
+	parserVersion = 4
 )
-
-// ecosystems maps a build file's base name to its ecosystem.
-var ecosystems = map[string]string{"go.mod": "go", "go.work": "go", "package.json": "npm", "pnpm-workspace.yaml": "npm", //nolint:gochecknoglobals // fixed table
-	"lerna.json": "npm", "project.json": "nx", "pom.xml": "maven", "Cargo.toml": "cargo", "pyproject.toml": "pypi"}
 
 // beside are the files read only for their presence: lock files and compiler settings beside a build file, the README of a module
 // and the task runners at the root.
@@ -145,7 +141,7 @@ func (m *Manifests) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 		return sync.Result{}, err
 	}
 	next := payload{Schema: payloadSchema, Parser: parserVersion}
-	var ms []Manifest
+	var read []Manifest
 	var files []string
 	for _, f := range found {
 		files = append(files, f.Path)
@@ -153,10 +149,11 @@ func (m *Manifests) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	for _, f := range want {
 		if rec, ok := r.read[f.Path]; ok {
 			next.Records = append(next.Records, rec)
-			ms = append(ms, rec.Manifest)
+			read = append(read, rec.Manifest)
 		}
 	}
-	slices.SortFunc(ms, func(a, b Manifest) int { return strings.Compare(a.Path, b.Path) })
+	ms, subs := collect(read)
+	files = append(files, subs...)
 	readmes := map[string]bool{}
 	for p := range paths {
 		if path.Base(p) == "README.md" {
@@ -260,7 +257,7 @@ func (r *reader) readOne(ctx context.Context, f github.TreeEntry) (bool, error) 
 		r.read[f.Path] = rec
 		return true, nil
 	}
-	eco := ecosystems[path.Base(f.Path)]
+	eco := ecosystemOf(f.Path)
 	if f.Size > maxFileBytes {
 		r.read[f.Path] = record{BlobSHA: f.SHA, Manifest: Manifest{Path: f.Path, Ecosystem: eco,
 			Problems: []snapshot.Problem{{Code: "too-large", Message: "the file is over 512 KiB and was not read"}}}}
@@ -301,7 +298,7 @@ func searched(dir string) bool {
 }
 
 // wanted reports whether a file of the tree is kept: a build file, or one read for its presence.
-func wanted(p string) bool { b := path.Base(p); return ecosystems[b] != "" || beside[b] || marker(p) }
+func wanted(p string) bool { return ecosystemOf(p) != "" || beside[path.Base(p)] || marker(p) }
 
 // discover picks the build files among the tree's files, shallow paths first, then by path, at most maxFound; it returns how many
 // were past that ceiling. An Nx project.json counts only in a repository with an nx.json at its root.
@@ -309,7 +306,7 @@ func discover(tree []github.TreeEntry, nx bool) ([]github.TreeEntry, int) {
 	var out []github.TreeEntry
 	for _, e := range tree {
 		b := path.Base(e.Path)
-		if e.Type == "blob" && ecosystems[b] != "" && (b != "project.json" || nx) && searched(dirOf(e.Path)) {
+		if e.Type == "blob" && ecosystemOf(e.Path) != "" && (b != "project.json" || nx) && searched(dirOf(e.Path)) {
 			out = append(out, e)
 		}
 	}
@@ -373,7 +370,44 @@ func parse(p string, b []byte, paths map[string]bool) Manifest {
 	var m Manifest
 	dir := path.Dir(p)
 	besideIt := func(name string) bool { return paths[path.Join(dir, name)] }
-	switch path.Base(p) {
+	switch base := path.Base(p); {
+	case isShared(p):
+		m = parseShared(base, b)
+	case base == "settings.gradle" || base == "settings.gradle.kts":
+		m = parseGradleSettings(b)
+	case base == "build.gradle" || base == "build.gradle.kts":
+		m = parseGradleBuild(b, dirOf(p), gradleRoot(dirOf(p), paths))
+	case base == "build.sbt":
+		m = parseSbt(b, dirOf(p))
+	case path.Ext(base) == ".sln" || path.Ext(base) == ".slnx":
+		m = parseSolution(b, p)
+	case dotnetLanguages[path.Ext(base)] != "":
+		m = parseProject(b, p)
+	default:
+		m = parseData(base, b, besideIt)
+	}
+	m.Path = p
+	sortDependencies(m.Dependencies)
+	return m
+}
+
+// parseShared reads a shared file by its base name.
+func parseShared(base string, b []byte) Manifest {
+	switch base {
+	case "libs.versions.toml":
+		return parseCatalog(b)
+	case "gradle.lockfile":
+		return parseLockfile(b)
+	case "global.json":
+		return parseGlobalJSON(b)
+	}
+	return parseProps(b)
+}
+
+// parseData reads a build file that is data by its base name: Go, npm, Nx, Cargo, Python and Maven.
+func parseData(base string, b []byte, besideIt func(string) bool) Manifest {
+	var m Manifest
+	switch base {
 	case "go.mod":
 		m = parseGoMod(b)
 	case "go.work":
@@ -393,8 +427,6 @@ func parse(p string, b []byte, paths map[string]bool) Manifest {
 	default:
 		m = parsePOM(b)
 	}
-	m.Path = p
-	sortDependencies(m.Dependencies)
 	return m
 }
 
@@ -427,11 +459,11 @@ func result(state snapshot.State, p payload, prev store.Item, partial bool) (syn
 
 func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 	p := decode(it.Payload)
-	ms := make([]Manifest, 0, len(p.Records))
+	read := make([]Manifest, 0, len(p.Records))
 	for _, r := range p.Records {
-		ms = append(ms, r.Manifest)
+		read = append(read, r.Manifest)
 	}
-	slices.SortFunc(ms, func(a, b Manifest) int { return strings.Compare(a.Path, b.Path) })
+	ms, _ := collect(read)
 	b.UpdateRepo(it.Repo, func(e *snapshot.RepoEntry) {
 		facet.Set(e, ms, fresh)
 		modulesFacet.Set(e, p.Modules, fresh)

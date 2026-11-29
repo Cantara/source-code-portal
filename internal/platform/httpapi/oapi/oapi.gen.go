@@ -541,12 +541,15 @@ func (e LayoutElementView) Valid() bool {
 
 // Defines values for ManifestEcosystem.
 const (
-	ManifestEcosystemCargo ManifestEcosystem = "cargo"
-	ManifestEcosystemGo    ManifestEcosystem = "go"
-	ManifestEcosystemMaven ManifestEcosystem = "maven"
-	ManifestEcosystemNpm   ManifestEcosystem = "npm"
-	ManifestEcosystemNx    ManifestEcosystem = "nx"
-	ManifestEcosystemPypi  ManifestEcosystem = "pypi"
+	ManifestEcosystemCargo  ManifestEcosystem = "cargo"
+	ManifestEcosystemGo     ManifestEcosystem = "go"
+	ManifestEcosystemGradle ManifestEcosystem = "gradle"
+	ManifestEcosystemMaven  ManifestEcosystem = "maven"
+	ManifestEcosystemNpm    ManifestEcosystem = "npm"
+	ManifestEcosystemNuget  ManifestEcosystem = "nuget"
+	ManifestEcosystemNx     ManifestEcosystem = "nx"
+	ManifestEcosystemPypi   ManifestEcosystem = "pypi"
+	ManifestEcosystemSbt    ManifestEcosystem = "sbt"
 )
 
 // Valid indicates whether the value is a known member of the ManifestEcosystem enum.
@@ -556,13 +559,19 @@ func (e ManifestEcosystem) Valid() bool {
 		return true
 	case ManifestEcosystemGo:
 		return true
+	case ManifestEcosystemGradle:
+		return true
 	case ManifestEcosystemMaven:
 		return true
 	case ManifestEcosystemNpm:
 		return true
+	case ManifestEcosystemNuget:
+		return true
 	case ManifestEcosystemNx:
 		return true
 	case ManifestEcosystemPypi:
+		return true
+	case ManifestEcosystemSbt:
 		return true
 	default:
 		return false
@@ -2024,8 +2033,10 @@ type Manifest struct {
 	Ecosystem    ManifestEcosystem `json:"ecosystem"`
 	Language     string            `json:"language"`
 
-	// Name Go module path, npm package name, Maven groupId:artifactId, crate or Python project name; empty when the file names none
-	Name      string        `json:"name"`
+	// Name Go module path, npm package name, Maven or Gradle or sbt groupId:artifactId, crate, Python project or .NET package name; empty when the file names none
+	Name string `json:"name"`
+
+	// Path The build file; an sbt subproject's is its directory's build.sbt, defined by the build's
 	Path      string        `json:"path"`
 	Problems  []FileProblem `json:"problems"`
 	Toolchain []Toolchain   `json:"toolchain"`

@@ -171,6 +171,23 @@ func TestGradle(t *testing.T) {
 	if v := pk.Latest; pk.Name != "org.acme:kotlin-kit" || v == nil || v.Version != "0.9.1" || !slices.Equal(pk.Publish, []string{reg.URL + "/snapshots/", reg.URL + "/releases/"}) {
 		t.Errorf("package = %+v, latest %+v", pk, v)
 	}
+	// A multi-project build: each subproject that publishes is a package, by its directory's name and the root's group; one that
+	// does not publish (an application) is none.
+	reg.set("/releases/org/acme/core/maven-metadata.xml", `<metadata><versioning><release>2.0.0</release></versioning></metadata>`)
+	multi := repo{"settings.gradle": "rootProject.name = 'kit'\ninclude 'core', 'app', 'api'\n", "build.gradle": "group = 'org.acme'\n",
+		"core/build.gradle": "plugins { id 'java-library'; id 'maven-publish' }\n", "app/build.gradle": "plugins { id 'application' }\n",
+		"api/build.gradle.kts": "plugins { `maven-publish` }\ngroup = \"org.acme.api\"\npublishing { publications { create<MavenPublication>(\"m\") { artifactId = \"kit-api\" } } }\n"}
+	mp := New(map[string]GitHub{"gh": multi}, Options{Providers: []Provider{Maven{Central: reg.URL + "/maven2/"}},
+		Client: NewClient(reg.Client().Transport, nil, nil), Public: true, Repo: public})
+	_, got := run(t, mp, store.Item{})
+	var names []string
+	for _, pk := range got.Packages {
+		names = append(names, pk.Name)
+	}
+	slices.Sort(names)
+	if !slices.Equal(names, []string{"org.acme.api:kit-api", "org.acme:core"}) {
+		t.Errorf("multi-project packages = %v", names)
+	}
 	// A Gradle build that does not publish is no package.
 	p := New(map[string]GitHub{"gh": repo{"build.gradle": "plugins { id 'application' }\ngroup = 'org.acme'\n", "settings.gradle": "rootProject.name = 'app'\n"}},
 		Options{Providers: []Provider{Maven{Central: reg.URL + "/maven2/"}}, Client: NewClient(reg.Client().Transport, nil, nil), Public: true, Repo: public})

@@ -106,7 +106,9 @@ func counted(m Module) bool { return m.Kind == KindModule && m.Role == "" }
 var families = map[string][]string{ //nolint:gochecknoglobals // fixed table
 	"pom.xml": {"pom.xml"}, "Cargo.toml": {"Cargo.toml"}, "go.work": {"go.mod"}, "pyproject.toml": {"pyproject.toml"},
 	"package.json": {"package.json", "project.json"}, "pnpm-workspace.yaml": {"package.json", "project.json"},
-	"lerna.json": {"package.json", "project.json"}}
+	"lerna.json": {"package.json", "project.json"}, "settings.gradle": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"},
+	"settings.gradle.kts": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"}, "build.sbt": {"build.sbt"},
+	"*.sln": {"*.csproj", "*.fsproj", "*.vbproj"}, "*.slnx": {"*.csproj", "*.fsproj", "*.vbproj"}}
 
 // roles name the role of a module by a segment of its path, the first matching segment from the root.
 var roles = map[string]string{"samples": "samples", "sample": "samples", "examples": "samples", "example": "samples", //nolint:gochecknoglobals // fixed table
@@ -281,7 +283,7 @@ func fill(n *Module, byDir map[string][]Manifest, joined map[string]joint, readm
 		p := files[primary]
 		n.Name, n.Version, n.Language, n.BuildTool = p.Name, p.Version, p.Language, p.BuildTool
 	}
-	aggregator, bom := true, true
+	aggregator, bom, unresolved := true, true, 0
 	for _, m := range files {
 		if !slices.Contains(n.Ecosystems, m.Ecosystem) {
 			n.Ecosystems = append(n.Ecosystems, m.Ecosystem)
@@ -294,9 +296,14 @@ func fill(n *Module, byDir map[string][]Manifest, joined map[string]joint, readm
 			aggregator = false
 			bom = bom && m.BOM
 		}
+		unresolved += m.Unresolved
 		if slices.ContainsFunc(m.Problems, func(p snapshot.Problem) bool { return p.Code == "too-large" }) {
 			n.Problems = append(n.Problems, problem("", "module-too-large", "%s is over its bound and was not read", path.Base(m.Path)))
 		}
+	}
+	if unresolved > 0 {
+		n.Problems = append(n.Problems, problem("", "module-unresolved", "read as text: %d %s not resolved", unresolved,
+			plural(unresolved, "dependency or member", "dependencies or members")))
 	}
 	switch {
 	case aggregator:
@@ -325,9 +332,15 @@ const maxMatches = 200_000
 // directory it matches that holds a build file of the lister's family; the excluded ones are left out.
 func resolve(ms []Manifest, found map[string]bool) resolved {
 	r := resolved{members: map[string][]string{}, missing: map[string][]string{}, npmListed: map[string]bool{}}
-	dirs := map[string][]string{} // by build file base name: the directories holding one, sorted
+	dirs := map[string][]string{}        // by build file key (keyOf): the directories holding one, sorted
+	keys := map[string]map[string]bool{} // by directory: the keys of the build files it holds
 	for f := range found {
-		dirs[path.Base(f)] = append(dirs[path.Base(f)], dirOf(f))
+		k, d := keyOf(f), dirOf(f)
+		dirs[k] = append(dirs[k], d)
+		if keys[d] == nil {
+			keys[d] = map[string]bool{}
+		}
+		keys[d][k] = true
 	}
 	for _, ds := range dirs {
 		slices.Sort(ds)
@@ -341,13 +354,13 @@ func resolve(ms []Manifest, found map[string]bool) resolved {
 		return globMatch(pattern, d)
 	}
 	for _, m := range ms {
-		base, dir := path.Base(m.Path), dirOf(m.Path)
-		fam := families[base]
+		dir := dirOf(m.Path)
+		fam := families[keyOf(m.Path)]
 		if fam == nil || len(m.Members) == 0 {
 			continue
 		}
 		holds := func(d string) bool {
-			return slices.ContainsFunc(fam, func(b string) bool { return found[path.Join(d, b)] })
+			return slices.ContainsFunc(fam, func(k string) bool { return keys[d][k] })
 		}
 		var excluded []string
 		for _, ex := range m.Excludes {
@@ -503,8 +516,11 @@ func links(nodes map[string]*Module, order []string, ms []Manifest, at func(stri
 
 // family joins the ecosystems whose names one namespace holds: npm packages and Nx projects.
 func family(ecosystem string) string {
-	if ecosystem == "nx" {
+	switch ecosystem {
+	case "nx":
 		return "npm"
+	case "gradle", "sbt": // Maven coordinates, group:artifact
+		return "maven"
 	}
 	return ecosystem
 }
@@ -549,4 +565,12 @@ func depthFirst(nodes map[string]*Module, order, top []string) []Module {
 		walk(t)
 	}
 	return out
+}
+
+// plural is one or many by n.
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }

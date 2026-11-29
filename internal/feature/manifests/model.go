@@ -33,6 +33,15 @@ type Manifest struct {
 	// cdylib, staticlib) and the Cargo.toml a maturin package builds, relative to its directory.
 	CrateTypes []string `json:"crateTypes,omitempty"`
 	Binds      string   `json:"binds,omitempty"`
+	// What a build file read as text holds besides (gradle.go, sbt.go): its plugins, its group, how many of its dependencies and
+	// members were written in a form not read, and the subprojects an sbt build defines in their directories.
+	Plugins    []string   `json:"plugins,omitempty"`
+	Group      string     `json:"group,omitempty"`
+	Unresolved int        `json:"unresolved,omitempty"`
+	Subs       []Manifest `json:"subs,omitempty"`
+	// A shared file (shared.go) makes no module: the versions it gives by name and its toolchains apply to the build files below it.
+	Shared   bool              `json:"shared,omitempty"`
+	Versions map[string]string `json:"versions,omitempty"`
 }
 
 // Local is a dependency on a directory of the same repository: its name and its path relative to the manifest's directory.
