@@ -20,6 +20,7 @@ refreshes on its schedule).
 | Feature | Read permissions | Webhook events |
 |---|---|---|
 | The catalogue: repositories, README and documents, manifests, commits, releases, packages | Contents, Metadata | Push, Release, Repository |
+| Languages: each language's share of a repository's bytes | Metadata | Push |
 | Pull requests | Pull requests, Checks, Commit statuses | Pull request, Pull request review |
 | Issues | Issues | Issues |
 <!-- /prerequisites -->

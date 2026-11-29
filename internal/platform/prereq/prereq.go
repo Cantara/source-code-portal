@@ -17,6 +17,7 @@ const (
 	Catalogue Feature = "catalogue" // repositories, README and documents, manifests, commits, releases, packages
 	Pulls     Feature = "pulls"     // open pull requests
 	Issues    Feature = "issues"    // open issues
+	Languages Feature = "languages" // the share of each language GitHub counts in a repository
 )
 
 // Need is what a feature needs: GitHub's names of its read permissions and webhook events, the jobs whose 403 tells that a token
@@ -34,6 +35,8 @@ type Need struct {
 var Needs = []Need{ //nolint:gochecknoglobals // the one table of prerequisites
 	{Feature: Catalogue, Title: "The catalogue", Permissions: []string{"contents", "metadata"}, Events: []string{"push", "release", "repository"},
 		Jobs: []string{"commits", "docs", "manifests"}, Effect: "Repositories, documents, manifests and commits are not read."},
+	{Feature: Languages, Title: "Languages", Permissions: []string{"metadata"}, Events: []string{"push"}, Jobs: []string{"manifests"},
+		Effect: "A repository's languages are its modules' only: GitHub's share of each language is not read."},
 	{Feature: Pulls, Title: "Pull requests", Permissions: []string{"pull_requests", "checks", "statuses"},
 		Events: []string{"pull_request", "pull_request_review"}, Jobs: []string{"pulls"},
 		Effect: "Open pull requests are not read: /pulls and the pull request panels stay empty."},

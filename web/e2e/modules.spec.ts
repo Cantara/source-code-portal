@@ -38,6 +38,13 @@ for (const width of [1280, 375]) {
       await expect(panel).toBeVisible()
       await expect(panel.locator("#modules-server-services")).toContainText("tool-services")
       await expect(panel.getByRole("link", { name: "tool-cli" })).toHaveAttribute("href", "/repos/acme/tool/modules/crates/cli")
+      await expect(panel).toContainText("API: openapi.json")
+      await expect(panel).toContainText("run with just")
+      // The languages GitHub counts, each with its share; Shell, under 5% and without a module, left out.
+      const tech = page.getByRole("region", { name: "Technology" })
+      await expect(tech).toContainText("Rust 57%")
+      await expect(tech).toContainText("Java 31%")
+      await expect(tech).not.toContainText("Shell")
       await clean(page)
 
       // A module three levels deep: its trail through its parents, its README with its image, its build file.

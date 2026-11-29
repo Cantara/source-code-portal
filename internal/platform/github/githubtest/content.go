@@ -121,6 +121,35 @@ func (s *Server) SetReleases(id int64, rels ...Release) {
 	s.releases[id] = list
 }
 
+// SetLanguages sets the bytes of each language GitHub counts in the repository with id.
+func (s *Server) SetLanguages(id int64, langs map[string]int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.langs[id] = maps.Clone(langs)
+}
+
+func (s *Server) languages(w http.ResponseWriter, req *http.Request) {
+	cred := s.charge(w, req)
+	if cred == "" {
+		return
+	}
+	s.mu.Lock()
+	r := s.lookup(req.PathValue("owner"), req.PathValue("name"))
+	var langs map[string]int
+	if r != nil {
+		langs = maps.Clone(s.langs[r.GetID()])
+	}
+	s.mu.Unlock()
+	if r == nil {
+		writeError(w, http.StatusNotFound, "Not Found")
+		return
+	}
+	if langs == nil {
+		langs = map[string]int{}
+	}
+	s.respond(w, req, cred, langs)
+}
+
 func (s *Server) listReleases(w http.ResponseWriter, req *http.Request) {
 	cred := s.charge(w, req)
 	if cred == "" {

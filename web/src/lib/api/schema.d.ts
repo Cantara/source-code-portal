@@ -729,6 +729,8 @@ export interface components {
       /** @description Language of the first package manifest; empty when there is none */
       language: string
       monorepo?: components["schemas"]["Monorepo"]
+      /** @description Its languages, the most bytes first: each one GitHub counts with at least 5% of the bytes, and each language of a module of its own; absent when none is known */
+      languages?: components["schemas"]["RepoLanguage"][]
       /** @description Group ids in configuration order */
       groups: string[]
       /** @description Null for an archived or deprecated repository */
@@ -1703,6 +1705,11 @@ export interface components {
       /** @description In a repository of several modules, the paths of the modules that make the link; absent otherwise */
       modules?: string[]
     }
+    RepoLanguage: {
+      name: string
+      /** @description Its share of the bytes GitHub counts, rounded; 0 when GitHub counts none of it (a module's language) */
+      percent: number
+    }
     /** @description Present when the repository holds two or more modules that count: modules without a role (not samples, docs, deployment, tests, benchmarks or tools), aggregators and BOMs not counted */
     Monorepo: {
       modules: number
@@ -1749,6 +1756,8 @@ export interface components {
       links: components["schemas"]["ModuleLink"][]
       /** @description Its directory holds a README.md */
       readme: boolean
+      /** @description The API contracts it holds, relative to its directory: an OpenAPI document, a GraphQL schema, a buf module's directory */
+      contracts?: string[]
       problems: components["schemas"]["FileProblem"][]
     }
     ModuleToolchain: {
@@ -1758,11 +1767,14 @@ export interface components {
       file: string
     }
     ModuleLink: {
-      /** @description The path of a module of the same repository */
+      /** @description The path of a module of the same repository; for a pair's half (a Tauri app's src-tauri, a napi-rs package's native crate), the directory joined into the module */
       to: string
-      /** @enum {string} */
+      /**
+       * @description build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from
+       * @enum {string}
+       */
       kind: "build" | "bridge" | "contract"
-      /** @description What links them: a dependency's name */
+      /** @description What links them: a dependency's name, the bridge, or the contract's file */
       via: string
     }
     ModuleRef: {

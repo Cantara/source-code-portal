@@ -18,3 +18,7 @@ const dots: Record<string, string> = {
 
 /** dotOf is the class that colours a language's dot. */
 export const dotOf = (language: string) => dots[language] ?? "bg-muted-foreground"
+
+/** languagesText is "Rust 55% · Swift 40% · TypeScript": a repository's languages, each with its share when GitHub counts one. */
+export const languagesText = (ls: { name: string; percent: number }[]) =>
+  ls.map((l) => (l.percent > 0 ? `${l.name} ${l.percent}%` : l.name)).join(" · ")

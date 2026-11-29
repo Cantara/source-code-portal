@@ -9,12 +9,14 @@ import { api, type Schemas } from "@/lib/api/client"
 import { addressPath, repoPath } from "@/lib/paths"
 import { FreshnessBadge } from "@/shared/freshness-badge"
 import { ProblemAlert } from "@/shared/problem-alert"
+import { repoQuery } from "@/lib/api/queries"
 import { manifestsQuery } from "./api"
 
 /** TechnologyCard shows what the repository's manifests state, and the catalogued repositories it uses and is used by. */
 export function TechnologyCard({ owner, name }: { owner: string; name: string }) {
   const { data, error } = useQuery(manifestsQuery(api, owner, name))
-  if (data && data.manifests.length === 0 && data.usedBy.length === 0) return null
+  const langs = useQuery(repoQuery(api, owner, name)).data?.repo.languages
+  if (data && data.manifests.length === 0 && data.usedBy.length === 0 && !langs?.length) return null
   const t = data?.technology
   return (
     <Card aria-labelledby="technology">
@@ -25,7 +27,10 @@ export function TechnologyCard({ owner, name }: { owner: string; name: string })
       {error && !data && <ProblemAlert error={error} />}
       {t && (
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <Chips label="Languages" values={t.languages} />
+          <Chips
+            label="Languages"
+            values={langs?.length ? langs.map((l) => (l.percent > 0 ? `${l.name} ${l.percent}%` : l.name)) : t.languages}
+          />
           <Chips label="Build tools" values={t.buildTools} />
           <Chips label="Toolchains" values={t.toolchains.map((c) => `${c.name} ${c.versions.join(", ")}`)} />
           <Repos label="Uses" links={data.uses} />

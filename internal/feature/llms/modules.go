@@ -15,10 +15,12 @@ type Module struct {
 	Path, Name, Label, Kind, Role, Language, BuildTool, Version, Parent string
 	Members                                                             []string
 	Links                                                               []ModuleLink // to other modules of the repository
+	Contracts                                                           []string     // the API contracts it holds
 }
 
-// ModuleLink is a module's dependency on another module of the same repository.
-type ModuleLink struct{ To, Via string }
+// ModuleLink is a module's link to another module of the same repository (kind build, bridge or contract), or for a pair to the
+// directory joined into it.
+type ModuleLink struct{ To, Kind, Via string }
 
 // modules are the nodes of e's tree, depth first; nil when the repository has fewer than two or Options.Modules is unset.
 func (l *LLMs) modules(e *snapshot.RepoEntry) []Module {
@@ -123,7 +125,14 @@ func (l *LLMs) Module() http.Handler {
 			line(cmpOr(m.Label, m.Path), maxDescription), untrustedNote)
 		facts := [][2]string{{"Repository", fmt.Sprintf("[%s](%s)", line(e.Repo.Owner+"/"+e.Repo.Name, maxDescription), l.url(snapshot.RepoPage(e.Repo.Key())))},
 			{"Path", "`" + line(m.Path, maxDescription) + "`"}, {"Name", line(m.Name, maxDescription)}, {"Version", line(m.Version, maxDescription)},
-			{"Language", line(m.Language, maxDescription)}, {"Build tool", line(m.BuildTool, maxDescription)}, {"Kind", roleWord(m)}}
+			{"Language", line(m.Language, maxDescription)}, {"Build tool", line(m.BuildTool, maxDescription)}, {"Kind", roleWord(m)},
+			{"API", line(strings.Join(m.Contracts, ", "), maxDescription)}}
+		for _, k := range m.Links { // a pair's half: the directory joined into this module
+			if k.Kind == "bridge" && strings.HasPrefix(k.To, m.Path+"/") {
+				facts = append(facts, [2]string{"Joined with", "`" + line(strings.TrimPrefix(k.To, m.Path+"/"), maxDescription) + "` (" +
+					line(k.Via, maxDescription) + ")"})
+			}
+		}
 		if m.Parent != "" {
 			facts = append(facts, [2]string{"Part of", fmt.Sprintf("[%s](%s)", line(label(m.Parent), maxDescription),
 				l.url(snapshot.ModulePage(e.Repo.Key(), m.Parent)))})
@@ -143,11 +152,13 @@ func (l *LLMs) Module() http.Handler {
 			}
 		}
 		refs("Members", m.Members, func(int) string { return "" })
-		var uses []string
+		var uses, via []string
 		for _, k := range m.Links {
-			uses = append(uses, k.To)
+			if slices.ContainsFunc(ms, func(o Module) bool { return o.Path == k.To && paged(o) }) {
+				uses, via = append(uses, k.To), append(via, k.Via)
+			}
 		}
-		refs("Uses", uses, func(n int) string { return ": " + line(m.Links[n].Via, maxDescription) })
+		refs("Uses", uses, func(n int) string { return ": " + line(via[n], maxDescription) })
 		var usedBy []string
 		for _, o := range ms {
 			if slices.ContainsFunc(o.Links, func(k ModuleLink) bool { return k.To == m.Path }) {

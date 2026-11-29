@@ -147,10 +147,11 @@ func TestLoad1000(t *testing.T) {
 			t.Errorf("the rate limit was hit: %s", ledger[limited])
 		}
 		// Per repository: the listing share, commits, branches, tags, README, descriptor, the open pull requests and issues, the manifests'
-		// tree, the release listing and the long histories' pages. Jobs due together run in the order of their keys, so the release listing
-		// (kind "releases") is among the last to be first read and a complete cold start has read the pull requests and issues too.
-		if charged > 10*loadRepos {
-			t.Errorf("cold start was charged %d calls, want at most %d", charged, 7*loadRepos)
+		// tree, its languages (P-134), the release listing and the long histories' pages. Jobs due together run in the order of their
+		// keys, so the release listing (kind "releases") is among the last to be first read and a complete cold start has read the pull
+		// requests and issues too.
+		if charged > 11*loadRepos {
+			t.Errorf("cold start was charged %d calls, want at most %d", charged, 11*loadRepos)
 		}
 	})
 

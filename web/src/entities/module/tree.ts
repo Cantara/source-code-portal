@@ -198,22 +198,28 @@ export function build(nodes: Module[], links: Links, limit = true): Node[] | nul
   return all
 }
 
-/** bridges are the links between modules of different languages, and the pairs (a Tauri app's Rust half), one line per module. */
+/**
+ * bridges are the lines under a tree: the links between languages (UniFFI, a Tauri or napi-rs pair's own half, maturin,
+ * wasm-pack), the contracts a module generates from, and a dependency between modules of different languages; one line per module
+ * and what links it.
+ */
 export function bridges(nodes: Module[]): Bridge[] {
   const at = new Map(nodes.map((m) => [m.path, m]))
   const out: Bridge[] = []
   for (const m of nodes) {
-    const to = m.links.filter((l) => {
+    const shown = m.links.filter((l) => {
       const t = at.get(l.to)
-      return t && (l.kind === "bridge" || (m.language && t.language && t.language !== m.language))
+      if (l.kind !== "build") return true
+      return !!t && !!m.language && !!t.language && t.language !== m.language
     })
-    if (to.length === 0) continue
-    const label = (p: string) => at.get(p)?.label || p
-    out.push({
-      from: m.label || m.path,
-      to: to.map((l) => label(l.to)),
-      via: [...new Set(to.map((l) => l.via).filter(Boolean))].join(", "),
-    })
+    // A pair's half is no module: it is named by its directory below the module.
+    const label = (p: string) => at.get(p)?.label || (m.path && p.startsWith(`${m.path}/`) ? p.slice(m.path.length + 1) : p)
+    const byVia = new Map<string, string[]>()
+    for (const l of shown) {
+      const via = l.kind === "build" ? "" : l.via
+      byVia.set(via, [...(byVia.get(via) ?? []), label(l.to)])
+    }
+    for (const [via, to] of byVia) out.push({ from: m.label || m.path, to, via })
   }
   return out
 }

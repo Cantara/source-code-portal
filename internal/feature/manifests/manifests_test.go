@@ -24,6 +24,11 @@ type repo struct {
 	files map[string]string
 	err   error
 	blobs int
+	langs map[string]int
+}
+
+func (r *repo) Languages(context.Context, string, string) (map[string]int, error) {
+	return r.langs, nil
 }
 
 func (r *repo) FilesWhere(_ context.Context, _, _ string, keep, file func(string) bool) ([]github.TreeEntry, error) {
@@ -248,7 +253,7 @@ func FuzzParsers(f *testing.F) {
 		for _, m := range ms {
 			files = append(files, m.Path)
 		}
-		build(ms, files, nil) // never panics, whatever the members say
+		build(ms, files, nil, nil, nil) // never panics, whatever the members say
 	})
 }
 

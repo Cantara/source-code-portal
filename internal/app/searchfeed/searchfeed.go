@@ -31,11 +31,7 @@ func Read(e *snapshot.RepoEntry) search.Repository {
 	d, _ := catalog.DescriptorOf(e)
 	ms, _ := manifests.Of(e)
 	var out search.Repository
-	for _, m := range ms {
-		if m.Language != "" && !slices.Contains(out.Languages, m.Language) {
-			out.Languages = append(out.Languages, m.Language)
-		}
-	}
+	out.Languages = languages(e, ms)
 	out.Topics, out.Lifecycle = slices.Concat(r.Topics, d.Tags), d.Lifecycle
 
 	repo := search.Document{Kind: search.KindRepo, Title: r.Owner + "/" + r.Name, URL: page}
@@ -197,4 +193,20 @@ func releaseTitle(r releases.Release) string {
 		return r.Tag + " " + r.Name
 	}
 	return r.Tag
+}
+
+// languages are what lang: matches of a repository: its manifests' languages and every language it has (manifests.LanguagesOf).
+func languages(e *snapshot.RepoEntry, ms []manifests.Manifest) []string {
+	var out []string
+	for _, m := range ms {
+		if m.Language != "" && !slices.Contains(out, m.Language) {
+			out = append(out, m.Language)
+		}
+	}
+	for _, l := range manifests.LanguagesOf(e) {
+		if !slices.Contains(out, l.Name) {
+			out = append(out, l.Name)
+		}
+	}
+	return out
 }

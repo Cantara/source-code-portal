@@ -113,9 +113,12 @@ func TestServeForPlaywright(t *testing.T) {
 		"server/services/auth server/flow.png":  string(logo),
 		"site/package.json":                     `{"name": "tool-site", "private": true}`,
 		"site/tsconfig.json":                    "{}",
+		"crates/core/openapi.json":              "{}",
+		"justfile":                              "build:\n",
 	} {
 		gh.SetFile(tool, f, c)
 	}
+	gh.SetLanguages(tool, map[string]int{"Rust": 5500, "Java": 3000, "TypeScript": 1000, "Shell": 100})
 	gh.SetFile(sso, "CHANGELOG.md", "# Changelog\n\n## [Unreleased]\n\n- soon\n\n## [1.4.0] - 2026-10-01\n\n### Added\n\n- Sign in over OIDC\n")
 	gh.SetFile(core, "pom.xml", "<project><groupId>no.acme</groupId><artifactId>whydah-core</artifactId><version>1.0</version>"+
 		"<properties><maven.compiler.release>21</maven.compiler.release></properties><dependencies>"+
