@@ -2,6 +2,7 @@ package github
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"io"
@@ -29,9 +30,60 @@ type scpTransport struct {
 	rate  *rateBook
 	sem   chan struct{}
 	src   *Source // its observe hook sees every status, 304s included
+	same  keyLocks
+}
+
+// keyLocks serialise the GETs of one cache key, so a request that waits for an identical one in flight then asks with its ETag and
+// is answered 304 instead of the same body twice (two jobs reading one blob at once).
+type keyLocks struct {
+	mu sync.Mutex
+	m  map[string]*keyLock
+}
+
+type keyLock struct {
+	ch chan struct{}
+	n  int
+}
+
+// lock holds key until the returned function is called; false when ctx ended first.
+func (k *keyLocks) lock(ctx context.Context, key string) (func(), bool) {
+	k.mu.Lock()
+	if k.m == nil {
+		k.m = map[string]*keyLock{}
+	}
+	l := k.m[key]
+	if l == nil {
+		l = &keyLock{ch: make(chan struct{}, 1)}
+		k.m[key] = l
+	}
+	l.n++
+	k.mu.Unlock()
+	release := func() {
+		k.mu.Lock()
+		if l.n--; l.n == 0 {
+			delete(k.m, key)
+		}
+		k.mu.Unlock()
+	}
+	select {
+	case l.ch <- struct{}{}:
+		return func() { <-l.ch; release() }, true
+	case <-ctx.Done():
+		release()
+		return nil, false
+	}
 }
 
 func (t *scpTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Method == http.MethodGet {
+		if key := cacheKey(t.rate, req); key != "" {
+			unlock, ok := t.same.lock(req.Context(), key)
+			if !ok {
+				return nil, req.Context().Err()
+			}
+			defer unlock()
+		}
+	}
 	select {
 	case t.sem <- struct{}{}:
 	case <-req.Context().Done():

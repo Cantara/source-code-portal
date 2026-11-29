@@ -437,7 +437,19 @@ func (s *Server) getBlob(w http.ResponseWriter, req *http.Request) {
 		writeError(w, http.StatusNotFound, "Not Found")
 		return
 	}
-	if strings.Contains(req.Header.Get("Accept"), "raw") {
+	if strings.Contains(req.Header.Get("Accept"), "raw") { // with an ETag, as GitHub answers it: a blob never changes
+		etag := `"` + req.PathValue("sha") + `"`
+		w.Header().Set("ETag", etag)
+		if req.Header.Get("If-None-Match") == etag {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		if req.Header.Get("If-None-Match") != "" {
+			s.mu.Lock()
+			s.used[cred]++
+			s.rateHeaders(w, cred)
+			s.mu.Unlock()
+		}
 		w.Header().Set("Content-Type", "application/vnd.github.raw")
 		_, _ = w.Write([]byte(content))
 		return
