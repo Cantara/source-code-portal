@@ -1,5 +1,5 @@
 import type { Schemas } from "./api/client"
-import { docPath, groupCommitsPath, groupPath, repoCommitsPath, repoPath } from "./paths"
+import { docPath, groupCommitsPath, groupPath, modulePath, repoCommitsPath, repoPath } from "./paths"
 
 /** Crumb is one step of a page's trail: its name and its path. The page header draws the trail, and the JSON-LD BreadcrumbList is it. */
 export interface Crumb {
@@ -33,6 +33,12 @@ export const crumbs = {
   repoCommits: (owner: string, name: string, group: Parent): Crumb[] => [
     ...crumbs.repo(owner, name, group),
     { name: "Commits", path: repoCommitsPath(owner, name) },
+  ],
+  /** module passes through each of its parents, outermost first (an aggregator's crumb is its group on the repository page) */
+  module: (owner: string, name: string, group: Parent, parents: Crumb[], path: string, label: string): Crumb[] => [
+    ...crumbs.repo(owner, name, group),
+    ...parents,
+    { name: label, path: modulePath(owner, name, path) },
   ],
   doc: (owner: string, name: string, group: Parent, path: string, title: string): Crumb[] => [
     ...crumbs.repo(owner, name, group),

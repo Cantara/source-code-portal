@@ -63,10 +63,13 @@ const columns: Column[] = [
   { key: "health", label: "Health", numeric: true, value: (r) => r.health?.score ?? -1 },
 ]
 
-/** view filters repositories by name or description and sorts them by a column. */
-export function view(repos: Repo[], q = "", sort: SortKey = "name", desc = false): Repo[] {
+/** view filters repositories by name or description (and to the ones of several modules) and sorts them by a column. */
+export function view(repos: Repo[], q = "", sort: SortKey = "name", desc = false, monorepos = false): Repo[] {
   const needle = q.trim().toLowerCase()
-  const out = repos.filter((r) => !needle || r.address.includes(needle) || r.description.toLowerCase().includes(needle))
+  const out = repos.filter(
+    (r) =>
+      (!needle || r.address.includes(needle) || r.description.toLowerCase().includes(needle)) && (!monorepos || !!r.monorepo),
+  )
   const col = columns.find((c) => c.key === sort)
   out.sort((a, b) => {
     const x = col?.value(a) ?? ""
@@ -82,6 +85,7 @@ function searchOf(s: GroupSearch): string {
   if (s.q) p.set("q", s.q)
   if (s.sort && s.sort !== "name") p.set("sort", s.sort)
   if (s.desc) p.set("desc", "true")
+  if (s.monorepos) p.set("monorepos", "true")
   const q = p.toString()
   return q ? `?${q}` : ""
 }
@@ -141,7 +145,7 @@ function Findings({ r }: { r: Repo }) {
 export function GroupView({ group }: { group: string }) {
   const params = useSearchParams()
   const search = validateGroupSearch(Object.fromEntries(params))
-  const { q, sort = "name", desc = false } = search
+  const { q, sort = "name", desc = false, monorepos = false } = search
   const pathname = usePathname()
   // The view state lives in the URL, written in place: Next.js follows history.replaceState without asking the server again.
   const navigate = (next: GroupSearch) => window.history.replaceState(null, "", `${pathname}${searchOf(next)}`)
@@ -150,7 +154,7 @@ export function GroupView({ group }: { group: string }) {
   const { data, error } = useQuery(groupQuery(api, group))
   const features = useFeatures()
   const shown = columns.filter((c) => c.key !== "pulls" || features.pulls)
-  const repos = data ? view(data.repos, text, sort, desc) : []
+  const repos = data ? view(data.repos, text, sort, desc, monorepos) : []
   // One owner (the usual case) goes unsaid on every row; several are named.
   const owners = new Set(data?.repos.map((r) => r.owner) ?? [])
 
@@ -195,18 +199,34 @@ export function GroupView({ group }: { group: string }) {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h2 id="repos" className="text-xs font-medium tracking-widest text-muted-foreground uppercase">
                 {plural(data.repoCount, "repository", "repositories")}
+                {data.modules > 0 && ` · ${plural(data.modules, "module", "modules")}`}
               </h2>
-              <input
-                type="search"
-                aria-label="Filter by name"
-                placeholder="Filter by name or description"
-                value={text}
-                onChange={(e) => navigate({ ...search, q: e.target.value || undefined })}
-                className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm sm:w-64"
-              />
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                {data.modules > 0 && (
+                  <button
+                    type="button"
+                    aria-pressed={monorepos}
+                    onClick={() => navigate({ ...search, monorepos: !monorepos || undefined })}
+                    className={cn(
+                      "min-h-8 rounded-md border border-border px-2.5 text-sm",
+                      monorepos ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Monorepos only
+                  </button>
+                )}
+                <input
+                  type="search"
+                  aria-label="Filter by name"
+                  placeholder="Filter by name or description"
+                  value={text}
+                  onChange={(e) => navigate({ ...search, q: e.target.value || undefined })}
+                  className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm sm:w-64"
+                />
+              </div>
             </div>
             {repos.length === 0 ? (
-              <EmptyState title={text ? "No repository matches the filter" : "No repositories in this group"} />
+              <EmptyState title={text || monorepos ? "No repository matches the filter" : "No repositories in this group"} />
             ) : (
               <div className="panel overflow-x-auto">
                 <table className="w-full text-sm">
@@ -236,10 +256,18 @@ export function GroupView({ group }: { group: string }) {
                                 {r.archived && <Badge variant="warn">Archived</Badge>}
                                 {r.freshness.status !== "fresh" && <FreshnessBadge freshness={r.freshness} />}
                               </span>
-                              {(r.language || r.description) && (
+                              {(r.language || r.description || r.monorepo) && (
                                 <span className="truncate pl-4 text-xs text-muted-foreground" title={r.description || undefined}>
                                   {r.language && <span className="font-medium">{r.language}</span>}
-                                  {r.language && r.description && " · "}
+                                  {r.monorepo && (
+                                    <>
+                                      {r.language && " · "}
+                                      <Link href={`${repoPath(r.owner, r.name)}#modules`} className="hover:underline">
+                                        {plural(r.monorepo.modules, "module", "modules")}
+                                      </Link>
+                                    </>
+                                  )}
+                                  {(r.language || r.monorepo) && r.description && " · "}
                                   {r.description}
                                 </span>
                               )}

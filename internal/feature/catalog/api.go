@@ -39,7 +39,7 @@ func (a API) GetDashboard(ctx context.Context, req oapi.GetDashboardRequestObjec
 			}
 		}
 		out.Groups = append(out.Groups, oapi.DashboardGroup{Id: g.ID, Name: g.Name, Description: g.Description, DefaultRepo: def,
-			RepoCount: len(g.Members), Members: members, Activity: noActivity()})
+			RepoCount: len(g.Members), Members: members, Activity: noActivity(), Monorepos: []oapi.MonorepoTree{}})
 	}
 	for k := range s.Repos {
 		if len(s.GroupsOf(k)) == 0 {

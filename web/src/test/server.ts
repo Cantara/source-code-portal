@@ -216,6 +216,9 @@ export const defaults = [
           description: "Identity and access",
           defaultRepo: "acme/whydah",
           repoCount: 2,
+          modules: 0,
+          monorepos: [],
+          moreMonorepos: 0,
           lastActivity: at,
           health: product,
           activity: activity({
@@ -434,6 +437,7 @@ export const defaults = [
           hiddenForks: 0,
           defaultRepoState: "missing",
           repoCount: 2,
+          modules: 0,
           health: product,
           repos: [
             repo("Core", { pushedAt: "2026-10-01T00:00:00Z" }),

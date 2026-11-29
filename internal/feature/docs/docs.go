@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cantara/source-code-portal/internal/lib/buildfile"
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
 	"github.com/cantara/source-code-portal/internal/platform/github"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
@@ -36,6 +37,9 @@ const (
 	maxFileBytes  = 1 << 20   // larger files are not fetched
 	maxImageBytes = 5 << 20   // larger repository images are not served
 	maxImageDirs  = 5         // top-level directories read for images outside the root, .github/ and docs/
+	maxModules    = 100       // modules' READMEs read, shallow first
+	maxModuleSize = 256 << 10 // a larger module README is listed, not fetched
+	maxModuleDeep = 12        // directories deep a module's README is looked for
 	payloadSchema = 1
 )
 
@@ -44,6 +48,7 @@ var readmeName = regexp.MustCompile(`(?i)^readme(?:\.[a-z0-9]+)?$`)
 // GitHub reads trees and blobs of one source; *github.Source implements it.
 type GitHub interface {
 	Tree(ctx context.Context, owner, name, ref string, recursive bool) ([]github.TreeEntry, error)
+	FilesWhere(ctx context.Context, owner, name string, keep, file func(string) bool) ([]github.TreeEntry, error)
 	Blob(ctx context.Context, owner, name, sha string) ([]byte, error)
 	WebURL() string
 }
@@ -81,6 +86,7 @@ type record struct {
 	Description string         `json:"description,omitempty"`
 	Order       int            `json:"order"`
 	Hidden      bool           `json:"hidden,omitempty"`
+	Module      bool           `json:"module,omitempty"` // a module's README: shown on the module's page, not in the list
 	Format      string         `json:"format"`
 	HTML        string         `json:"html"`
 	Source      []byte         `json:"source,omitempty"`
@@ -117,6 +123,7 @@ type file struct {
 	path   string
 	entry  github.TreeEntry
 	readme bool
+	module bool
 }
 
 func (d *Docs) run(ctx context.Context, j sync.Job) (sync.Result, error) {
@@ -126,6 +133,11 @@ func (d *Docs) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	}
 	owner, name, _ := strings.Cut(string(j.Repo), "/")
 	files, tree, err := list(ctx, gh, owner, name)
+	if err == nil {
+		var mods []file
+		mods, err = moduleReadmes(ctx, gh, owner, name)
+		files = append(files, mods...)
+	}
 	var e *github.Error
 	switch {
 	case errors.As(err, &e) && e.Code == "empty":
@@ -140,7 +152,9 @@ func (d *Docs) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	digest := sha256.New()
 	digest.Write([]byte(l.web + "\n"))
 	for _, f := range files {
-		l.indexed[f.path] = true
+		if !f.module { // a link to a module's README goes to GitHub; the module's page shows it
+			l.indexed[f.path] = true
+		}
 		digest.Write([]byte(f.path + "\n"))
 	}
 	next := payload{Schema: payloadSchema, Pipeline: pipelineVersion, Policy: safehtml.PolicyVersion, Index: hex.EncodeToString(digest.Sum(nil))}
@@ -155,7 +169,7 @@ func (d *Docs) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 		seen = seen && old.BlobSHA == f.entry.SHA
 		var r record
 		switch {
-		case f.entry.Size > maxFileBytes:
+		case f.entry.Size > maxFileBytes || f.module && f.entry.Size > maxModuleSize:
 			r = record{Path: f.path, Title: path.Base(f.path), Format: "text", Order: noOrder, State: snapshot.StateTooLarge}
 		case seen && (current || old.State != snapshot.StateOK):
 			r = old
@@ -169,7 +183,8 @@ func (d *Docs) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 			}
 			r = d.record(f, b, l)
 		}
-		r.README, r.BlobSHA = f.readme, f.entry.SHA
+		r.README, r.BlobSHA, r.Module = f.readme, f.entry.SHA, f.module
+		r.Hidden = r.Hidden || f.module
 		next.Docs = append(next.Docs, r)
 	}
 	if err := resolveImages(ctx, gh, owner, name, tree, next.Docs); err != nil {
@@ -177,6 +192,11 @@ func (d *Docs) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	}
 	slices.SortStableFunc(next.Docs, func(a, b record) int {
 		switch {
+		case a.Module != b.Module:
+			if b.Module {
+				return -1
+			}
+			return 1
 		case a.README != b.README:
 			if a.README {
 				return -1
@@ -272,6 +292,37 @@ func list(ctx context.Context, gh GitHub, owner, name string) ([]file, map[strin
 	return append(out, docs[:min(len(docs), maxDocs)]...), tree, nil
 }
 
+// moduleReadmes are the README.md files beside a build file below the root (not in docs/ or a hidden directory), shallow first, at most
+// maxModules: each module's own README. The recursive tree is the one manifests reads, so it is usually answered from the ETag cache.
+func moduleReadmes(ctx context.Context, gh GitHub, owner, name string) ([]file, error) {
+	keep := func(dir string) bool {
+		segs := strings.Split(dir, "/")
+		return len(segs) <= maxModuleDeep && segs[0] != root && !slices.ContainsFunc(segs, func(s string) bool {
+			return strings.HasPrefix(s, ".") || s == "node_modules" || s == "vendor" || s == "testdata" || s == "fixtures"
+		})
+	}
+	entries, err := gh.FilesWhere(ctx, owner, name, keep, func(p string) bool { return path.Base(p) == "README.md" || buildfile.Is(p) })
+	if err != nil {
+		return nil, err
+	}
+	built := map[string]bool{}
+	for _, e := range entries {
+		if buildfile.Is(e.Path) {
+			built[path.Dir(e.Path)] = true
+		}
+	}
+	var out []file
+	for _, e := range entries {
+		if dir := path.Dir(e.Path); dir != "." && path.Base(e.Path) == "README.md" && built[dir] {
+			out = append(out, file{path: e.Path, entry: e, module: true})
+		}
+	}
+	slices.SortFunc(out, func(a, b file) int {
+		return cmp.Or(cmp.Compare(strings.Count(a.path, "/"), strings.Count(b.path, "/")), strings.Compare(a.path, b.path))
+	})
+	return out[:min(len(out), maxModules)], nil
+}
+
 // resolveImages sets the blob of every repository image at HEAD, on every run, so a changed image shows without a changed document. Images
 // outside what list read are looked up in the recursive tree of their top-level directory, for at most maxImageDirs directories.
 func resolveImages(ctx context.Context, gh GitHub, owner, name string, tree map[string]github.TreeEntry, docs []record) error {
@@ -341,7 +392,7 @@ func (d *Docs) publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshn
 			h = safehtml.SafeHTML{}
 		}
 		docs = append(docs, Doc{Path: r.Path, README: r.README, Title: r.Title, Description: r.Description, Order: r.Order,
-			Hidden: r.Hidden, Format: r.Format, HTML: h, Source: r.Source, TOC: r.TOC, BlobSHA: r.BlobSHA, Truncated: r.Truncated, State: r.State,
+			Hidden: r.Hidden, Module: r.Module, Format: r.Format, HTML: h, Source: r.Source, TOC: r.TOC, BlobSHA: r.BlobSHA, Truncated: r.Truncated, State: r.State,
 			Images: r.Images})
 	}
 	b.UpdateRepo(it.Repo, func(e *snapshot.RepoEntry) { facet.Set(e, docs, fresh) })

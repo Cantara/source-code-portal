@@ -51,16 +51,20 @@ func (a API) GetDoc(ctx context.Context, req oapi.GetDocRequestObject) (oapi.Get
 	}
 	docs, fresh := Of(e)
 	if d, ok := find(docs, req.DocId); ok {
-		toc := make([]oapi.Heading, 0, len(d.TOC))
-		for _, h := range d.TOC {
-			toc = append(toc, oapi.Heading{Level: h.Level, Id: h.ID, Text: h.Text})
-		}
-		return oapi.GetDoc200JSONResponse{Body: oapi.Doc{Id: d.Path, Path: d.Path, Readme: d.README, Title: d.Title, Description: d.Description,
-			Format: oapi.DocFormat(d.Format), State: oapi.DocState(d.State), Truncated: d.Truncated, Html: d.HTML.String(), Toc: toc,
-			BlobSha: d.BlobSHA, SourceUrl: e.Repo.HTMLURL + "/blob/HEAD/" + escapePath(d.Path),
-			Freshness: oapi.FreshnessOf(fresh, time.Now())}}, nil
+		return oapi.GetDoc200JSONResponse{Body: ToAPI(e, d, fresh, time.Now())}, nil
 	}
 	return oapi.GetDoc404ApplicationProblemPlusJSONResponse{NotFoundApplicationProblemPlusJSONResponse: notFound("no such document")}, nil
+}
+
+// ToAPI is the document d of e in the contract's terms.
+func ToAPI(e *snapshot.RepoEntry, d Doc, fresh snapshot.Freshness, now time.Time) oapi.Doc {
+	toc := make([]oapi.Heading, 0, len(d.TOC))
+	for _, h := range d.TOC {
+		toc = append(toc, oapi.Heading{Level: h.Level, Id: h.ID, Text: h.Text})
+	}
+	return oapi.Doc{Id: d.Path, Path: d.Path, Readme: d.README, Title: d.Title, Description: d.Description,
+		Format: oapi.DocFormat(d.Format), State: oapi.DocState(d.State), Truncated: d.Truncated, Html: d.HTML.String(), Toc: toc,
+		BlobSha: d.BlobSHA, SourceUrl: e.Repo.HTMLURL + "/blob/HEAD/" + escapePath(d.Path), Freshness: oapi.FreshnessOf(fresh, now)}
 }
 
 // find is the document at id, or else the one whose path without its extension is id (the address rendered links use).

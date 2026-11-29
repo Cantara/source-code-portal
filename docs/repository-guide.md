@@ -67,6 +67,22 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
 - **A monorepo** is a repository with two or more modules that count. A dependency on another module of the same repository (a local
   `path`, `file:` or `workspace:` dependency, a Go `replace` with a directory, or a name another module declares) links the two.
 
+Where readers see them:
+
+- **The product card** draws the tree of each member with modules (the largest two, then a count of the rest): the repository, then
+  its modules, each a link to its page. A folder that holds two or more modules is a branch of its own (`crates/`); more than eight
+  children are a count (`78 · Rust`); past three levels the rest is `+N deeper`; a nested aggregator is a heading that links to its
+  group on the repository page. Links between modules of different languages, and pairs, are a line under the tree. The card, the
+  product table (a *Modules* column) and the product's page count modules beside repositories; the product's page filters to the
+  repositories with modules (*Monorepos only*).
+- **The repository page** has a *Modules* panel: the whole tree, each module with its path, language, build tool, version, role or
+  kind and whether it has a README, then the links between languages, the task runner and the problems of reading it.
+- **A module's page**, `/repos/{owner}/{name}/modules/{path}`: its build file, its parent and members, the modules it uses and that
+  use it, its dependencies, the repositories that use it, what it publishes and its own `README.md` (beside its build file, up to
+  100 modules a repository, 256 KiB each). An aggregator has no page; the root module is the repository's page.
+- **Search** finds a module by its name, label, path and language (`in:module`), and agents read the tree with `get_repository` and
+  one module with `get_module`; `/llms.txt`, the sitemap and `/knowledge.yaml` list every module's page.
+
 Every listed member is read. The others are read up to 100 per repository, shallowest first, and up to 1,000 build files in all;
 a run of the portal reads at most 300 build files and reads the rest a minute later. Each cut is told on the repository's page,
 never silent.

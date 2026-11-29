@@ -613,7 +613,7 @@ components:
   schemas:
     SearchKind:
       type: string
-      enum: [repo, group, doc, dep, package, commit, pull, issue, release]
+      enum: [repo, group, doc, dep, package, commit, pull, issue, release, module]
     TextPart:
       type: object
       required: [text]
@@ -632,7 +632,7 @@ components:
         at: { type: string, format: date-time, description: "When it happened (a commit)" }
     SearchCounts:
       type: object
-      required: [repo, group, doc, dep, package, commit, pull, issue, release]
+      required: [repo, group, doc, dep, package, commit, pull, issue, release, module]
       properties:
         repo: { type: integer }
         group: { type: integer }
@@ -643,6 +643,7 @@ components:
         pull: { type: integer, description: Open pull requests }
         issue: { type: integer, description: Open issues }
         release: { type: integer, description: Releases held }
+        module: { type: integer, description: "Modules of repositories of several" }
     SearchCorrection:
       type: object
       required: [from, to]
@@ -1361,7 +1362,7 @@ components:
         error: { type: integer }
     DashboardGroup:
       type: object
-      required: [id, name, description, defaultRepo, repoCount, lastActivity, health, activity, members, summary, pulls]
+      required: [id, name, description, defaultRepo, repoCount, lastActivity, health, activity, members, summary, pulls, modules, monorepos, moreMonorepos]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1374,6 +1375,9 @@ components:
         members: { type: array, items: { $ref: "#/components/schemas/DashboardMember" }, description: "Every member, by address, for the fleet map" }
         summary: { $ref: "#/components/schemas/GroupSummaryFacts" }
         pulls: { $ref: "#/components/schemas/PullCounts", description: "The members' open pull requests; automation's only when the work that counts holds it" }
+        modules: { type: integer, description: "The modules that count of its members of several modules; 0 when none has several" }
+        monorepos: { type: array, items: { $ref: "#/components/schemas/MonorepoTree" }, description: "Its members of several modules, the largest first, at most two" }
+        moreMonorepos: { type: integer, description: "Its other members of several modules, past the two" }
     Activity:
       type: object
       description: >-
@@ -1673,7 +1677,7 @@ components:
         label: { type: string }
     ModuleDetail:
       type: object
-      required: [address, module, dependencies, usedBy, usedIn, package, parent, members, freshness]
+      required: [address, module, dependencies, usedBy, usedIn, package, parent, members, readme, freshness]
       properties:
         address: { type: string, description: The repository's address }
         module: { $ref: "#/components/schemas/Module" }
@@ -1683,7 +1687,18 @@ components:
         package: { oneOf: [{ $ref: "#/components/schemas/Package" }, { type: "null" }], description: "What it publishes, when a registry is known to hold it" }
         parent: { oneOf: [{ $ref: "#/components/schemas/ModuleRef" }, { type: "null" }], description: "Null when the parent is the repository" }
         members: { type: array, items: { $ref: "#/components/schemas/ModuleRef" } }
+        readme: { oneOf: [{ $ref: "#/components/schemas/Doc" }, { type: "null" }], description: "The module's own README.md, rendered; null when it has none" }
         freshness: { $ref: "#/components/schemas/Freshness" }
+    MonorepoTree:
+      type: object
+      description: "A member repository of several modules with its tree, for a product's card"
+      required: [address, owner, name, modules, nodes]
+      properties:
+        address: { type: string }
+        owner: { type: string }
+        name: { type: string }
+        modules: { type: integer, description: The modules that count }
+        nodes: { type: array, items: { $ref: "#/components/schemas/Module" } }
     RepoList:
       type: object
       required: [repos]
@@ -1706,7 +1721,7 @@ components:
         groups: { type: array, items: { $ref: "#/components/schemas/GroupSummary" } }
     Group:
       type: object
-      required: [id, name, description, defaultRepo, defaultRepoState, repoCount, hiddenForks, health, repos]
+      required: [id, name, description, defaultRepo, defaultRepoState, repoCount, hiddenForks, health, repos, modules]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1715,6 +1730,7 @@ components:
         defaultRepoState: { type: string, enum: [ok, missing] }
         repoCount: { type: integer }
         hiddenForks: { type: integer, description: "The group's forks left out of this view unless asked for with forks=show" }
+        modules: { type: integer, description: "The modules that count of its members of several modules; 0 when none has several" }
         health: { oneOf: [{ $ref: "#/components/schemas/ProductHealth" }, { type: "null" }], description: Every finding }
         repos: { type: array, items: { $ref: "#/components/schemas/Repo" } }
     SourceInfo:

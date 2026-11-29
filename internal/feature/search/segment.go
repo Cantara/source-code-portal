@@ -25,6 +25,7 @@ const (
 	KindPull
 	KindIssue
 	KindRelease
+	KindModule
 	kinds
 )
 
@@ -46,6 +47,8 @@ func (k Kind) String() string {
 		return "issue"
 	case KindRelease:
 		return "release"
+	case KindModule:
+		return "module"
 	default:
 		return "commit"
 	}
@@ -96,8 +99,9 @@ func weights() weighting {
 			KindPull:    {FieldTitle: 3, FieldMeta: 1, FieldAuthor: 2},
 			KindIssue:   {FieldTitle: 3, FieldTags: 2, FieldMeta: 1, FieldAuthor: 2},
 			KindRelease: {FieldName: 4, FieldTitle: 3, FieldText: 1, FieldAuthor: 2},
+			KindModule:  {FieldName: 6, FieldTitle: 5, FieldMeta: 2, FieldText: 1},
 		},
-		kind: [kinds]float64{KindRepo: 1.5, KindGroup: 1.5, KindDoc: 1.2, KindDep: 1, KindPackage: 1, KindCommit: 0.8, KindPull: 1, KindIssue: 1, KindRelease: 1},
+		kind: [kinds]float64{KindRepo: 1.5, KindGroup: 1.5, KindDoc: 1.2, KindDep: 1, KindPackage: 1, KindCommit: 0.8, KindPull: 1, KindIssue: 1, KindRelease: 1, KindModule: 1.2},
 	}
 }
 

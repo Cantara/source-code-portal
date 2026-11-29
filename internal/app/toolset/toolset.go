@@ -35,6 +35,7 @@ type Reads struct {
 	Releases         releases.API
 	Insights         insights.API
 	Repo, Doc, Group http.Handler
+	Module           http.Handler    // one module of a repository of several, as Markdown
 	Features         config.Features // a switched-off feature has no tool and no search kind (design/features.md)
 }
 
@@ -109,7 +110,15 @@ func (r Reads) Catalogue() (*tools.Catalogue, error) {
 		tool("get_group", "Read a group", "Reads a group: its description, health and repositories.",
 			schema([]string{"group"}, map[string]any{"group": prop("string", "The group id")}),
 			func(in map[string]any) string { return "Reading the group " + arg(in, "group") }, r.getGroup),
-		repoTool("get_repository", "Read a repository", "Reads a repository's README, its technology and its internal dependencies.", "Reading", r.getRepository),
+		repoTool("get_repository", "Read a repository", "Reads a repository's README, its technology, its internal dependencies and, in a "+
+			"repository of several modules, the tree of its modules.", "Reading", r.getRepository),
+		tool("get_module", "Read a module", "Reads one module of a repository of several by its directory, as get_repository lists them: "+
+			"its build file's facts, the module it is part of, its members, the modules it uses and that use it, and its own README.",
+			schema([]string{"owner", "name", "path"}, map[string]any{"owner": ownerProp(), "name": nameProp(),
+				"path": prop("string", "The module's directory, such as crates/core")}),
+			func(in map[string]any) string {
+				return "Reading the module " + arg(in, "path") + " of " + arg(in, "owner") + "/" + arg(in, "name")
+			}, r.getModule),
 		tool("get_document", "Read a document", "Reads one document of a repository's docs/ by its path, as get_repository and get_group link it.",
 			schema([]string{"owner", "name", "path"}, map[string]any{"owner": ownerProp(), "name": nameProp(), "path": prop("string", "The path, such as docs/setup.md")}),
 			func(in map[string]any) string {
@@ -625,6 +634,20 @@ func (r Reads) getDocument(ctx context.Context, in map[string]any) (tools.Result
 		return tools.Result{}, fmt.Errorf("the document %s of %s is %w", p, d.Repo.Address, err)
 	}
 	return tools.Result{Source: snapshot.DocPage(snapshot.RepoKey(d.Repo.Address), p), Text: text}, nil
+}
+
+func (r Reads) getModule(ctx context.Context, in map[string]any) (tools.Result, error) {
+	d, err := r.resolve(ctx, in)
+	if err != nil {
+		return tools.Result{}, err
+	}
+	owner, name, _ := strings.Cut(d.Repo.Address, "/")
+	p := strings.Trim(arg(in, "path"), "/")
+	text, err := page(ctx, r.Module, "/", map[string]string{"owner": owner, "name": name, "path": p})
+	if err != nil {
+		return tools.Result{}, fmt.Errorf("the module %s of %s is %w", p, d.Repo.Address, err)
+	}
+	return tools.Result{Source: snapshot.ModulePage(snapshot.RepoKey(d.Repo.Address), p), Text: text}, nil
 }
 
 func (r Reads) recentCommits(ctx context.Context, in map[string]any) (tools.Result, error) {

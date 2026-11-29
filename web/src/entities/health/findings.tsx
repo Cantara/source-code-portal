@@ -119,7 +119,7 @@ export function FindingList({ findings, github, className }: { findings: Finding
                   <a
                     href={kind.action.path ? `${github}/${kind.action.path}` : github}
                     rel="noreferrer"
-                    className="whitespace-nowrap text-primary hover:underline"
+                    className="whitespace-nowrap text-primary underline underline-offset-2 hover:no-underline"
                   >
                     {kind.action.label} ↗
                   </a>

@@ -392,6 +392,7 @@ describe("pages", () => {
           hiddenForks: 0,
           defaultRepoState: "missing",
           repoCount: 2,
+          modules: 0,
           health: product,
           repos: [repo("Core"), repo("Agent", { archived: true })],
         }),

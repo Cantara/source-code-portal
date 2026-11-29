@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest"
+import type { Schemas } from "@/lib/api/client"
+import { bridges, build, type Links, type Node } from "./tree"
+
+type Module = Schemas["Module"]
+
+const mod = (path: string, o: Partial<Module> = {}): Module => ({
+  path,
+  name: "",
+  label: path.split("/").at(-1) || "root",
+  kind: "module",
+  ecosystems: [],
+  language: "Rust",
+  buildTool: "Cargo",
+  toolchains: [],
+  version: "",
+  members: [],
+  links: [],
+  readme: false,
+  problems: [],
+  ...o,
+})
+
+const links: Links = { module: (p) => `/m/${p}`, repo: "/r", panel: (p) => `/r#modules-${p}` }
+/** tree is build's answer, which the test expects to be a tree. */
+function tree(ns: Module[]): Node[] {
+  const t = build(ns, links)
+  if (!t) throw new Error("no tree")
+  return t
+}
+const labels = (ns: Node[]): unknown => ns.map((n) => (n.children.length ? [n.label, labels(n.children)] : n.label))
+
+describe("the card's tree", () => {
+  it("is no tree for a repository that is not a monorepo", () => {
+    expect(build([mod("")], links)).toBeNull()
+    expect(build([], links)).toBeNull()
+  })
+
+  it("makes a folder of two or more modules a branch of its own", () => {
+    const t = tree([mod("crates/a"), mod("crates/b"), mod("site", { language: "TypeScript" })])
+    expect(labels(t)).toEqual([["crates/", ["a", "b"]], "site"])
+    expect(t[0]?.kind).toBe("folder")
+  })
+
+  it("keeps a folder of one module as the module itself", () => {
+    expect(labels(tree([mod("crates/a"), mod("site")]))).toEqual(["a", "site"])
+  })
+
+  it("lets a declared parent give the branch instead of its folder", () => {
+    const t = tree([mod("p", { kind: "aggregator" }), mod("p/x/a", { parent: "p" }), mod("p/x/b", { parent: "p" })])
+    expect(labels(t)).toEqual([["p", [["x/", ["a", "b"]]]]])
+  })
+
+  it("collapses more than 8 children to N · language", () => {
+    const crates = Array.from({ length: 9 }, (_, i) => mod(`crates/c${i}`))
+    const t = tree([...crates, mod("py", { language: "Python" })])
+    expect(t[0]).toMatchObject({ kind: "folder", label: "crates/", note: "9 · Rust", children: [] })
+    const agg = [
+      mod("agg", { kind: "aggregator" }),
+      ...Array.from({ length: 9 }, (_, i) => mod(`m${i}`, { parent: "agg", language: i < 5 ? "Java" : "Kotlin" })),
+    ]
+    expect(tree(agg)[0]?.children).toMatchObject([{ kind: "count", label: "9 · Java, Kotlin" }])
+  })
+
+  it("collapses what is past three levels into +N deeper", () => {
+    const t = tree([
+      mod("a", { kind: "aggregator" }),
+      mod("a/b", { kind: "aggregator", parent: "a" }),
+      mod("a/b/c", { kind: "aggregator", parent: "a/b" }),
+      mod("a/b/c/d", { parent: "a/b/c" }),
+      mod("a/b/c/e", { parent: "a/b/c" }),
+    ])
+    expect(labels(t)).toEqual([["a", [["b", [["c", ["+2 deeper"]]]]]]])
+  })
+
+  it("draws a nested aggregator as a heading that links to its group in the Modules panel", () => {
+    const t = tree([
+      mod("core"),
+      mod("samples", { kind: "aggregator" }),
+      mod("samples/w1", { parent: "samples" }),
+      mod("samples/w2", { parent: "samples" }),
+    ])
+    expect(t[1]).toMatchObject({ kind: "heading", label: "samples", href: "/r#modules-samples", note: "aggregator · 2" })
+  })
+
+  it("links every module node to its module page, and the root module to the repository", () => {
+    const t = tree([mod("", { label: "root" }), mod("crates/a"), mod("crates/b"), mod("x/y")])
+    const hrefs: string[] = []
+    const walk = (ns: Node[]) => ns.forEach((n) => (n.kind === "module" && hrefs.push(n.href ?? ""), walk(n.children)))
+    walk(t)
+    expect(hrefs).toEqual(["/r", "/m/crates/a", "/m/crates/b", "/m/x/y"])
+  })
+
+  it("draws the links between languages as a line under the tree", () => {
+    const ns = [
+      mod("macos-app", {
+        language: "Swift",
+        links: [
+          { to: "crates/client", kind: "bridge", via: "UniFFI" },
+          { to: "crates/api", kind: "bridge", via: "UniFFI" },
+        ],
+      }),
+      mod("crates/client", { links: [{ to: "crates/api", kind: "build", via: "api" }] }),
+      mod("crates/api"),
+    ]
+    expect(bridges(ns)).toEqual([{ from: "macos-app", to: ["client", "api"], via: "UniFFI" }])
+  })
+})

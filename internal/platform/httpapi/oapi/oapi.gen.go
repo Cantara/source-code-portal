@@ -891,6 +891,7 @@ const (
 	SearchKindDoc     SearchKind = "doc"
 	SearchKindGroup   SearchKind = "group"
 	SearchKindIssue   SearchKind = "issue"
+	SearchKindModule  SearchKind = "module"
 	SearchKindPackage SearchKind = "package"
 	SearchKindPull    SearchKind = "pull"
 	SearchKindRelease SearchKind = "release"
@@ -909,6 +910,8 @@ func (e SearchKind) Valid() bool {
 	case SearchKindGroup:
 		return true
 	case SearchKindIssue:
+		return true
+	case SearchKindModule:
 		return true
 	case SearchKindPackage:
 		return true
@@ -1320,7 +1323,16 @@ type DashboardGroup struct {
 
 	// Members Every member, by address, for the fleet map
 	Members []DashboardMember `json:"members"`
-	Name    string            `json:"name"`
+
+	// Modules The modules that count of its members of several modules; 0 when none has several
+	Modules int `json:"modules"`
+
+	// Monorepos Its members of several modules, the largest first, at most two
+	Monorepos []MonorepoTree `json:"monorepos"`
+
+	// MoreMonorepos Its other members of several modules, past the two
+	MoreMonorepos int    `json:"moreMonorepos"`
+	Name          string `json:"name"`
 
 	// Pulls The members' open pull requests; automation's only when the work that counts holds it
 	Pulls     PullCounts `json:"pulls"`
@@ -1536,9 +1548,12 @@ type Group struct {
 	// HiddenForks The group's forks left out of this view unless asked for with forks=show
 	HiddenForks int    `json:"hiddenForks"`
 	Id          string `json:"id"`
-	Name        string `json:"name"`
-	RepoCount   int    `json:"repoCount"`
-	Repos       []Repo `json:"repos"`
+
+	// Modules The modules that count of its members of several modules; 0 when none has several
+	Modules   int    `json:"modules"`
+	Name      string `json:"name"`
+	RepoCount int    `json:"repoCount"`
+	Repos     []Repo `json:"repos"`
 }
 
 // GroupDefaultRepoState defines model for Group.DefaultRepoState.
@@ -2120,6 +2135,9 @@ type ModuleDetail struct {
 	// Parent Null when the parent is the repository
 	Parent *ModuleRef `json:"parent"`
 
+	// Readme The module's own README.md, rendered; null when it has none
+	Readme *Doc `json:"readme"`
+
 	// UsedBy Catalogued repositories that depend on it
 	UsedBy []RepoLink `json:"usedBy"`
 
@@ -2178,6 +2196,17 @@ type Monorepo struct {
 	// Ecosystems The ecosystems of the modules counted
 	Ecosystems []string `json:"ecosystems"`
 	Modules    int      `json:"modules"`
+}
+
+// MonorepoTree A member repository of several modules with its tree, for a product's card
+type MonorepoTree struct {
+	Address string `json:"address"`
+
+	// Modules The modules that count
+	Modules int      `json:"modules"`
+	Name    string   `json:"name"`
+	Nodes   []Module `json:"nodes"`
+	Owner   string   `json:"owner"`
 }
 
 // Package defines model for Package.
@@ -2651,7 +2680,10 @@ type SearchCounts struct {
 	Group  int `json:"group"`
 
 	// Issue Open issues
-	Issue   int `json:"issue"`
+	Issue int `json:"issue"`
+
+	// Module Modules of repositories of several
+	Module  int `json:"module"`
 	Package int `json:"package"`
 
 	// Pull Open pull requests

@@ -109,7 +109,8 @@ export function Dependencies({ owner, name }: { owner: string; name: string }) {
   )
 }
 
-function DependencyTable({ deps }: { deps: Schemas["Dependency"][] }) {
+/** DependencyTable lists dependencies; one a module of the same repository declares links to that module's page (module given). */
+export function DependencyTable({ deps, module }: { deps: Schemas["Dependency"][]; module?: (path: string) => string }) {
   return (
     <div className="mt-2 overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -130,7 +131,11 @@ function DependencyTable({ deps }: { deps: Schemas["Dependency"][] }) {
           {deps.map((d) => (
             <tr key={d.scope + d.name} className="border-t border-border">
               <td className="py-1 pr-3 break-all">
-                {d.repos[0] ? (
+                {d.module && module ? (
+                  <Link href={module(d.module)} className="underline">
+                    {d.name}
+                  </Link>
+                ) : d.repos[0] ? (
                   <Link href={addressPath(d.repos[0])} className="underline">
                     {d.name}
                   </Link>

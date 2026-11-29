@@ -15,6 +15,10 @@ export const repoCommitsPath = (owner: string, name: string) => `${repoPath(owne
 export const docPath = (owner: string, name: string, path: string) =>
   `${repoPath(owner, name)}/docs/${docAddress(path).split("/").map(seg).join("/")}`
 
+/** modulePath is a module's page: its directory below the repository's /modules/, encoded per segment. */
+export const modulePath = (owner: string, name: string, dir: string) =>
+  `${repoPath(owner, name)}/modules/${dir.split("/").map(seg).join("/")}`
+
 /** addressPath is the page of a repository address "owner/name". */
 export const addressPath = (address: string) => repoPath(repoAt(address).owner, repoAt(address).name)
 

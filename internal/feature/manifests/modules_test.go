@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/cantara/source-code-portal/internal/lib/buildfile"
 	"github.com/cantara/source-code-portal/internal/platform/httpapi/oapi"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 	"github.com/cantara/source-code-portal/internal/platform/store"
@@ -404,5 +405,19 @@ func TestGlobHostile(t *testing.T) {
 	start := time.Now()
 	if globMatch(pattern, strings.Repeat("a/", 11)+"b") || time.Since(start) > time.Second {
 		t.Errorf("a pattern of 80 ** took %v", time.Since(start))
+	}
+}
+
+// The build files manifests reads are the ones buildfile names, so docs finds a module's README beside the same files.
+func TestBuildFilesAgree(t *testing.T) {
+	for _, n := range buildfile.Names() {
+		if ecosystems[n] == "" {
+			t.Errorf("buildfile names %s, manifests does not read it", n)
+		}
+	}
+	for n := range ecosystems {
+		if !buildfile.Is(n) {
+			t.Errorf("manifests reads %s, buildfile does not name it", n)
+		}
 	}
 }

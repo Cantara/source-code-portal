@@ -105,6 +105,7 @@ var edgePaths = []string{ //nolint:gochecknoglobals // test table
 	"/api/v1/repos/acme/ZQ-HIDDEN", "/api/v1/repos/ACME/zq-hidden", "/api/v1/repos/acme/Zq-Hidden/docs", "/api/v1/repos/acme/zq%2Dhidden",
 	"/api/v1/repos/acme/zq-hidden/", "/api/v1/repos/acme/zq-hidden.git", "/repos/acme/ZQ-hidden/readme.md", "/badges/repos/acme/ZQ-HIDDEN/release.svg",
 	"/api/v1/repos/acme/zq-hidden/history?ref=main", "/api/v1/repos/acme/zq-hidden/docs/README.md",
+	"/api/v1/repos/acme/zq-hidden/modules/lib", "/api/v1/repos/acme/zq-hidden/modules/LIB", "/api/v1/repos/acme/ZQ-HIDDEN/modules/lib", "/repos/acme/zq-hidden/modules/lib.md",
 	"/api/v1/commits?repo=acme/zq-hidden", "/api/v1/commits?repo=ACME/ZQ-HIDDEN", "/api/v1/commits?group=all",
 	"/api/v1/pulls?repo=acme/zq-hidden", "/api/v1/pulls?group=all&drafts=true", "/api/v1/issues?repo=acme/zq-hidden", "/api/v1/issues?group=all", "/api/v1/archive", "/api/v1/archive?group=all&q=zq", "/api/v1/insights", "/api/v1/insights?repo=acme/zq-hidden", "/api/v1/insights?group=all", "/api/v1/releases?variant=all", "/api/v1/releases?source=packages&variant=all", "/api/v1/releases?repo=acme/zq-hidden&variant=all",
 	"/api/v1/search?q=ZQ-HIDDEN", "/api/v1/search?q=zq-hiddem", "/api/v1/search?q=vaul", "/api/v1/search?q=q7", "/api/v1/search?q=%22zq+hidden%22",
@@ -126,6 +127,8 @@ func toolInputs(name string) []string {
 	case "get_document":
 		return []string{`{"input":{"owner":"acme","name":"open","path":"README.md"}}`,
 			`{"input":{"owner":"acme","name":"zq-hidden","path":"docs/guide.md"}}`}
+	case "get_module":
+		return []string{`{"input":{"owner":"acme","name":"open","path":"lib"}}`, `{"input":{"owner":"acme","name":"zq-hidden","path":"lib"}}`}
 	case "recent_commits", "open_pull_requests", "open_issues", "recent_releases", "fleet_insights":
 		return []string{`{"input":{}}`, `{"input":{"repo":"acme/open"}}`, `{"input":{"repo":"acme/zq-hidden"}}`}
 	case "retired_repositories":

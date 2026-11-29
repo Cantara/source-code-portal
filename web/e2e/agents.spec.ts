@@ -43,6 +43,7 @@ test("the pages offer a browser's agent the portal's tools, which answer from th
       "fleet_insights",
       "get_document",
       "get_group",
+      "get_module",
       "get_repository",
       "list_groups",
       "open_issues",
