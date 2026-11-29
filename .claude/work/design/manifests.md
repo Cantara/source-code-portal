@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -9,6 +9,15 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
   `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package and its
   README, `docs.ModuleReadme`).
+- Apple (MR5, `apple.go`): `Package.swift` (text: tools version, name, `.package(url:)` with its requirement, `.package(path:)` a
+  link; the dependency is the URL without scheme and `.git`, `packageName`), Xcode's `project.pbxproj` (only the package references'
+  objects are read, found by their `isa`, `pbxFields`, `pbxRequirement`; the first of each build setting; Objective-C when it has
+  Objective-C sources and no Swift ones) and `contents.xcworkspacedata` (`walkXML`; the one inside a project is not read), podspecs
+  and the `Podfile` (Ruby text, `stripRuby`), `Podfile.lock` a shared file for the `Podfile` beside it. `buildfile.Xcode` and
+  `buildfile.Dir`: an Xcode file's module is the directory that holds its `.xcodeproj` or `.xcworkspace` (`dirOf` uses it; docs finds
+  a module's README there). `limitOf`: 2 MiB for `project.pbxproj` and the lock files. `Pods` and `Carthage` are never read. The pairs
+  add React Native and Capacitor (`gradleHalf`); a half inside another half is not linked again. `packages` finds a `Package.swift`
+  and a podspec below the root.
 - Gradle, sbt and .NET (MR4): a build file is named by `ecosystemOf` (`shared.go`: `buildNames`, `buildSuffixes` for the files
   named by their project, `sharedNames`) and known among its kind by `keyOf` (`*.csproj`), which `families` and `resolve` use;
   `lib/buildfile` names the same (`TestBuildFilesAgree`). `gradle.go` reads `settings.gradle(.kts)` (members from `include`,

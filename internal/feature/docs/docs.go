@@ -308,7 +308,7 @@ func moduleReadmes(ctx context.Context, gh GitHub, owner, name string) ([]file, 
 	built := map[string]bool{}
 	for _, e := range entries {
 		if buildfile.Is(e.Path) {
-			built[path.Dir(e.Path)] = true
+			built[buildfile.Dir(e.Path)] = true
 		}
 	}
 	var out []file

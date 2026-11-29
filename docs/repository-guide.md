@@ -13,7 +13,7 @@ from a repository and how to describe it.
 | Latest commits | the 30 newest commits of the default branch |
 | Release | the latest GitHub release, else the newest version of a package the repository publishes (`pom.xml`, `package.json`: below) |
 | Title, owners, lifecycle, tags, links | the optional `scp.yaml` descriptor (below) |
-| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt` and .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`). Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
+| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt`, .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, Swift's `Package.swift`, Xcode's projects (`*.xcodeproj`) and workspaces (`*.xcworkspace`), and CocoaPods' `*.podspec` and `Podfile`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`, CocoaPods' `Podfile.lock`). Never inside `Pods` or `Carthage`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
 
 A document's front matter may set `title`, `order` (a number; lower comes first) and `hidden: true` (rendered and linkable, but not
 listed):
@@ -39,7 +39,11 @@ with `${property}` references replaced from the POM's own properties; from `Carg
 dependency tables (dev, build and target-specific ones included); from `pyproject.toml` the project (PEP 621 or Poetry),
 `requires-python`, the dependencies, optional dependencies and dependency groups, and the build tool from the build backend (or `uv.lock`
 and `poetry.lock` beside it); from a .NET project the name (`PackageId`, else `AssemblyName`, else the file's), `Version`, the target
-frameworks and its `PackageReference`s (a version from `Directory.Packages.props` when it gives none), the SDK from `global.json`.
+frameworks and its `PackageReference`s (a version from `Directory.Packages.props` when it gives none), the SDK from `global.json`;
+from an Xcode project (read up to 2 MiB) its name, `MARKETING_VERSION`, `SWIFT_VERSION`, the deployment targets and its Swift
+package references (a local one is a link), its language Swift (Objective-C when its sources are); from a workspace the projects it
+refers to; from `Podfile.lock` the version a pod in the `Podfile` beside it is locked to. An Xcode project's module is the directory
+that holds the `.xcodeproj`.
 
 Gradle's and sbt's build files are programs. They are read as text, never run, and only these forms are understood:
 
@@ -52,6 +56,10 @@ Gradle's and sbt's build files are programs. They are read as text, never run, a
   ones, `annotationProcessor`, `kapt`, `ksp`) with `"g:a:v"`, `group: "g", name: "a", version: "v"`, `libs.x.y` (through the version
   catalog), `kotlin("x")` or `platform(...)` around one, or `project(":x")`, a link to that module. A version the lock file holds fills
   in a dependency written without one.
+- `Package.swift`: the `// swift-tools-version:` line; `Package(name: "x"`; `.package(url: "u", from: "v")`, `exact:`, a range
+  `"a"..<"b"`, `branch:` or `revision:` (the dependency is the URL without its scheme and `.git`); `.package(path: "p")`, a link.
+- a podspec: `s.name`, `s.version`, `s.dependency 'x', 'v'`, `s.swift_version` (Swift, else Objective-C), `s.platform` and
+  `s.ios.deployment_target`; a `Podfile`: `platform :ios, 'v'`, `pod 'x', 'v'` and `pod 'x', :path => 'p'` (a link).
 - `build.sbt`: `lazy val x = (project in file("p"))` or `project.in(file("p"))`; `.aggregate(a, b)` (members) and
   `.dependsOn(a, b % "test")` (links); `name`, `organization`, `version` and `scalaVersion` (`ThisBuild /` ones too);
   `libraryDependencies += "g" %% "a" % "v"` and `++= Seq(...)` of those.
@@ -69,13 +77,15 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
 
 - **A module is a directory with a build file.** Two build files in one directory are one module with two ecosystems. A Tauri app
   (`src-tauri/Cargo.toml` below a `package.json` that uses `@tauri-apps/api` or `@tauri-apps/cli`) and a napi-rs package
-  (`native/Cargo.toml` below a `package.json` that uses `@napi-rs/cli`) are one module.
+  (`native/Cargo.toml` below a `package.json` that uses `@napi-rs/cli`) are one module, and so are a React Native app (`ios/` with
+  its `Podfile` and `android/` with its Gradle build, beside a `package.json` that uses `react-native`) and a Capacitor app (`ios/App/`
+  and `android/`, beside one that uses `@capacitor/core`).
 - **A parent lists its members**: `<modules>` in a POM (in its profiles too), `[workspace] members` and `exclude` in `Cargo.toml`,
   `workspaces` in `package.json`, `packages` in `pnpm-workspace.yaml` (`!` leaves one out) and `lerna.json`, `use` in `go.work`, and
   `[tool.uv.workspace] members` and `exclude` in `pyproject.toml`, `include` and `includeBuild` in `settings.gradle(.kts)`, a
   project's `.aggregate` in `build.sbt` (or every project it defines), and the projects a `.sln` or `.slnx` lists. Patterns take `*`, `?` and `**`. A parent with no code of its own
   (a POM with `<packaging>pom</packaging>` and modules, a workspace without a package, a `go.work`, a Gradle `settings.gradle` with a
-  root build that applies no language plugin, a solution) is an *aggregator*: a heading for
+  root build that applies no language plugin, a solution, an Xcode workspace) is an *aggregator*: a heading for
   its members, not a module. At the root, an aggregator is the repository itself.
 - **Modules nest at any depth.** A module's parent is the nearest parent that lists it, else the nearest module whose directory holds
   it, else the repository. A parent may itself be listed by another. Members that list each other are shown under the repository with
@@ -104,7 +114,6 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
     the module that holds it, and a module whose generator configuration (`openapitools.json`, `buf.gen.yaml`, `codegen.yml`)
     names it is linked to it.
 - **The task runner** at the root: Nx, Turborepo, Lerna, `just`, Task, mise or `make`.
-- A Swift package (`Package.swift`) or an Xcode project (`*.xcodeproj`) is a module of its own, its dependencies not yet read.
 
 Where readers see them:
 
@@ -137,8 +146,8 @@ pre-release, nothing yanked) shows on the release chip and in the page's *Packag
 | `pyproject.toml`, `setup.cfg` | the project's name, unless a `Private ::` classifier or Poetry's `package-mode = false` | the configured indexes, pypi.org (the Simple API) |
 | `Cargo.toml` | the package, unless `publish = false` | the registries `publish` names (the configured Cargo registries' sparse indexes, crates.io) |
 | `go.mod` | the module path | the configured proxies and proxy.golang.org; else the repository's tags for the module's directory and major version |
-| `Package.swift` | the package's name | the repository's tags |
-| `*.podspec` | the pod's name | CocoaPods trunk |
+| `Package.swift` (at the root or below it) | the package's name | the repository's tags |
+| `*.podspec` (at the root or below it) | the pod's name | CocoaPods trunk |
 | `*.csproj`, `*.fsproj`, `*.vbproj` that pack (`PackageId`, `IsPackable` or `GeneratePackageOnBuild`), `*.nuspec` | the `PackageId` (else the project's file name), the nuspec's `id` | the configured NuGet feeds, nuget.org |
 | `*.gemspec` at the root | the gem's `name` | the configured gem servers (the compact index), rubygems.org |
 | `composer.json`, unless `"type": "project"` | `name` | the configured Composer repositories (`p2` metadata), Packagist |

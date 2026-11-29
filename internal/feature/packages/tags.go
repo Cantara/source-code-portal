@@ -168,8 +168,8 @@ type Swift struct{}
 // Ecosystem is "swift".
 func (Swift) Ecosystem() string { return "swift" }
 
-// Wants reports whether path is a Package.swift at the root.
-func (Swift) Wants(p string) bool { return p == "Package.swift" }
+// Wants reports whether path is a Package.swift, at the root or below it.
+func (Swift) Wants(p string) bool { return path.Base(p) == "Package.swift" }
 
 // Coordinates reads the package's name from Package.swift, read as text: it is Swift code, never run.
 func (Swift) Coordinates(files []File) []Coordinate {
@@ -194,7 +194,7 @@ func (Swift) Latest(_ context.Context, l *Lookup, _ Coordinate) (*Version, error
 	return nil, ErrNoRelease // no tagged release
 }
 
-// CocoaPods is the provider of CocoaPods: a podspec at the root names the pod, CocoaPods trunk says its versions.
+// CocoaPods is the provider of CocoaPods: a podspec names the pod, CocoaPods trunk says its versions.
 type CocoaPods struct {
 	Trunk string // trunk's root; trunk.cocoapods.org when empty
 }
@@ -204,9 +204,10 @@ func (c CocoaPods) trunk() string { return cmp.Or(c.Trunk, cocoaTrunk) }
 // Ecosystem is "cocoapods".
 func (CocoaPods) Ecosystem() string { return "cocoapods" }
 
-// Wants reports whether path is a podspec at the root.
+// Wants reports whether path is a podspec, at the root or below it.
 func (CocoaPods) Wants(p string) bool {
-	return !strings.Contains(p, "/") && strings.HasSuffix(p, ".podspec")
+	b := path.Base(p)
+	return strings.HasSuffix(b, ".podspec") && len(b) > len(".podspec")
 }
 
 // Coordinates reads each podspec's name, read as text: it is Ruby code, never run.

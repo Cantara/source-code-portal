@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/cantara/source-code-portal/internal/lib/buildfile"
 )
 
 // Shared files are read like build files but make no module: they apply to the build files below them when the manifests are
@@ -19,14 +21,15 @@ import (
 var buildNames = map[string]string{"go.mod": "go", "go.work": "go", "package.json": "npm", "pnpm-workspace.yaml": "npm", //nolint:gochecknoglobals // fixed table
 	"lerna.json": "npm", "project.json": "nx", "pom.xml": "maven", "Cargo.toml": "cargo", "pyproject.toml": "pypi",
 	"settings.gradle": "gradle", "settings.gradle.kts": "gradle", "build.gradle": "gradle", "build.gradle.kts": "gradle",
-	"build.sbt": "sbt"}
+	"build.sbt": "sbt", "Package.swift": "swift", "Podfile": "cocoapods"}
 
 // buildSuffixes map a build file's extension to its ecosystem, for the files named by their project.
-var buildSuffixes = map[string]string{".csproj": "nuget", ".fsproj": "nuget", ".vbproj": "nuget", ".sln": "nuget", ".slnx": "nuget"} //nolint:gochecknoglobals // fixed table
+var buildSuffixes = map[string]string{".csproj": "nuget", ".fsproj": "nuget", ".vbproj": "nuget", ".sln": "nuget", ".slnx": "nuget", //nolint:gochecknoglobals // fixed table
+	".podspec": "cocoapods"}
 
 // sharedNames map a shared file's base name to its ecosystem.
 var sharedNames = map[string]string{"libs.versions.toml": "gradle", "gradle.lockfile": "gradle", //nolint:gochecknoglobals // fixed table
-	"Directory.Packages.props": "nuget", "Directory.Build.props": "nuget", "global.json": "nuget"}
+	"Directory.Packages.props": "nuget", "Directory.Build.props": "nuget", "global.json": "nuget", "Podfile.lock": "cocoapods"}
 
 // ecosystemOf is the ecosystem of the file at p when it is read: a build file or a shared file; "" otherwise.
 func ecosystemOf(p string) string {
@@ -36,6 +39,9 @@ func ecosystemOf(p string) string {
 	}
 	if e := buildSuffixes[path.Ext(b)]; e != "" && len(b) > len(path.Ext(b)) {
 		return e
+	}
+	if buildfile.Xcode(p) {
+		return "xcode"
 	}
 	if b == "libs.versions.toml" && path.Base(path.Dir(p)) != "gradle" {
 		return ""
@@ -192,6 +198,14 @@ func apply(m *Manifest, shared []Manifest) {
 		catalog := nearest("libs.versions.toml", func(d string) bool { return below(dirOf(d)) })
 		lock := nearest("gradle.lockfile", func(d string) bool { return d == dir })
 		gradleResolve(m, catalog, lock)
+	case "cocoapods":
+		if lock := nearest("Podfile.lock", func(d string) bool { return d == dir }); lock != nil {
+			for i, d := range m.Dependencies {
+				if d.Version == "" {
+					m.Dependencies[i].Version = lock.Versions[d.Name]
+				}
+			}
+		}
 	case "nuget":
 		if central := nearest("Directory.Packages.props", below); central != nil {
 			for i, d := range m.Dependencies {

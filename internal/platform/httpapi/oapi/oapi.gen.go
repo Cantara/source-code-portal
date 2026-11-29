@@ -541,21 +541,26 @@ func (e LayoutElementView) Valid() bool {
 
 // Defines values for ManifestEcosystem.
 const (
-	ManifestEcosystemCargo  ManifestEcosystem = "cargo"
-	ManifestEcosystemGo     ManifestEcosystem = "go"
-	ManifestEcosystemGradle ManifestEcosystem = "gradle"
-	ManifestEcosystemMaven  ManifestEcosystem = "maven"
-	ManifestEcosystemNpm    ManifestEcosystem = "npm"
-	ManifestEcosystemNuget  ManifestEcosystem = "nuget"
-	ManifestEcosystemNx     ManifestEcosystem = "nx"
-	ManifestEcosystemPypi   ManifestEcosystem = "pypi"
-	ManifestEcosystemSbt    ManifestEcosystem = "sbt"
+	ManifestEcosystemCargo     ManifestEcosystem = "cargo"
+	ManifestEcosystemCocoapods ManifestEcosystem = "cocoapods"
+	ManifestEcosystemGo        ManifestEcosystem = "go"
+	ManifestEcosystemGradle    ManifestEcosystem = "gradle"
+	ManifestEcosystemMaven     ManifestEcosystem = "maven"
+	ManifestEcosystemNpm       ManifestEcosystem = "npm"
+	ManifestEcosystemNuget     ManifestEcosystem = "nuget"
+	ManifestEcosystemNx        ManifestEcosystem = "nx"
+	ManifestEcosystemPypi      ManifestEcosystem = "pypi"
+	ManifestEcosystemSbt       ManifestEcosystem = "sbt"
+	ManifestEcosystemSwift     ManifestEcosystem = "swift"
+	ManifestEcosystemXcode     ManifestEcosystem = "xcode"
 )
 
 // Valid indicates whether the value is a known member of the ManifestEcosystem enum.
 func (e ManifestEcosystem) Valid() bool {
 	switch e {
 	case ManifestEcosystemCargo:
+		return true
+	case ManifestEcosystemCocoapods:
 		return true
 	case ManifestEcosystemGo:
 		return true
@@ -572,6 +577,10 @@ func (e ManifestEcosystem) Valid() bool {
 	case ManifestEcosystemPypi:
 		return true
 	case ManifestEcosystemSbt:
+		return true
+	case ManifestEcosystemSwift:
+		return true
+	case ManifestEcosystemXcode:
 		return true
 	default:
 		return false

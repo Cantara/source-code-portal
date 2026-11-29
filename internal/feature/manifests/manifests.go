@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"path"
 	"slices"
@@ -48,7 +49,7 @@ var beside = map[string]bool{"pnpm-lock.yaml": true, "yarn.lock": true, "bun.loc
 	"README.md": true, "nx.json": true, "turbo.json": true}
 
 // never are directory names whose build files belong to vendored code or made-up test data; they are never read.
-var never = map[string]bool{"node_modules": true, "vendor": true, "testdata": true, "fixtures": true} //nolint:gochecknoglobals // fixed table
+var never = map[string]bool{"node_modules": true, "vendor": true, "testdata": true, "fixtures": true, "Pods": true, "Carthage": true} //nolint:gochecknoglobals // fixed table
 
 // unlisted are directory names whose build files are read only when a parent lists them.
 var unlisted = map[string]bool{"test": true, "tests": true} //nolint:gochecknoglobals // fixed table
@@ -169,7 +170,7 @@ func (m *Manifests) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	for _, c := range configs {
 		refs[c.Path] = c.Refs
 	}
-	next.Modules = build(append(ms, presence(paths)...), files, readmes, paths, refs)
+	next.Modules = build(ms, files, readmes, paths, refs)
 	next.Modules.Files, next.Modules.Of = len(next.Records), len(found)+ceiling
 	next.Modules.Runner = runner(paths)
 	next.Modules.Languages = prev.Modules.Languages
@@ -258,9 +259,9 @@ func (r *reader) readOne(ctx context.Context, f github.TreeEntry) (bool, error) 
 		return true, nil
 	}
 	eco := ecosystemOf(f.Path)
-	if f.Size > maxFileBytes {
+	if f.Size > limitOf(f.Path) {
 		r.read[f.Path] = record{BlobSHA: f.SHA, Manifest: Manifest{Path: f.Path, Ecosystem: eco,
-			Problems: []snapshot.Problem{{Code: "too-large", Message: "the file is over 512 KiB and was not read"}}}}
+			Problems: []snapshot.Problem{{Code: "too-large", Message: fmt.Sprintf("the file is over %d KiB and was not read", limitOf(f.Path)>>10)}}}}
 		return true, nil
 	}
 	if r.fetches == maxFetches {
@@ -377,6 +378,16 @@ func parse(p string, b []byte, paths map[string]bool) Manifest {
 		m = parseGradleSettings(b)
 	case base == "build.gradle" || base == "build.gradle.kts":
 		m = parseGradleBuild(b, dirOf(p), gradleRoot(dirOf(p), paths))
+	case base == "Package.swift":
+		m = parsePackageSwift(b)
+	case base == "Podfile":
+		m = parsePodfile(b)
+	case path.Ext(base) == ".podspec":
+		m = parsePodspec(b)
+	case base == "project.pbxproj":
+		m = parsePbxproj(b, p)
+	case base == "contents.xcworkspacedata":
+		m = parseWorkspace(b, p)
 	case base == "build.sbt":
 		m = parseSbt(b, dirOf(p))
 	case path.Ext(base) == ".sln" || path.Ext(base) == ".slnx":
@@ -400,6 +411,8 @@ func parseShared(base string, b []byte) Manifest {
 		return parseLockfile(b)
 	case "global.json":
 		return parseGlobalJSON(b)
+	case "Podfile.lock":
+		return parsePodfileLock(b)
 	}
 	return parseProps(b)
 }
@@ -468,4 +481,13 @@ func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 		facet.Set(e, ms, fresh)
 		modulesFacet.Set(e, p.Modules, fresh)
 	})
+}
+
+// limitOf is the size a build file is read up to: 2 MiB for an Xcode project and a lock file, 512 KiB for the rest.
+func limitOf(p string) int64 {
+	switch path.Base(p) {
+	case "project.pbxproj", "Podfile.lock", "gradle.lockfile":
+		return maxLargeBytes
+	}
+	return maxFileBytes
 }
