@@ -25,7 +25,16 @@ func DashboardSummary(s *snapshot.Snapshot, out *oapi.Dashboard) {
 			licences[e.Repo.License]++
 			var r oapi.Repo
 			manifests.Repo(s, e, &r)
-			languages[r.Language]++
+			// The language most members share: any of a member's languages counts once for it.
+			seen := map[string]bool{r.Language: true}
+			if r.Languages != nil {
+				for _, l := range *r.Languages {
+					seen[l.Name] = true
+				}
+			}
+			for l := range seen {
+				languages[l]++
+			}
 			if _, _, ok := released(e); ok {
 				g.Summary.Released++
 			}
@@ -34,12 +43,17 @@ func DashboardSummary(s *snapshot.Snapshot, out *oapi.Dashboard) {
 	}
 }
 
-// shared is the non-empty value at least sharedBy of n have; nil when there is none.
+// shared is the non-empty value at least sharedBy of n have, the one most have (then the first by name) when several do; nil when
+// there is none.
 func shared(counts map[string]int, n int) *string {
+	var best string
 	for v, c := range counts {
-		if v != "" && float64(c) >= sharedBy*float64(n) {
-			return &v
+		if v != "" && float64(c) >= sharedBy*float64(n) && (best == "" || c > counts[best] || c == counts[best] && v < best) {
+			best = v
 		}
 	}
-	return nil
+	if best == "" {
+		return nil
+	}
+	return &best
 }

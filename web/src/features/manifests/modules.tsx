@@ -103,6 +103,11 @@ function PanelRow({ n }: { n: Node }) {
       {m && m.path !== "" && <code className="text-xs break-all text-muted-foreground">{m.path}</code>}
       {m && <span className="text-xs text-muted-foreground">{noteOf(m)}</span>}
       {m?.version && <span className="font-mono text-xs text-muted-foreground">{m.version}</span>}
+      {m?.contracts?.map((c) => (
+        <span key={c} className="text-xs text-muted-foreground">
+          API: <code>{c}</code>
+        </span>
+      ))}
       {m?.readme && <Badge>README</Badge>}
     </div>
   )
@@ -166,6 +171,7 @@ export function ModuleView({ owner, name, path }: { owner: string; name: string;
                 <Fact label="Build tool" value={m.buildTool} />
                 <Fact label="Kind" value={m.kind === "module" && !m.role ? "" : noteOf(m)} />
                 <Fact label="Toolchains" value={m.toolchains.map((t) => `${t.name} ${t.version}`).join(", ")} />
+                <Fact label="API" value={m.contracts?.join(", ") ?? ""} code />
               </dl>
             </Card>
             <Card aria-labelledby="place">
@@ -175,7 +181,9 @@ export function ModuleView({ owner, name, path }: { owner: string; name: string;
                 <Refs label="Members" refs={data.members} href={(p) => trailHref(o, n, nodes, p)} />
                 <Refs
                   label="Uses"
-                  refs={m.links.map((l) => ({ path: l.to, label: labelOf(l.to) }))}
+                  refs={m.links
+                    .filter((l) => nodes.some((x) => x.path === l.to))
+                    .map((l) => ({ path: l.to, label: labelOf(l.to) }))}
                   href={(p) => modulePath(o, n, p)}
                 />
                 <Refs label="Used in" refs={data.usedIn} href={(p) => modulePath(o, n, p)} />

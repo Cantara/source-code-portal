@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
+import { languagesText } from "@/entities/module/language"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardTitle } from "@/components/ui/card"
@@ -258,7 +259,11 @@ export function GroupView({ group }: { group: string }) {
                               </span>
                               {(r.language || r.description || r.monorepo) && (
                                 <span className="truncate pl-4 text-xs text-muted-foreground" title={r.description || undefined}>
-                                  {r.language && <span className="font-medium">{r.language}</span>}
+                                  {r.languages?.length ? (
+                                    <span className="font-medium">{languagesText(r.languages)}</span>
+                                  ) : (
+                                    r.language && <span className="font-medium">{r.language}</span>
+                                  )}
                                   {r.monorepo && (
                                     <>
                                       {r.language && " · "}

@@ -52,7 +52,8 @@ type Server struct {
 	tags     map[int64]map[string]string   // by repository id: tag name -> commit SHA
 	files    map[int64]map[string]string   // by repository id: path -> content
 	releases map[int64][]*gh.RepositoryRelease
-	pulls    map[int64][]Pull // by repository id
+	langs    map[int64]map[string]int // by repository id: language -> bytes
+	pulls    map[int64][]Pull         // by repository id
 	issues   map[int64][]Issue
 	treeMax  int // entries of a recursive tree before it is truncated, as GitHub's 100,000; 0: never
 	nextID   int64
@@ -79,7 +80,7 @@ func New(t testing.TB) *Server {
 	s := &Server{AppID: 42, key: key, tokens: map[string]string{}, reach: map[string]map[int64]bool{}, expiry: map[string]time.Time{}, asked: map[string][]string{}, users: map[string]bool{}, installs: map[int64]string{}, grants: map[string]grant{}, selected: map[string]map[int64]bool{}, t: t, issued: map[string]string{},
 		orgs: map[string][]*gh.Repository{}, commits: map[int64][]Commit{}, branches: map[int64]map[string][]Commit{},
 		tags: map[int64]map[string]string{}, files: map[int64]map[string]string{},
-		releases: map[int64][]*gh.RepositoryRelease{}, pulls: map[int64][]Pull{}, issues: map[int64][]Issue{}, nextID: 1000, used: map[string]int{}}
+		releases: map[int64][]*gh.RepositoryRelease{}, langs: map[int64]map[string]int{}, pulls: map[int64][]Pull{}, issues: map[int64][]Issue{}, nextID: 1000, used: map[string]int{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /app/installations", s.listInstallations)
 	mux.HandleFunc("GET /app/hook/deliveries", s.listDeliveries)
@@ -97,6 +98,7 @@ func New(t testing.TB) *Server {
 	mux.HandleFunc("GET /repos/{owner}/{name}/git/trees/{ref}", s.getTree)
 	mux.HandleFunc("GET /repos/{owner}/{name}/git/blobs/{sha}", s.getBlob)
 	mux.HandleFunc("GET /repos/{owner}/{name}/releases", s.listReleases)
+	mux.HandleFunc("GET /repos/{owner}/{name}/languages", s.languages)
 	mux.HandleFunc("GET /repos/{owner}/{name}/pulls", s.listPulls)
 	mux.HandleFunc("GET /repos/{owner}/{name}/issues", s.listIssues)
 	mux.HandleFunc("POST /graphql", s.graphQL)

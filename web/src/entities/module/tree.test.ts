@@ -105,4 +105,19 @@ describe("the card's tree", () => {
     ]
     expect(bridges(ns)).toEqual([{ from: "macos-app", to: ["client", "api"], via: "UniFFI" }])
   })
+
+  it("names a pair's half by its folder and a contract by its file", () => {
+    const ns = [
+      mod("ui/control-plane", {
+        language: "TypeScript",
+        links: [{ to: "ui/control-plane/src-tauri", kind: "bridge", via: "Tauri" }],
+      }),
+      mod("web", { language: "TypeScript", links: [{ to: "crates/api-server", kind: "contract", via: "openapi.json" }] }),
+      mod("crates/api-server"),
+    ]
+    expect(bridges(ns)).toEqual([
+      { from: "control-plane", to: ["src-tauri"], via: "Tauri" },
+      { from: "web", to: ["api-server"], via: "openapi.json" },
+    ])
+  })
 })

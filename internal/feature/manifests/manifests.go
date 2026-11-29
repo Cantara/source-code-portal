@@ -10,11 +10,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"maps"
 	"path"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/cantara/source-code-portal/internal/lib/untrusted"
 	"github.com/cantara/source-code-portal/internal/platform/github"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 	"github.com/cantara/source-code-portal/internal/platform/store"
@@ -36,7 +38,7 @@ const (
 	payloadSchema = 1
 	// parserVersion moves when any parser's output or the modules' rules change; stored manifests made by another version are
 	// parsed again.
-	parserVersion = 2
+	parserVersion = 3
 )
 
 // ecosystems maps a build file's base name to its ecosystem.
@@ -60,6 +62,8 @@ type GitHub interface {
 	// FilesWhere returns the blobs of the default branch in the root and the directories keep admits that file admits.
 	FilesWhere(ctx context.Context, owner, name string, keep, file func(string) bool) ([]github.TreeEntry, error)
 	Blob(ctx context.Context, owner, name, sha string) ([]byte, error)
+	// Languages are the bytes of each language GitHub counts in the repository.
+	Languages(ctx context.Context, owner, name string) (map[string]int, error)
 }
 
 // Manifests is the manifests feature.
@@ -81,7 +85,18 @@ type payload struct {
 	Parser  int      `json:"parser"`
 	Records []record `json:"records"`
 	Modules Modules  `json:"modules"`
+	Configs []config `json:"configs,omitempty"`
 }
+
+// config is a generator configuration read with the paths it names (bridges.go).
+type config struct {
+	Path    string   `json:"path"`
+	BlobSHA string   `json:"blobSha"`
+	Refs    []string `json:"refs,omitempty"`
+}
+
+// maxConfigs is how many generator configurations a repository has read.
+const maxConfigs = 50
 
 func decode(b []byte) payload {
 	var p payload
@@ -148,9 +163,22 @@ func (m *Manifests) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 			readmes[dirOf(p)] = true
 		}
 	}
-	next.Modules = build(ms, files, readmes)
+	configs, err := r.configs(ctx, tree, prev.Configs)
+	if err != nil {
+		return sync.Result{}, err
+	}
+	next.Configs = configs
+	refs := map[string][]string{}
+	for _, c := range configs {
+		refs[c.Path] = c.Refs
+	}
+	next.Modules = build(append(ms, presence(paths)...), files, readmes, paths, refs)
 	next.Modules.Files, next.Modules.Of = len(next.Records), len(found)+ceiling
 	next.Modules.Runner = runner(paths)
+	next.Modules.Languages = prev.Modules.Languages
+	if langs, err := gh.Languages(ctx, owner, name); err == nil { // the metadata GitHub keeps; the last known when it fails
+		next.Modules.Languages = bounds(langs)
+	}
 	if cut > 0 {
 		next.Modules.Problems = append(next.Modules.Problems, problem("", "module-cut", "%d more build files not read", cut))
 	}
@@ -273,7 +301,7 @@ func searched(dir string) bool {
 }
 
 // wanted reports whether a file of the tree is kept: a build file, or one read for its presence.
-func wanted(p string) bool { b := path.Base(p); return ecosystems[b] != "" || beside[b] }
+func wanted(p string) bool { b := path.Base(p); return ecosystems[b] != "" || beside[b] || marker(p) }
 
 // discover picks the build files among the tree's files, shallow paths first, then by path, at most maxFound; it returns how many
 // were past that ceiling. An Nx project.json counts only in a repository with an nx.json at its root.
@@ -296,15 +324,48 @@ func discover(tree []github.TreeEntry, nx bool) ([]github.TreeEntry, int) {
 
 // runner is the task runner at the root the repository is built with, from the files the tree holds.
 func runner(paths map[string]bool) string {
-	switch {
-	case paths["nx.json"]:
-		return "nx"
-	case paths["turbo.json"]:
-		return "turbo"
-	case paths["lerna.json"]:
-		return "lerna"
+	for _, r := range runners {
+		if paths[r.file] {
+			return r.name
+		}
 	}
 	return ""
+}
+
+// bounds keeps at most maxMembers languages, the largest, their names cleaned.
+func bounds(langs map[string]int) map[string]int {
+	out := map[string]int{}
+	for _, n := range slices.SortedFunc(maps.Keys(langs), func(a, b string) int { return cmp.Or(cmp.Compare(langs[b], langs[a]), strings.Compare(a, b)) }) {
+		if n = untrusted.Text(n, maxName); n != "" && langs[n] > 0 && len(out) < maxMembers {
+			out[n] = langs[n]
+		}
+	}
+	return out
+}
+
+// configs reads the generator configurations of the tree (at most maxConfigs, within the run's fetch budget), from the last run's
+// when their blob is the same.
+func (r *reader) configs(ctx context.Context, tree []github.TreeEntry, prev []config) ([]config, error) {
+	var out []config
+	for _, e := range tree {
+		if !generators[path.Base(e.Path)] || !searched(dirOf(e.Path)) || e.Size > maxFileBytes || len(out) == maxConfigs {
+			continue
+		}
+		if i := slices.IndexFunc(prev, func(c config) bool { return c.Path == e.Path && c.BlobSHA == e.SHA }); i >= 0 {
+			out = append(out, prev[i])
+			continue
+		}
+		if r.fetches == maxFetches {
+			continue
+		}
+		r.fetches++
+		b, err := r.gh.Blob(ctx, r.owner, r.name, e.SHA)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, config{Path: e.Path, BlobSHA: e.SHA, Refs: refs(e.Path, b)})
+	}
+	return out, nil
 }
 
 // parse reads one build file; paths are the repository's files, for what sits beside it.

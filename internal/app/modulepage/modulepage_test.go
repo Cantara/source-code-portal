@@ -55,6 +55,8 @@ func (f files) Tree(_ context.Context, _, _, ref string, recursive bool) ([]gith
 	return out, nil
 }
 
+func (files) Languages(context.Context, string, string) (map[string]int, error) { return nil, nil }
+
 func (files) WebURL() string { return "https://github.com/" }
 
 func (files) Blob(_ context.Context, _, _, sha string) ([]byte, error) {

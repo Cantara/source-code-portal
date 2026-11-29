@@ -24,6 +24,7 @@ type Module struct {
 	Parent     string             `json:"parent,omitempty"` // "" when the parent is the repository
 	Members    []string           `json:"members,omitempty"`
 	Links      []Link             `json:"links,omitempty"`
+	Contracts  []string           `json:"contracts,omitempty"` // the API contracts it holds, relative to its directory
 	Readme     bool               `json:"readme,omitempty"`
 	Problems   []snapshot.Problem `json:"problems,omitempty"`
 	Files      []string           `json:"files,omitempty"` // the build files it is made of
@@ -38,18 +39,20 @@ type ModuleToolchain struct {
 
 // Link is a module's dependency on another module of the same repository.
 type Link struct {
-	To   string `json:"to"`   // the other module's path
-	Kind string `json:"kind"` // build
-	Via  string `json:"via"`  // the dependency's name
+	To   string `json:"to"`   // the other module's path; a pair's half: the directory joined into the module
+	Kind string `json:"kind"` // build | bridge (between languages) | contract (an API contract the other module holds)
+	Via  string `json:"via"`  // the dependency's name, the bridge (UniFFI, Tauri, ...) or the contract's file
 }
 
 // Modules is the tree of a repository's modules, as a list in depth-first order whose nodes name their parents.
 type Modules struct {
-	Nodes    []Module           `json:"nodes,omitempty"`
-	Runner   string             `json:"runner,omitempty"`
-	Files    int                `json:"files"` // build files read
-	Of       int                `json:"of"`    // build files found
-	Problems []snapshot.Problem `json:"problems,omitempty"`
+	Nodes  []Module `json:"nodes,omitempty"`
+	Runner string   `json:"runner,omitempty"`
+	// Languages are the bytes of each language GitHub counts in the repository; nil when not read.
+	Languages map[string]int     `json:"languages,omitempty"`
+	Files     int                `json:"files"` // build files read
+	Of        int                `json:"of"`    // build files found
+	Problems  []snapshot.Problem `json:"problems,omitempty"`
 }
 
 // Kinds of node.
@@ -152,14 +155,15 @@ func dirOf(p string) string {
 var pairs = []struct { //nolint:gochecknoglobals // fixed table
 	marks []string
 	paths []string
+	via   string
 }{
-	{[]string{"@tauri-apps/api", "@tauri-apps/cli"}, []string{"src-tauri/Cargo.toml"}},
-	{[]string{"@napi-rs/cli"}, []string{"native/Cargo.toml"}},
+	{[]string{"@tauri-apps/api", "@tauri-apps/cli"}, []string{"src-tauri/Cargo.toml"}, "Tauri"},
+	{[]string{"@napi-rs/cli"}, []string{"native/Cargo.toml"}, "napi-rs"},
 }
 
-// build derives the tree of modules from the manifests read (by path), the build files found (files) and the directories that hold a
-// README.md (rules 1 to 12).
-func build(ms []Manifest, files []string, readmes map[string]bool) Modules {
+// build derives the tree of modules from the manifests read (by path), the build files found (files), the directories that hold a
+// README.md (rules 1 to 12), the files read for their presence (paths) and the generator configurations read (configs).
+func build(ms []Manifest, files []string, readmes, paths map[string]bool, configs map[string][]string) Modules {
 	byDir := map[string][]Manifest{}
 	for _, m := range ms {
 		byDir[dirOf(m.Path)] = append(byDir[dirOf(m.Path)], m)
@@ -175,7 +179,7 @@ func build(ms []Manifest, files []string, readmes map[string]bool) Modules {
 		return path.Base(m.Path) == "package.json" && m.Name == "" && len(m.Members) == 0 && !res.npmListed[dirOf(m.Path)]
 	}
 	// Rule 3: a known pair joins the module it belongs to.
-	joined := map[string]string{}
+	joined := map[string]joint{}
 	for _, m := range ms {
 		if path.Base(m.Path) != "package.json" {
 			continue
@@ -187,14 +191,14 @@ func build(ms []Manifest, files []string, readmes map[string]bool) Modules {
 			}
 			for _, rel := range p.paths {
 				if f := path.Join(dir, rel); slices.ContainsFunc(ms, func(o Manifest) bool { return o.Path == f }) {
-					joined[dirOf(f)] = dir
+					joined[dirOf(f)] = joint{into: dir, via: p.via}
 				}
 			}
 		}
 	}
 	at := func(dir string) string {
 		if j, ok := joined[dir]; ok {
-			return j
+			return j.into
 		}
 		return dir
 	}
@@ -238,6 +242,7 @@ func build(ms []Manifest, files []string, readmes map[string]bool) Modules {
 		}
 	}
 	links(nodes, order, ms, at)
+	bridges(nodes, ms, at, joined, paths, configs)
 
 	var out Modules
 	var top []string // the root's members, the order of the nodes under the repository
@@ -254,10 +259,10 @@ func build(ms []Manifest, files []string, readmes map[string]bool) Modules {
 }
 
 // fill sets a node's facts from the build files it is made of.
-func fill(n *Module, byDir map[string][]Manifest, joined map[string]string, readmes map[string]bool) {
+func fill(n *Module, byDir map[string][]Manifest, joined map[string]joint, readmes map[string]bool) {
 	var files []Manifest
 	for d, ms := range byDir {
-		if d == n.Path || joined[d] == n.Path {
+		if j, ok := joined[d]; d == n.Path || ok && j.into == n.Path {
 			for _, m := range ms {
 				if slices.Contains(n.Files, m.Path) {
 					files = append(files, m)

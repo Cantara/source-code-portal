@@ -124,9 +124,9 @@ func llmsModules(e *snapshot.RepoEntry) []llms.Module {
 	out := make([]llms.Module, 0, len(ms.Nodes))
 	for _, n := range ms.Nodes {
 		m := llms.Module{Path: n.Path, Name: n.Name, Label: n.Label, Kind: n.Kind, Role: n.Role, Language: n.Language, BuildTool: n.BuildTool,
-			Version: n.Version, Parent: n.Parent, Members: n.Members}
+			Version: n.Version, Parent: n.Parent, Members: n.Members, Contracts: n.Contracts}
 		for _, l := range n.Links {
-			m.Links = append(m.Links, llms.ModuleLink{To: l.To, Via: l.Via})
+			m.Links = append(m.Links, llms.ModuleLink{To: l.To, Kind: l.Kind, Via: l.Via})
 		}
 		out = append(out, m)
 	}

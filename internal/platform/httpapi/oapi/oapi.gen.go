@@ -2081,7 +2081,10 @@ type MeVia string
 
 // Module defines model for Module.
 type Module struct {
-	BuildTool  string     `json:"buildTool"`
+	BuildTool string `json:"buildTool"`
+
+	// Contracts The API contracts it holds, relative to its directory: an OpenAPI document, a GraphQL schema, a buf module's directory
+	Contracts  *[]string  `json:"contracts,omitempty"`
 	Ecosystems []string   `json:"ecosystems"`
 	Kind       ModuleKind `json:"kind"`
 
@@ -2147,16 +2150,17 @@ type ModuleDetail struct {
 
 // ModuleLink defines model for ModuleLink.
 type ModuleLink struct {
+	// Kind build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from
 	Kind ModuleLinkKind `json:"kind"`
 
-	// To The path of a module of the same repository
+	// To The path of a module of the same repository; for a pair's half (a Tauri app's src-tauri, a napi-rs package's native crate), the directory joined into the module
 	To string `json:"to"`
 
-	// Via What links them: a dependency's name
+	// Via What links them: a dependency's name, the bridge, or the contract's file
 	Via string `json:"via"`
 }
 
-// ModuleLinkKind defines model for ModuleLink.Kind.
+// ModuleLinkKind build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from
 type ModuleLinkKind string
 
 // ModuleRef defines model for ModuleRef.
@@ -2552,6 +2556,9 @@ type Repo struct {
 	// Language Language of the first package manifest; empty when there is none
 	Language string `json:"language"`
 
+	// Languages Its languages, the most bytes first: each one GitHub counts with at least 5% of the bytes, and each language of a module of its own; absent when none is known
+	Languages *[]RepoLanguage `json:"languages,omitempty"`
+
 	// LastAuthoredAt The newest default-branch commit of people's work (by hand or with AI), not automation (bots, release plugins) or a sweep; when no read commit is, the oldest read one (people's is older); null until read
 	LastAuthoredAt *time.Time `json:"lastAuthoredAt"`
 
@@ -2620,6 +2627,14 @@ type RepoFinding struct {
 
 	// Repo Address of the repository
 	Repo string `json:"repo"`
+}
+
+// RepoLanguage defines model for RepoLanguage.
+type RepoLanguage struct {
+	Name string `json:"name"`
+
+	// Percent Its share of the bytes GitHub counts, rounded; 0 when GitHub counts none of it (a module's language)
+	Percent int `json:"percent"`
 }
 
 // RepoLink defines model for RepoLink.

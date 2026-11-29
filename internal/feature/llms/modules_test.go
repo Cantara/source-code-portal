@@ -17,7 +17,8 @@ func TestModules(t *testing.T) {
 	modulesFacet.Set(core, []Module{
 		{Path: "", Label: "core", Kind: "aggregator", Members: []string{"crates/a", "crates/b c"}},
 		{Path: "crates/a", Label: "a [x](https://evil.example)", Kind: "module", Language: "Rust", BuildTool: "Cargo", Parent: "",
-			Links: []ModuleLink{{To: "crates/b c", Via: "b"}}},
+			Links:     []ModuleLink{{To: "crates/a/src-tauri", Kind: "bridge", Via: "Tauri"}, {To: "crates/b c", Kind: "build", Via: "b"}},
+			Contracts: []string{"openapi.json"}},
 		{Path: "crates/b c", Label: "b", Kind: "module", Language: "Rust", BuildTool: "Cargo"},
 	}, snapshot.Freshness{})
 	docs, fresh := docsFacet.Get(core)
@@ -35,6 +36,15 @@ func TestModules(t *testing.T) {
 		if !strings.Contains(b, want) {
 			t.Errorf("module page lacks %q:\n%s", want, b)
 		}
+	}
+	a := get(h, "/repos/acme/core/modules/crates/a.md").Body.String()
+	for _, want := range []string{"- API: openapi.json\n", "- Joined with: `src-tauri` (Tauri)\n", "## Uses\n\n- [b](https://scp.example/repos/acme/core/modules/crates/b%20c): b\n"} {
+		if !strings.Contains(a, want) {
+			t.Errorf("crates/a lacks %q:\n%s", want, a)
+		}
+	}
+	if strings.Contains(a, "modules/crates/a/src-tauri") {
+		t.Errorf("a pair's half is linked as a module:\n%s", a)
 	}
 	for _, p := range []string{"/repos/acme/core/modules/nope.md", "/repos/acme/evil/modules/crates/a.md"} {
 		if w := get(h, p); w.Code != 404 {

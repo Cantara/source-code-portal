@@ -33,7 +33,7 @@ func toModules(ms Modules) oapi.Modules {
 }
 
 func toModule(m Module) oapi.Module {
-	out := oapi.Module{Path: m.Path, Name: m.Name, Label: m.Label, Kind: oapi.ModuleKind(m.Kind), Ecosystems: append([]string{}, m.Ecosystems...),
+	out := oapi.Module{Contracts: nilIfEmpty(m.Contracts), Path: m.Path, Name: m.Name, Label: m.Label, Kind: oapi.ModuleKind(m.Kind), Ecosystems: append([]string{}, m.Ecosystems...),
 		Language: m.Language, BuildTool: m.BuildTool, Toolchains: make([]oapi.ModuleToolchain, 0, len(m.Toolchains)), Version: m.Version,
 		Members: append([]string{}, m.Members...), Links: make([]oapi.ModuleLink, 0, len(m.Links)), Readme: m.Readme, Problems: fileProblems(m.Problems)}
 	if m.Role != "" {
@@ -51,6 +51,13 @@ func toModule(m Module) oapi.Module {
 		out.Links = append(out.Links, oapi.ModuleLink{To: l.To, Kind: oapi.ModuleLinkKind(l.Kind), Via: l.Via})
 	}
 	return out
+}
+
+func nilIfEmpty(s []string) *[]string {
+	if len(s) == 0 {
+		return nil
+	}
+	return &s
 }
 
 func fileProblems(ps []snapshot.Problem) []oapi.FileProblem {

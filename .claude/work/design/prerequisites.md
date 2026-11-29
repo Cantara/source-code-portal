@@ -15,6 +15,7 @@ One table in the core package `internal/platform/prereq`, the single source the 
 | Feature | Read permissions | Webhook events |
 |---|---|---|
 | The catalogue: repositories, README and documents, manifests, commits, releases, packages | Contents, Metadata | Push, Release, Repository |
+| Languages: each language's share of a repository's bytes (MR3) | Metadata | Push |
 | Pull requests | Pull requests, Checks, Commit statuses | Pull request, Pull request review |
 | Issues | Issues | Issues |
 

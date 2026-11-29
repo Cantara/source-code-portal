@@ -1,8 +1,10 @@
 package manifests
 
 import (
+	"cmp"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/cantara/source-code-portal/internal/platform/httpapi/oapi"
@@ -27,6 +29,10 @@ type Manifest struct {
 	Aggregator bool     `json:"aggregator,omitempty"`
 	BOM        bool     `json:"bom,omitempty"`
 	Local      []Local  `json:"local,omitempty"`
+	// What links it to a module of another language (the links between languages): a crate's library kinds ([lib] crate-type:
+	// cdylib, staticlib) and the Cargo.toml a maturin package builds, relative to its directory.
+	CrateTypes []string `json:"crateTypes,omitempty"`
+	Binds      string   `json:"binds,omitempty"`
 }
 
 // Local is a dependency on a directory of the same repository: its name and its path relative to the manifest's directory.
@@ -129,10 +135,52 @@ func ArchiveEntry(s *snapshot.Snapshot, e *snapshot.RepoEntry, a *oapi.ArchiveEn
 	}
 }
 
-// Repo adds the language of the first manifest that names one, samples and the like left out, and the count of modules of a
-// monorepo to a repository summary.
+// Lang is a language of a repository with its share of the bytes GitHub counts (0: none, a module's language).
+type Lang struct {
+	Name    string
+	Percent int
+	bytes   int
+}
+
+// minShare is the share of the bytes a language needs to be a language of the repository without a module of its own.
+const minShare = 0.05
+
+// LanguagesOf are the languages of e, the most bytes first: each one GitHub counts with at least 5% of the bytes, and each
+// language of a module that counts.
+func LanguagesOf(e *snapshot.RepoEntry) []Lang {
+	ms, _ := ModulesOf(e)
+	total := 0
+	for _, b := range ms.Languages {
+		total += b
+	}
+	share := func(b int) float64 { return float64(b) / float64(max(total, 1)) }
+	var out []Lang
+	for n, b := range ms.Languages {
+		if share(b) >= minShare {
+			out = append(out, Lang{Name: n, Percent: int(share(b)*100 + 0.5), bytes: b})
+		}
+	}
+	for _, m := range ms.Nodes {
+		if counted(m) && m.Language != "" && !slices.ContainsFunc(out, func(l Lang) bool { return strings.EqualFold(l.Name, m.Language) }) {
+			b := ms.Languages[m.Language]
+			out = append(out, Lang{Name: m.Language, Percent: int(share(b)*100 + 0.5), bytes: b})
+		}
+	}
+	slices.SortFunc(out, func(a, b Lang) int { return cmp.Or(cmp.Compare(b.bytes, a.bytes), strings.Compare(a.Name, b.Name)) })
+	return out
+}
+
+// Repo adds the language of the first manifest that names one, samples and the like left out, its languages and the count of
+// modules of a monorepo to a repository summary.
 func Repo(_ *snapshot.Snapshot, e *snapshot.RepoEntry, r *oapi.Repo) {
 	r.Monorepo = monorepo(e)
+	if langs := LanguagesOf(e); len(langs) > 0 {
+		out := make([]oapi.RepoLanguage, 0, len(langs))
+		for _, l := range langs {
+			out = append(out, oapi.RepoLanguage{Name: l.Name, Percent: l.Percent})
+		}
+		r.Languages = &out
+	}
 	ms, _ := Of(e)
 	for _, m := range ms {
 		if m.Language != "" && roleOf(dirOf(m.Path), m.Name) == "" {

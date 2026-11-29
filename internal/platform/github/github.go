@@ -482,6 +482,19 @@ func (s *Source) Tags(ctx context.Context, owner, name string) ([]string, error)
 	return out, nil
 }
 
+// Languages returns the bytes of each language GitHub counts in a repository (its metadata; ETag-cached like every GET).
+func (s *Source) Languages(ctx context.Context, owner, name string) (map[string]int, error) {
+	c, err := s.client(ctx, owner, name)
+	if err != nil {
+		return nil, err
+	}
+	langs, resp, err := c.Repositories.ListLanguages(ctx, owner, name)
+	if err != nil {
+		return nil, classify(resp, err)
+	}
+	return langs, nil
+}
+
 // Blob returns the content of a blob.
 func (s *Source) Blob(ctx context.Context, owner, name, sha string) ([]byte, error) {
 	c, err := s.client(ctx, owner, name)

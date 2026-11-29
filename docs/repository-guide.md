@@ -67,6 +67,22 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
 - **A monorepo** is a repository with two or more modules that count. A dependency on another module of the same repository (a local
   `path`, `file:` or `workspace:` dependency, a Go `replace` with a directory, or a name another module declares) links the two.
 
+- **A repository's languages** are each language GitHub counts with at least 5% of its bytes, with its share, and each language of
+  a module of its own ("Rust 55% · Swift 40% · TypeScript"). `lang:` in search and the language a product's members share match
+  any of them.
+- **Links between languages** are found from files alone, never by building:
+  - UniFFI: a crate that depends on `uniffi` and builds a `cdylib` or `staticlib` (or has a `uniffi.toml`) and an app whose
+    folder holds generated bindings (`Generated/*.swift` or `*.kt`, or a `module.modulemap` beside a `*FFI.h`);
+  - Tauri and napi-rs: the app's or package's own Rust half (`src-tauri/`, `native/`);
+  - maturin: a Python package with `build-backend = "maturin"` and the crate it builds (`[tool.maturin] manifest-path`; beside
+    it, the two are one module);
+  - wasm-pack: a crate with `wasm-bindgen` building a `cdylib`, and a package that depends on its `pkg/` folder;
+  - a contract: an `openapi.json` or `.yaml`, a `schema.graphql`, or a folder of `.proto` files with a `buf.yaml` is the API of
+    the module that holds it, and a module whose generator configuration (`openapitools.json`, `buf.gen.yaml`, `codegen.yml`)
+    names it is linked to it.
+- **The task runner** at the root: Nx, Turborepo, Lerna, `just`, Task, mise or `make`.
+- A Swift package (`Package.swift`) or an Xcode project (`*.xcodeproj`) is a module of its own, its dependencies not yet read.
+
 Where readers see them:
 
 - **The product card** draws the tree of each member with modules (the largest two, then a count of the rest): the repository, then

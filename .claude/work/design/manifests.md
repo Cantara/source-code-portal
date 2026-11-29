@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -9,6 +9,18 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133). Binding or
   repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
   `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package and its
   README, `docs.ModuleReadme`).
+- Languages and the links between them (MR3, `bridges.go`): the job asks GitHub for the repository's languages
+  (`github.Source.Languages`, `GET /repos/{o}/{n}/languages`, ETag-cached; the last known kept when it fails) into
+  `Modules.Languages`; `LanguagesOf` is each with 5% or more of the bytes and each language of a module that counts, the summary's
+  `languages`, what `lang:` and the dashboard summary's shared language match. Files read for their presence (`marker`): UniFFI's
+  `uniffi.toml`, `Generated/*.swift|*.kt`, `module.modulemap` beside `*FFI.h`; contracts (`openapi.*`, `schema.graphql`, `buf.yaml`);
+  the generator configurations (`openapitools.json`, `buf.gen.yaml`, `codegen.yml`), whose blobs are read (`config`, kept by SHA, 50 a
+  repository, within the run's fetch budget) for the paths they name (`refs`); the root's task runners (`runners`); and
+  `Package.swift` and `*.xcodeproj` as modules of their own (`presence`, until MR5 reads them). `bridges` adds the typed links:
+  `bridge` (UniFFI from the app to every crate that exports bindings; a pair's half, Tauri or napi-rs, as a link to the directory
+  joined into the module; maturin to the crate `[tool.maturin] manifest-path` names; wasm-pack from a package to the crate whose `pkg/`
+  it uses) and `contract` (from the module whose generator configuration names a contract to the module that holds it); each node's
+  `contracts`. The Cargo reader keeps `[lib] crate-type`, the pyproject reader maturin's crate (`Manifest.CrateTypes`, `Binds`).
 - What readers see (MR2): `Dashboard` adds to each product its modules (`modules`) and its largest two monorepos with their trees
   (`monorepos`, `moreMonorepos`), `Group` the count on a product's page. The web side: `web/src/entities/module/` (`tree.ts`:
   `build`, the card's rules (a folder of two or more modules a branch, more than 8 children a count `N · language`, past 3 levels

@@ -21,6 +21,9 @@ func parseCargo(b []byte) Manifest {
 			Version     any    `toml:"version"`
 			RustVersion any    `toml:"rust-version"`
 		} `toml:"package"`
+		Lib struct {
+			CrateType []string `toml:"crate-type"`
+		} `toml:"lib"`
 		Dependencies      map[string]any `toml:"dependencies"`
 		DevDependencies   map[string]any `toml:"dev-dependencies"`
 		BuildDependencies map[string]any `toml:"build-dependencies"`
@@ -39,6 +42,7 @@ func parseCargo(b []byte) Manifest {
 		return m
 	}
 	m.Name = name(ct.Package.Name)
+	m.CrateTypes = bounded(ct.Lib.CrateType)
 	if v, ok := ct.Package.Version.(string); ok {
 		m.Version = version(v)
 	}
@@ -141,6 +145,9 @@ func parsePyproject(b []byte, beside func(string) bool) Manifest {
 				} `toml:"workspace"`
 				Sources map[string]any `toml:"sources"`
 			} `toml:"uv"`
+			Maturin struct {
+				ManifestPath string `toml:"manifest-path"`
+			} `toml:"maturin"`
 			Poetry struct {
 				Name         string         `toml:"name"`
 				Version      string         `toml:"version"`
@@ -157,6 +164,9 @@ func parsePyproject(b []byte, beside func(string) bool) Manifest {
 	}
 	if tool, ok := buildBackends[pj.BuildSystem.Backend]; ok {
 		m.BuildTool = tool
+	}
+	if pj.BuildSystem.Backend == "maturin" { // the crate it builds: its manifest-path, else the Cargo.toml beside it
+		m.Binds = untrusted.Text(cmpOr(pj.Tool.Maturin.ManifestPath, "Cargo.toml"), maxName)
 	}
 	switch {
 	case beside("uv.lock"):
