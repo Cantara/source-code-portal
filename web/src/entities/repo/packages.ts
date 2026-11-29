@@ -15,6 +15,10 @@ const ecosystems: Record<string, string> = {
   nuget: "NuGet",
   rubygems: "RubyGems",
   packagist: "Packagist",
+  composer: "Composer",
+  pub: "pub.dev",
+  hex: "Hex",
+  deno: "Deno",
 }
 
 /** ecosystemLabel is a package manager's name for the pages; an unknown one shows as it came. */

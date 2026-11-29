@@ -219,10 +219,10 @@ settings with secrets redacted. It exits 0 when the configuration is valid and 2
 | `layouts` | none | the pages' layouts (section 2.4) by page, `dashboard` and `present`, each `elements` as the design mode saves them, the base of what administrators change (section 2.12) |
 | `layout.dir` | empty | only for an upgrade: a directory with the `dashboard.json`, `present.json` and `announcements.json` an administrator saved before they lived in the store. Each one the store does not hold yet is imported once at the start (the log says which); after that the store is the truth and the files are not read. Remove the key afterwards |
 | `announcements[]` | `[]` | the deployment's announcements (section 2.4.1): `id`, `title`, `text`, `tone`, `starts`, `ends`, `place`, `link` (`label`, `url`), `lang`, `pages`, `audience`, `from`, `until`, `published`; at most 20 |
-| `packages.registries[]` | `[]` | package registries asked for what a repository publishes (section 2.5): `id` (`[a-z0-9-]`), `ecosystem` (`maven`, `npm`, `pypi`, `cargo`, `go`, `nuget`, `rubygems`, `packagist`), `url`: `maven` a repository root, `npm` a registry, `pypi` a Simple API root, `cargo` a sparse index, `go` a module proxy, `nuget` the feed whose `index.json` is the service index, `rubygems` a gem server, `packagist` a Composer repository |
+| `packages.registries[]` | `[]` | package registries asked for what a repository publishes (section 2.5): `id` (`[a-z0-9-]`), `ecosystem` (`maven`, `npm`, `pypi`, `cargo`, `go`, `nuget`, `rubygems`, `packagist`, `pub`, `hex`), `url`: `maven` a repository root, `npm` a registry, `pypi` a Simple API root, `cargo` a sparse index, `go` a module proxy, `nuget` the feed whose `index.json` is the service index, `rubygems` a gem server, `packagist` a Composer repository, `pub` a pub server, `hex` a Hex server (both with Hex's and pub.dev's `api/packages/<name>`) |
 | `packages.registries[].network` | `public` | `public`: reached through the public-only guard; `private`: on your network (http allowed, without credentials) |
 | `packages.registries[].auth` | none | `user` and `password_file` (Basic; the password may be an access token), or `token_file` (a bearer token), with `header` to send it in another header (`X-JFrog-Art-Api`, or `Authorization` for Cargo's raw token) |
-| `packages.public` | `true` | ask the public registries too (Maven Central, npm, PyPI, crates.io, proxy.golang.org, CocoaPods trunk, nuget.org, rubygems.org, Packagist) for public repositories; `false`: only the configured ones and those the build files name |
+| `packages.public` | `true` | ask the public registries too (Maven Central, npm, PyPI, crates.io, proxy.golang.org, CocoaPods trunk, nuget.org, rubygems.org, Packagist, pub.dev, hex.pm) for public repositories; `false`: only the configured ones and those the build files name |
 | `ops.pprof` | `false` | serve `/debug/pprof/` on the admin listener |
 | `features.pulls` | `true` | the open pull requests (section 2.4.2); `false`: switched off, as if the portal had none (section 1) |
 | `features.issues` | `true` | the open issues (section 2.4.3); `false`: switched off (section 1) |
@@ -588,7 +588,7 @@ released count and in the health's unreleased check.
 - **npm** (`package.json`): the package is its `name`, unless it is `private`. It is looked up at its `publishConfig.registry`, the
   configured npm registries, then registry.npmjs.org; the newest release is the `latest` tag.
 - **Gradle** (Kotlin and Java) publishing with `maven-publish`, **PyPI** (`pyproject.toml`, `setup.cfg`), **Cargo** (`Cargo.toml`),
-  **Go** (`go.mod`: the module proxy, or the repository's tags), **Swift** (`Package.swift`: the tags), **CocoaPods**, **NuGet** (C# and F#), **RubyGems** and **Packagist** (PHP): the
+  **Go** (`go.mod`: the module proxy, or the repository's tags), **Swift** (`Package.swift`: the tags), **CocoaPods**, **NuGet** (C# and F#), **RubyGems**, **Packagist** (PHP), **pub.dev** (Dart and Flutter) and **Hex** (Elixir): the
   repository guide lists what each reads and where it asks.
 - A **private** repository's packages are never named to a public registry: only to the registries its build files name and the
   configured ones.

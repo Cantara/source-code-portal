@@ -245,7 +245,12 @@ func FuzzParsers(f *testing.F) {
 		"// swift-tools-version:6.0\nlet p = Package(name: \"x\", dependencies: [.package(url: \"u\", from: \"1\"), .package(path: \"p\")])\n",
 		"{ objects = { A = { isa = XCRemoteSwiftPackageReference; repositoryURL = \"u\"; requirement = { kind = exactVersion; version = 1; }; }; }; }",
 		"platform :ios, '15'\npod 'A', '~> 1'\npod 'B', :path => '../b'\n", "s.name = 'x'\ns.dependency 'y', '1'\n", "PODS:\n  - A (1.0):\n    - B\n",
-		`<Workspace><FileRef location="group:a/A.xcodeproj"/></Workspace>`} {
+		`<Workspace><FileRef location="group:a/A.xcodeproj"/></Workspace>`,
+		"spec.name = 'x'\nspec.version = X::VERSION\nspec.add_dependency 'y', '>= 1'\n", "gem 'rails', '~> 8'\ngroup :test do\n  gem 'x', path: 'p'\nend\n",
+		"GEM\n  specs:\n    pg (1.5)\n", `{"name":"a/b","require":{"php":"^8"},"repositories":[{"type":"path","url":"p/*"}]}`,
+		"name: x\nworkspace: [a]\ndependencies:\n  y: ^1\n  z: {path: ../z}\n", "packages:\n  - 'p/**'\n",
+		"def project, do: [app: :x, apps_path: \"apps\"]\ndefp deps do\n [{:a, \"~> 1\"}, {:b, in_umbrella: true}]\nend\n",
+		`{"name":"@a/b","imports":{"x":"jsr:@std/x@^1"},"workspace":["./p"],}`} {
 		f.Add([]byte(s))
 	}
 	none := func(string) bool { return false }
@@ -254,7 +259,8 @@ func FuzzParsers(f *testing.F) {
 			parsePOM(b), parseCargo(b), parsePyproject(b, none), parseGradleSettings(b), parseGradleBuild(b, "d9", ""), parseSbt(b, "d11"),
 			parseSolution(b, "d12/A.sln"), parseProject(b, "d13/A.csproj"), parseCatalog(b), parseLockfile(b), parseGlobalJSON(b), parseProps(b),
 			parsePackageSwift(b), parsePbxproj(b, "d19/A.xcodeproj/project.pbxproj"), parsePodfile(b), parsePodspec(b), parsePodfileLock(b),
-			parseWorkspace(b, "d23/A.xcworkspace/contents.xcworkspacedata")}
+			parseWorkspace(b, "d23/A.xcworkspace/contents.xcworkspacedata"), parseGemspec(b), parseGemfile(b), parseGemfileLock(b), parseComposer(b),
+			parsePubspec(b), parseMelos(b), parseMix(b), parseDeno(b), parseVersionRb(b), parseRubyVersion(b)}
 		for i, m := range ms {
 			if len(m.Dependencies) > maxDependencies || len([]rune(m.Name)) > maxName || len(m.Members) > maxMembers || len(m.Local) > maxMembers {
 				t.Fatalf("bounds: %d dependencies, %d members, %d local, name %q", len(m.Dependencies), len(m.Members), len(m.Local), m.Name)
@@ -265,7 +271,8 @@ func FuzzParsers(f *testing.F) {
 			ms[i].Path = fmt.Sprintf("d%d/%s", i, []string{"go.mod", "go.work", "package.json", "pnpm-workspace.yaml", "lerna.json", "project.json",
 				"pom.xml", "Cargo.toml", "pyproject.toml", "settings.gradle", "build.gradle", "build.sbt", "A.sln", "A.csproj",
 				"gradle/libs.versions.toml", "gradle.lockfile", "global.json", "Directory.Packages.props", "Package.swift", "A.xcodeproj/project.pbxproj",
-				"Podfile", "A.podspec", "Podfile.lock", "A.xcworkspace/contents.xcworkspacedata"}[i])
+				"Podfile", "A.podspec", "Podfile.lock", "A.xcworkspace/contents.xcworkspacedata", "a.gemspec", "Gemfile", "Gemfile.lock",
+				"composer.json", "pubspec.yaml", "melos.yaml", "mix.exs", "deno.json", "lib/a/version.rb", ".ruby-version"}[i])
 		}
 		collected, subs := collect(ms)
 		var files []string

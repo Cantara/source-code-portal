@@ -19,6 +19,8 @@ const dots: Record<string, string> = {
   Groovy: "bg-[#4298b8]",
   Ruby: "bg-[#701516]",
   PHP: "bg-[#4f5d95]",
+  Dart: "bg-[#00b4ab]",
+  Elixir: "bg-[#6e4a7e]",
 }
 
 /** dotOf is the class that colours a language's dot. */

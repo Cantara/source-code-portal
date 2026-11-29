@@ -109,8 +109,9 @@ var families = map[string][]string{ //nolint:gochecknoglobals // fixed table
 	"package.json": {"package.json", "project.json"}, "pnpm-workspace.yaml": {"package.json", "project.json"},
 	"lerna.json": {"package.json", "project.json"}, "settings.gradle": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"},
 	"settings.gradle.kts": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"}, "build.sbt": {"build.sbt"},
-	"contents.xcworkspacedata": {"project.pbxproj"},
-	"*.sln":                    {"*.csproj", "*.fsproj", "*.vbproj"}, "*.slnx": {"*.csproj", "*.fsproj", "*.vbproj"}}
+	"contents.xcworkspacedata": {"project.pbxproj"}, "composer.json": {"composer.json"}, "pubspec.yaml": {"pubspec.yaml"},
+	"melos.yaml": {"pubspec.yaml"}, "mix.exs": {"mix.exs"}, "deno.json": {"deno.json", "deno.jsonc"}, "deno.jsonc": {"deno.json", "deno.jsonc"},
+	"*.sln": {"*.csproj", "*.fsproj", "*.vbproj"}, "*.slnx": {"*.csproj", "*.fsproj", "*.vbproj"}}
 
 // roles name the role of a module by a segment of its path, the first matching segment from the root.
 var roles = map[string]string{"samples": "samples", "sample": "samples", "examples": "samples", "example": "samples", //nolint:gochecknoglobals // fixed table
@@ -155,17 +156,19 @@ func dirOf(p string) string {
 	return ""
 }
 
-// pairs join a build file at a fixed path below a module into it (rule 3): the dependency of the module's package.json that marks
-// it, and the paths of the pair relative to the module.
+// pairs join a build file at a fixed path below a module into it (rule 3): the build file of the module that marks it, the
+// dependency that marks it, and the paths of the pair relative to the module.
 var pairs = []struct { //nolint:gochecknoglobals // fixed table
+	file  string
 	marks []string
 	paths []string
 	via   string
 }{
-	{[]string{"@tauri-apps/api", "@tauri-apps/cli"}, []string{"src-tauri/Cargo.toml"}, "Tauri"},
-	{[]string{"@napi-rs/cli"}, []string{"native/Cargo.toml"}, "napi-rs"},
-	{[]string{"react-native"}, append([]string{"ios/Podfile"}, gradleHalf("android")...), "React Native"},
-	{[]string{"@capacitor/core", "@capacitor/ios", "@capacitor/android"}, append([]string{"ios/App/Podfile"}, gradleHalf("android")...), "Capacitor"},
+	{"package.json", []string{"@tauri-apps/api", "@tauri-apps/cli"}, []string{"src-tauri/Cargo.toml"}, "Tauri"},
+	{"package.json", []string{"@napi-rs/cli"}, []string{"native/Cargo.toml"}, "napi-rs"},
+	{"package.json", []string{"react-native"}, append([]string{"ios/Podfile"}, gradleHalf("android")...), "React Native"},
+	{"package.json", []string{"@capacitor/core", "@capacitor/ios", "@capacitor/android"}, append([]string{"ios/App/Podfile"}, gradleHalf("android")...), "Capacitor"},
+	{"pubspec.yaml", []string{"flutter"}, append([]string{"ios/Podfile", "ios/Runner.xcodeproj/project.pbxproj"}, gradleHalf("android")...), "Flutter"},
 }
 
 // gradleHalf are the build files of an app's Android half in dir: its settings and builds, the app's own included.
@@ -199,12 +202,9 @@ func build(ms []Manifest, files []string, readmes, paths map[string]bool, config
 	// Rule 3: a known pair joins the module it belongs to.
 	joined := map[string]joint{}
 	for _, m := range ms {
-		if path.Base(m.Path) != "package.json" {
-			continue
-		}
 		dir := dirOf(m.Path)
 		for _, p := range pairs {
-			if !slices.ContainsFunc(m.Dependencies, func(d Dependency) bool { return slices.Contains(p.marks, d.Name) }) {
+			if path.Base(m.Path) != p.file || !slices.ContainsFunc(m.Dependencies, func(d Dependency) bool { return slices.Contains(p.marks, d.Name) }) {
 				continue
 			}
 			for _, rel := range p.paths {
