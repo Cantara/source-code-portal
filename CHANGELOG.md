@@ -4,6 +4,17 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
+## Unreleased
+
+- **Modules of a repository.** A repository that holds several projects is read as a tree of modules, nested at any depth: Maven
+  parents and their modules (profiles included), Cargo, npm, pnpm, Lerna, Nx, uv and Go workspaces, and the projects of a mixed
+  repository side by side. A Tauri or napi-rs app is one module. Samples, deployments, documents, test kits, benchmarks and tools are
+  read with their role and not counted. The repository's detail carries `modules`, its summary `monorepo`, and
+  `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` answers for one module with its dependencies, the repositories and modules
+  that use it and its package. Every member a parent lists is read; up to 100 other build files, 1,000 in all, 300 a run; each cut is
+  a problem described in `GET /api/v1/rules` (`modules`) that costs no health. Packages are looked for four directories deep.
+  Nothing new is asked of GitHub, no key changes, and the store's schema does not change; the build files are read again once.
+
 ## 2.2.25
 
 Fixes from the review of 2.2.24. Nothing new is asked of GitHub, no key changes, and the store's schema does not change.

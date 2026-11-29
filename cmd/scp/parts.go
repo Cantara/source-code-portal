@@ -341,7 +341,7 @@ func catalogWith(view func(context.Context) *snapshot.Snapshot, f config.Feature
 		Dashboard:    []func(*snapshot.Snapshot, *oapi.Dashboard){commits.Dashboard, fleethealth.DashboardAPI, fleethealth.DashboardSummary},
 		Group:        []func(*snapshot.Snapshot, snapshot.Group, *oapi.Group){fleethealth.GroupAPI},
 		Repo:         repoHooks,
-		Detail:       []func(*snapshot.Snapshot, *snapshot.RepoEntry, *oapi.RepoDetail){commits.Detail},
+		Detail:       []func(*snapshot.Snapshot, *snapshot.RepoEntry, *oapi.RepoDetail){commits.Detail, manifests.Detail},
 		ArchiveEntry: []func(*snapshot.Snapshot, *snapshot.RepoEntry, *oapi.ArchiveEntry){manifests.ArchiveEntry, commits.ArchiveEntry}}
 	if f.Pulls {
 		a.Dashboard = append(a.Dashboard, pulls.Dashboard)

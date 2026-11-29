@@ -96,6 +96,7 @@ type Rules struct {
 	Severities []SeverityRule
 	Activity   []ActivityRule
 	Findings   []Kind
+	Modules    []Kind // the problems of reading a repository's modules; none has a penalty
 }
 
 // LevelRule is a health level and the score it starts at.
@@ -198,5 +199,24 @@ func Describe() Rules {
 				Penalties: []Penalty{{penalties["quiet"][0], "No change by the team for more than " + span(recentFor) + "."}},
 				Action:    Action{"Look at its last changes", "commits"}},
 		},
+		Modules: modules,
 	}
+}
+
+// modules are the problems of reading a repository's modules: told with their next step, never a cost to its health.
+var modules = []Kind{ //nolint:gochecknoglobals // fixed table
+	{Code: "module-cycle", Label: "Modules list each other", About: "A module's parent lists a module that lists it back, so the portal shows it under the repository.",
+		Action: Action{"Remove the member that points back up", ""}},
+	{Code: "module-missing", Label: "Missing member", About: "A build file lists a member that has no build file of its own.",
+		Action: Action{"Remove the member or add its build file", ""}},
+	{Code: "module-unresolved", Label: "Read as text", About: "A build file written as a program was read as text; some of its dependencies could not be resolved and are left out.",
+		Action: Action{"Write the dependencies as literal strings", ""}},
+	{Code: "module-too-large", Label: "Build file too large", About: "A build file is over the size the portal reads (512 KiB, 2 MiB for lock files and Xcode projects).",
+		Action: Action{"Split the build file", ""}},
+	{Code: "module-cut", Label: "Some build files not read", About: "Past 100 build files that no parent lists, the deepest ones are not read.",
+		Action: Action{"List the modules in their parent's build file", ""}},
+	{Code: "module-ceiling", Label: "Too many build files", About: "Past 1,000 build files in one repository, the rest are not read.",
+		Action: Action{"Move vendored or generated build files into a vendor or testdata folder", ""}},
+	{Code: "module-partial", Label: "Read in part", About: "The repository has more build files than one read takes; the rest are read in the next minutes.",
+		Action: Action{"Wait for the next read", ""}},
 }

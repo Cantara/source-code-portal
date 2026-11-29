@@ -20,6 +20,19 @@ type Manifest struct {
 	Toolchain    []Toolchain        `json:"toolchain,omitempty"`
 	Dependencies []Dependency       `json:"dependencies,omitempty"`
 	Problems     []snapshot.Problem `json:"problems,omitempty"`
+	// What makes modules of it (modules.go): the members it lists, as written and relative to its directory, those it leaves out,
+	// whether it is an aggregator (it lists members and has no code of its own) or a BOM, and its dependencies on a local path.
+	Members    []string `json:"members,omitempty"`
+	Excludes   []string `json:"excludes,omitempty"`
+	Aggregator bool     `json:"aggregator,omitempty"`
+	BOM        bool     `json:"bom,omitempty"`
+	Local      []Local  `json:"local,omitempty"`
+}
+
+// Local is a dependency on a directory of the same repository: its name and its path relative to the manifest's directory.
+type Local struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
 // Toolchain is a toolchain version a manifest states.
@@ -45,9 +58,13 @@ type graph struct {
 }
 
 const (
-	facet      snapshot.Facet[[]Manifest] = "manifests" // by path
-	graphIndex snapshot.Index[graph]      = "manifests"
+	facet        snapshot.Facet[[]Manifest] = "manifests" // by path
+	modulesFacet snapshot.Facet[Modules]    = "modules"
+	graphIndex   snapshot.Index[graph]      = "manifests"
 )
+
+// ModulesOf returns the tree of modules of e with its freshness.
+func ModulesOf(e *snapshot.RepoEntry) (Modules, snapshot.Freshness) { return modulesFacet.Get(e) }
 
 // Of returns the manifests of e, by path, with their freshness.
 func Of(e *snapshot.RepoEntry) ([]Manifest, snapshot.Freshness) { return facet.Get(e) }
@@ -70,6 +87,9 @@ func Graph() snapshot.Indexer {
 		for _, k := range keys {
 			ms, _ := Of(s.Repos[k])
 			for _, m := range ms {
+				if r := roleOf(dirOf(m.Path), m.Name); r == "samples" || r == "docs" || r == "deploy" {
+					continue // a sample's name is no package others use
+				}
 				if p := (pkg{m.Ecosystem, m.Name}); m.Name != "" && !slices.Contains(g.providers[p], k) {
 					g.providers[p] = append(g.providers[p], k)
 				}
@@ -109,11 +129,13 @@ func ArchiveEntry(s *snapshot.Snapshot, e *snapshot.RepoEntry, a *oapi.ArchiveEn
 	}
 }
 
-// Repo adds the language of the first manifest that names one to a repository summary.
+// Repo adds the language of the first manifest that names one, samples and the like left out, and the count of modules of a
+// monorepo to a repository summary.
 func Repo(_ *snapshot.Snapshot, e *snapshot.RepoEntry, r *oapi.Repo) {
+	r.Monorepo = monorepo(e)
 	ms, _ := Of(e)
 	for _, m := range ms {
-		if m.Language != "" {
+		if m.Language != "" && roleOf(dirOf(m.Path), m.Name) == "" {
 			r.Language = m.Language
 			return
 		}

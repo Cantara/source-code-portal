@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -34,6 +35,9 @@ type pomDependency struct {
 type pom struct {
 	groupID, artifactID, version             string
 	parentGroup, parentArtifact, parentVer   string
+	packaging                                string
+	modules                                  []string // project/modules and every profile's, in order
+	managed                                  bool     // it has a dependencyManagement section
 	properties                               map[string]string
 	dependencies                             []pomDependency
 	tooManyProperties, tooManyDeps, overlong bool
@@ -119,6 +123,7 @@ func parsePOM(b []byte) Manifest {
 	}
 	d.cut = d.cut || p.tooManyDeps
 	d.finish(&m)
+	p.modulesOf(&m, expand)
 	if p.tooManyProperties {
 		m.Problems = append(m.Problems, problem("", "too-many-properties", "only the first %d properties are read", maxPOMProperties))
 	}
@@ -126,6 +131,19 @@ func parsePOM(b []byte) Manifest {
 		m.Problems = append(m.Problems, problem("", "too-long", "a value over %d bytes was cut", maxXMLText))
 	}
 	return m
+}
+
+// modulesOf sets the modules a POM lists (its profiles' too) and whether it is an aggregator or a BOM.
+func (p *pom) modulesOf(m *Manifest, expand func(string) string) {
+	for _, mod := range p.modules {
+		if mod = strings.TrimSpace(expand(mod)); mod != "" && !slices.Contains(m.Members, mod) && len(m.Members) < maxMembers {
+			m.Members = append(m.Members, mod)
+		}
+	}
+	if strings.TrimSpace(expand(p.packaging)) == "pom" {
+		m.Aggregator = len(m.Members) > 0
+		m.BOM = len(m.Members) == 0 && p.managed
+	}
 }
 
 var (
@@ -213,6 +231,14 @@ func (p *pom) keep(at, v string, dep *pomDependency) {
 		p.parentArtifact = v
 	case "project/parent/version":
 		p.parentVer = v
+	case "project/packaging":
+		p.packaging = v
+	case "project/modules/module", "project/profiles/profile/modules/module":
+		if len(p.modules) < maxMembers {
+			p.modules = append(p.modules, v)
+		}
+	case "project/dependencyManagement":
+		p.managed = true
 	}
 	if k, ok := strings.CutPrefix(at, "project/properties/"); ok && !strings.Contains(k, "/") {
 		if len(p.properties) == maxPOMProperties {

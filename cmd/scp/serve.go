@@ -18,6 +18,7 @@ import (
 
 	contract "github.com/cantara/source-code-portal/api"
 	"github.com/cantara/source-code-portal/internal/app/fleethealth"
+	"github.com/cantara/source-code-portal/internal/app/modulepage"
 	"github.com/cantara/source-code-portal/internal/app/toolset"
 	"github.com/cantara/source-code-portal/internal/feature/announce"
 	"github.com/cantara/source-code-portal/internal/feature/assistant"
@@ -97,6 +98,7 @@ type (
 	insightsAPI  = insights.API
 	docsAPI      = docs.API
 	manifestsAPI = manifests.API
+	moduleAPI    = modulepage.API
 	layoutAPI    = layout.API
 	toolsAPI     = tools.API
 	searchAPI    = search.API
@@ -109,6 +111,7 @@ type (
 		insightsAPI
 		docsAPI
 		manifestsAPI
+		moduleAPI
 		layoutAPI
 		httpapi.SnapshotAPI
 		httpapi.MeAPI
@@ -377,6 +380,7 @@ func newServer(ctx context.Context, cfg config.Config, d deps, log *slog.Logger)
 	routes = append(routes, s.visibility.Routes(cfg.Server.PublicURL, s.pub.Current, log.With("component", "visibility"))...)
 	routes = append(routes, httpapi.Route{Pattern: "GET " + configPath, Handler: configHandler(cfg.Baseline.File, s.visibility, s.notices, s.layouts)})
 	features := api{catalogAPI, commitsAPI, pullsAPI, issuesAPI, newReleases(view, documents), newInsights(view), docs.API{Current: view}, manifests.API{Current: view},
+		modulepage.API{Current: view},
 		layout.API{Current: view, Store: s.layouts, Notices: s.notices.For, Off: offElements(f)},
 		httpapi.SnapshotAPI{Current: view}, me, ask, agents, searchAPI, fleethealth.RulesAPI{Features: f, People: s.people != nil}, s.prereqs}
 	if s.web != nil {

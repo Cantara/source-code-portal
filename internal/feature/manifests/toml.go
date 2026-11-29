@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/cantara/source-code-portal/internal/lib/untrusted"
 )
 
 // parseCargo reads a Cargo.toml: the package's name, version and rust-version, and its dependencies by table ([dependencies],
@@ -26,7 +28,9 @@ func parseCargo(b []byte) Manifest {
 			Dependencies    map[string]any `toml:"dependencies"`
 			DevDependencies map[string]any `toml:"dev-dependencies"`
 		} `toml:"target"`
-		Workspace struct {
+		Workspace *struct {
+			Members      []string       `toml:"members"`
+			Exclude      []string       `toml:"exclude"`
 			Dependencies map[string]any `toml:"dependencies"`
 		} `toml:"workspace"`
 	}
@@ -44,6 +48,11 @@ func parseCargo(b []byte) Manifest {
 	var d deps
 	add := func(table map[string]any, scope string) {
 		for _, n := range slices.Sorted(maps.Keys(table)) {
+			if t, ok := table[n].(map[string]any); ok {
+				if dir, ok := t["path"].(string); ok && dir != "" {
+					m.Local = appendLocal(m.Local, n, dir)
+				}
+			}
 			req, optional := cargoRequirement(table[n])
 			if optional {
 				d.add(n, req, "optional")
@@ -59,9 +68,32 @@ func parseCargo(b []byte) Manifest {
 		add(ct.Target[t].Dependencies, "runtime")
 		add(ct.Target[t].DevDependencies, "dev")
 	}
-	add(ct.Workspace.Dependencies, "runtime")
+	if ws := ct.Workspace; ws != nil {
+		add(ws.Dependencies, "runtime")
+		m.Members, m.Excludes = bounded(ws.Members), bounded(ws.Exclude)
+		m.Aggregator = ct.Package.Name == ""
+	}
 	d.finish(&m)
 	return m
+}
+
+// bounded is a list of member patterns, cleaned, without empty ones or repeats, at most maxMembers.
+func bounded(list []string) []string {
+	var out []string
+	for _, v := range list {
+		if v = untrusted.Text(v, maxName); v != "" && !slices.Contains(out, v) && len(out) < maxMembers {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// appendLocal adds a dependency on a local directory, at most maxMembers.
+func appendLocal(ls []Local, n, dir string) []Local {
+	if dir = untrusted.Text(dir, maxName); dir == "" || len(ls) >= maxMembers {
+		return ls
+	}
+	return append(ls, Local{Name: name(n), Path: dir})
 }
 
 // cargoRequirement is a dependency's version requirement ("1.2" or { version = "1.2" }) and whether it is optional.
@@ -102,6 +134,13 @@ func parsePyproject(b []byte, beside func(string) bool) Manifest {
 		} `toml:"project"`
 		DependencyGroups map[string][]any `toml:"dependency-groups"`
 		Tool             struct {
+			UV struct {
+				Workspace *struct {
+					Members []string `toml:"members"`
+					Exclude []string `toml:"exclude"`
+				} `toml:"workspace"`
+				Sources map[string]any `toml:"sources"`
+			} `toml:"uv"`
 			Poetry struct {
 				Name         string         `toml:"name"`
 				Version      string         `toml:"version"`
@@ -119,10 +158,24 @@ func parsePyproject(b []byte, beside func(string) bool) Manifest {
 	if tool, ok := buildBackends[pj.BuildSystem.Backend]; ok {
 		m.BuildTool = tool
 	}
-	if beside("uv.lock") {
+	switch {
+	case beside("uv.lock"):
 		m.BuildTool = "uv"
-	} else if beside("poetry.lock") {
+	case beside("poetry.lock"):
 		m.BuildTool = "Poetry"
+	case beside("pdm.lock"):
+		m.BuildTool = "PDM"
+	}
+	if ws := pj.Tool.UV.Workspace; ws != nil {
+		m.Members, m.Excludes = bounded(ws.Members), bounded(ws.Exclude)
+		m.Aggregator = pj.Project.Name == "" && pj.Tool.Poetry.Name == ""
+	}
+	for _, n := range slices.Sorted(maps.Keys(pj.Tool.UV.Sources)) {
+		if t, ok := pj.Tool.UV.Sources[n].(map[string]any); ok {
+			if dir, ok := t["path"].(string); ok && dir != "" {
+				m.Local = appendLocal(m.Local, n, dir)
+			}
+		}
 	}
 	po := pj.Tool.Poetry
 	m.Name, m.Version = name(cmpOr(pj.Project.Name, po.Name)), version(cmpOr(pj.Project.Version, po.Version))

@@ -183,6 +183,78 @@
       "level": "attention"
     }
   ],
+  "modules": [
+    {
+      "about": "A module's parent lists a module that lists it back, so the portal shows it under the repository.",
+      "action": {
+        "label": "Remove the member that points back up",
+        "path": ""
+      },
+      "code": "module-cycle",
+      "label": "Modules list each other",
+      "penalties": []
+    },
+    {
+      "about": "A build file lists a member that has no build file of its own.",
+      "action": {
+        "label": "Remove the member or add its build file",
+        "path": ""
+      },
+      "code": "module-missing",
+      "label": "Missing member",
+      "penalties": []
+    },
+    {
+      "about": "A build file written as a program was read as text; some of its dependencies could not be resolved and are left out.",
+      "action": {
+        "label": "Write the dependencies as literal strings",
+        "path": ""
+      },
+      "code": "module-unresolved",
+      "label": "Read as text",
+      "penalties": []
+    },
+    {
+      "about": "A build file is over the size the portal reads (512 KiB, 2 MiB for lock files and Xcode projects).",
+      "action": {
+        "label": "Split the build file",
+        "path": ""
+      },
+      "code": "module-too-large",
+      "label": "Build file too large",
+      "penalties": []
+    },
+    {
+      "about": "Past 100 build files that no parent lists, the deepest ones are not read.",
+      "action": {
+        "label": "List the modules in their parent's build file",
+        "path": ""
+      },
+      "code": "module-cut",
+      "label": "Some build files not read",
+      "penalties": []
+    },
+    {
+      "about": "Past 1,000 build files in one repository, the rest are not read.",
+      "action": {
+        "label": "Move vendored or generated build files into a vendor or testdata folder",
+        "path": ""
+      },
+      "code": "module-ceiling",
+      "label": "Too many build files",
+      "penalties": []
+    },
+    {
+      "about": "The repository has more build files than one read takes; the rest are read in the next minutes.",
+      "action": {
+        "label": "Wait for the next read",
+        "path": ""
+      },
+      "code": "module-partial",
+      "label": "Read in part",
+      "penalties": []
+    }
+  ],
   "severities": [
     {
       "from": 25,

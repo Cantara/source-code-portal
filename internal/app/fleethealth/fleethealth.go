@@ -155,7 +155,7 @@ func RulesFor(f config.Features) oapi.Rules {
 // rulesOf is the rules in the contract's terms.
 func rulesOf(r health.Rules) oapi.Rules {
 	out := oapi.Rules{WindowDays: r.WindowDays, Levels: []oapi.LevelRule{}, Severities: []oapi.SeverityRule{},
-		Activity: []oapi.ActivityRule{}, Findings: []oapi.FindingKind{}}
+		Activity: []oapi.ActivityRule{}, Findings: []oapi.FindingKind{}, Modules: []oapi.FindingKind{}}
 	for _, l := range r.Levels {
 		out.Levels = append(out.Levels, oapi.LevelRule{Level: oapi.HealthLevel(l.Level), Label: l.Label, From: l.From})
 	}
@@ -176,6 +176,10 @@ func rulesOf(r health.Rules) oapi.Rules {
 			kind.Penalties = append(kind.Penalties, oapi.Penalty{Points: p.Points, When: p.When})
 		}
 		out.Findings = append(out.Findings, kind)
+	}
+	for _, k := range r.Modules {
+		out.Modules = append(out.Modules, oapi.FindingKind{Code: k.Code, Label: k.Label, About: k.About, Penalties: []oapi.Penalty{},
+			Action: oapi.FindingAction{Label: k.Action.Label, Path: k.Action.Path}})
 	}
 	return out
 }

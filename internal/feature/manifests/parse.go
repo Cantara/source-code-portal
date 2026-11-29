@@ -21,6 +21,7 @@ const (
 	maxName         = 256  // runes
 	maxVersion      = 128  // runes
 	maxMessage      = 200  // runes
+	maxMembers      = 1000 // members one file lists
 )
 
 func name(s string) string    { return untrusted.Text(s, maxName) }
@@ -102,8 +103,18 @@ func parseGoMod(b []byte) Manifest {
 	for _, t := range f.Tool {
 		d.add(t.Path, "", "tool")
 	}
+	for _, rp := range f.Replace {
+		if rp.New.Version == "" && localPath(rp.New.Path) {
+			m.Local = appendLocal(m.Local, rp.Old.Path, rp.New.Path)
+		}
+	}
 	d.finish(&m)
 	return m
+}
+
+// localPath reports whether a replacement or a file: dependency names a directory of the repository: a relative path.
+func localPath(p string) bool {
+	return strings.HasPrefix(p, "./") || strings.HasPrefix(p, "../") || p == "."
 }
 
 // firstError is the first line of err without the file name prefix.
@@ -183,10 +194,26 @@ func parsePackageJSON(b []byte, beside func(name string) bool) Manifest {
 			if k == "typescript" {
 				m.Language = "TypeScript"
 			}
+			for _, prefix := range []string{"file:", "link:"} {
+				if dir, ok := strings.CutPrefix(vals[k], prefix); ok {
+					m.Local = appendLocal(m.Local, k, dir)
+				}
+			}
 		}
 	}
 	if beside("tsconfig.json") {
 		m.Language = "TypeScript"
+	}
+	if raw, ok := top["workspaces"]; ok {
+		var list []string
+		var wrapped struct {
+			Packages []string `json:"packages"`
+		}
+		if json.Unmarshal(raw, &list) != nil && json.Unmarshal(raw, &wrapped) == nil {
+			list = wrapped.Packages
+		}
+		m.Members = bounded(list)
+		m.Aggregator = m.Name == "" && len(m.Members) > 0
 	}
 	d.finish(&m)
 	return m
