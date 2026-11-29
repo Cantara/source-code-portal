@@ -18,11 +18,18 @@ const (
 	classAuth
 	classPermanent
 	classWaiting
+	classFloor
 )
 
 func classify(err error) (class, time.Time) {
 	if err == nil {
 		return classOK, time.Time{}
+	}
+	var fl floorReached
+	if errors.As(err, &fl) {
+		if t, ok := fl.FloorReached(); ok {
+			return classFloor, t
+		}
 	}
 	var rl rateLimited
 	if errors.As(err, &rl) {

@@ -18,6 +18,7 @@ import (
 	"github.com/bradleyfalzon/ghinstallation/v2"
 	gh "github.com/google/go-github/v93/github"
 
+	"github.com/cantara/source-code-portal/internal/lib/floor"
 	"github.com/cantara/source-code-portal/internal/platform/config"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 )
@@ -577,6 +578,10 @@ func IsNotFound(err error) bool {
 func Classify(resp *gh.Response, err error) error { return classify(resp, err) }
 
 func classify(resp *gh.Response, err error) error {
+	var below floor.Reached
+	if errors.As(err, &below) {
+		return below // the job's rate floor, not GitHub's answer: nothing was sent
+	}
 	var rl *gh.RateLimitError
 	if errors.As(err, &rl) {
 		return &Error{Kind: RateLimited, RetryAt: rl.Rate.Reset.Time, Code: "rate_limited", Err: err}

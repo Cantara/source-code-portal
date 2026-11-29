@@ -14,6 +14,7 @@ import (
 
 	gh "github.com/google/go-github/v93/github"
 
+	"github.com/cantara/source-code-portal/internal/lib/floor"
 	"github.com/cantara/source-code-portal/internal/platform/config"
 	"github.com/cantara/source-code-portal/internal/platform/github/githubtest"
 )
@@ -514,5 +515,43 @@ func TestSameReadsAtOnce(t *testing.T) {
 	}
 	if full != 1 || unchanged != 7 {
 		t.Errorf("the blob was answered whole %d times, unchanged %d: %v", full, unchanged, srv.Ledger())
+	}
+}
+
+// TestFloorRefusesBeforeSending: below the floor a job's context carries, a request is refused before it is sent, with the reset;
+// without a floor, or above it, it is sent; GraphQL, with a limit of its own, is never refused for the core limit.
+func TestFloorRefusesBeforeSending(t *testing.T) {
+	srv := githubtest.New(t)
+	srv.AddRepo("acme", gh.Repository{Name: new("one")})
+	s := tokenSource(t, srv, "acme")
+	if _, err := s.ListRepos(t.Context(), "acme"); err != nil { // the limit is known from here
+		t.Fatal(err)
+	}
+	s.token.rate.mu.Lock()
+	s.token.rate.left = s.token.rate.limit / 10 // 10% left
+	reset := s.token.rate.reset
+	s.token.rate.mu.Unlock()
+	asked := len(srv.Ledger())
+
+	_, err := s.ListRepos(floor.With(t.Context(), 0.15), "acme")
+	var below floor.Reached
+	if !errors.As(err, &below) || !below.Until.Equal(reset) || below.Floor != 0.15 {
+		t.Fatalf("below the floor: %v, want floor.Reached until %s", err, reset)
+	}
+	if until, ok := below.FloorReached(); !ok || !until.Equal(reset) {
+		t.Errorf("FloorReached = %s, %v", until, ok)
+	}
+	if n := len(srv.Ledger()); n != asked {
+		t.Errorf("a refused request was sent: %d asks, want %d", n, asked)
+	}
+	if _, err := s.ListRepos(floor.With(t.Context(), 0.02), "acme"); err != nil {
+		t.Errorf("above the floor: %v", err)
+	}
+	if _, err := s.ListRepos(t.Context(), "acme"); err != nil {
+		t.Errorf("no floor: %v", err)
+	}
+	req, _ := http.NewRequestWithContext(floor.With(t.Context(), 0.9), http.MethodPost, srv.BaseURL()+"graphql", nil)
+	if err := (&scpTransport{rate: s.token.rate}).belowFloor(req); err != nil {
+		t.Errorf("GraphQL refused for the core limit: %v", err)
 	}
 }

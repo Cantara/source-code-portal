@@ -1052,6 +1052,12 @@ cluster:
 say the portal is loading and fill in as data arrives; `/readyz` turns 200 once every source has a complete listing and the web UI server answers. A cold start of
 1,000 repositories needs about 5,500 GitHub requests; with a token it can wait for the hourly rate-limit reset to finish.
 
+**The rate limit is shared out.** Every GitHub job runs under a floor, a share of its credential's hourly limit it leaves untouched:
+40% for a repository read for the first time, 15% for a scheduled refresh, 2% for a push or a webhook. A job does not start below its
+floor, and a running job that reaches it stops before its next request and runs again when the limit resets; what it read so far
+is kept by the conditional cache, so the second run costs little. A cold start therefore spreads over several hours instead of
+emptying the limit, and changes keep arriving while it does. Each stop is counted as `scp_sync_jobs_total{result="floor"}`.
+
 **GitHub outages.** When GitHub fails or the rate limit runs out, the portal keeps serving the last good data, marks the affected
 items *Delayed* or *Update failing*, and retries with backoff. `/readyz` stays 200.
 
@@ -1112,7 +1118,7 @@ Metrics:
 | `scp_http_requests_total` | `listener`, `pattern`, `method`, `code` | requests served |
 | `scp_http_request_duration_seconds` | `listener`, `pattern` | time to serve a request |
 | `scp_webhook_deliveries_total` | `event`, `result` | webhook deliveries: `accepted`, `ignored`, `duplicate`, `ping`, `invalid_signature`, `malformed`, `too_large`, `busy`, `unavailable` (the event could not be kept; 503), `caught_up` (found in the App's delivery log, not received), `unsupported_media_type` |
-| `scp_sync_jobs_total` | `kind`, `result` | finished GitHub jobs: `ok`, `not_modified`, `error`, `rate_limited` |
+| `scp_sync_jobs_total` | `kind`, `result` | finished GitHub jobs: `ok`, `not_modified`, `error`, `rate_limited`, `floor` (stopped at its share of the rate limit, runs again at the reset) |
 | `scp_sync_job_duration_seconds` | `kind` | time a job ran |
 | `scp_sync_queue_depth`, `scp_sync_running` | | jobs due and waiting, jobs running |
 | `scp_github_requests_total` | `source`, `code` | GitHub responses by status |

@@ -20,6 +20,10 @@ subjects.
   and the product's page shows the monorepos only on request. Search has the kind `module`, agents the tool `get_module`, and
   `get_repository`, `/llms.txt`, the sitemap and `/knowledge.yaml` list the modules. A module's README is read beside its build file.
 - The action of a finding on a repository's Health card is underlined, so it is told from its sentence without colour.
+- **A job keeps to its share of the rate limit while it runs.** The share of a credential's GitHub limit each kind of job leaves
+  for the others (40% first reads, 15% refreshes, 2% pushes and webhooks) was checked only when a job started; a large job could then
+  spend far into it. Now a job stops before the request that would go below its share and runs again when the limit resets
+  (`scp_sync_jobs_total{result="floor"}`).
 - **Native builds and the rest.** CMake and Meson projects (with vcpkg and Conan beside them), Haskell (Cabal, `cabal.project`,
   Stack), Julia, Bazel's `MODULE.bazel`, R's `DESCRIPTION` and Crystal's `shard.yml` are read as modules with their dependencies; Zig,
   Nim, Clojure and Erlang builds are recognised with their language and build tool. A `CMakeLists.txt` or `meson.build` without a

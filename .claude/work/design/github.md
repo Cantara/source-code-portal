@@ -97,6 +97,7 @@ API version header, conditional cache, rate observer), then `http.Transport`. `s
 
    | Response | Kind | Code |
    |---|---|---|
+   | refused below the job's floor (`floor.Reached`, nothing sent) | passed on as it is | (the engine's `floor`) |
    | `*RateLimitError` (primary) | RateLimited, `RetryAt` = reset | `rate_limited` |
    | `*AbuseRateLimitError` (secondary) | RateLimited, `RetryAt` = now + `Retry-After` (zero when absent) | `secondary_rate_limit` |
    | 404 | NotFound | `not_found` |

@@ -127,11 +127,12 @@ type Budget interface {
 
 // Errors from Run are classified by these behaviours; anything else is transient.
 type (
-	rateLimited interface{ RateLimitedUntil() (time.Time, bool) }
-	authFailed  interface{ AuthFailed() bool }
-	permanent   interface{ Permanent() bool }
-	waiting     interface{ Waiting() bool } // nothing to read it with yet (scp enterprise: no person's token): not an attempt
-	coded       interface{ ErrorCode() string }
+	rateLimited  interface{ RateLimitedUntil() (time.Time, bool) }
+	floorReached interface{ FloorReached() (time.Time, bool) } // the job stopped at its rate floor: runs again at the reset
+	authFailed   interface{ AuthFailed() bool }
+	permanent    interface{ Permanent() bool }
+	waiting      interface{ Waiting() bool } // nothing to read it with yet (scp enterprise: no person's token): not an attempt
+	coded        interface{ ErrorCode() string }
 )
 
 // Engine runs the registered specs.
@@ -247,7 +248,7 @@ func (e *Engine) Warm() <-chan struct{} { return e.warm }
 // runs every failed job again at once: a failure the new release may have fixed is not left to its backoff (up to a day).
 func (e *Engine) Release(v string) { e.release = v }
 
-// Observe sets fn to receive every finished job: its kind, result (ok, not_modified, error, rate_limited) and duration. Call it
+// Observe sets fn to receive every finished job: its kind, result (ok, not_modified, error, rate_limited, floor) and duration. Call it
 // before Run.
 func (e *Engine) Observe(fn func(kind, result string, d time.Duration)) { e.observe = fn }
 
