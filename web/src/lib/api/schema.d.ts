@@ -1689,6 +1689,19 @@ export interface components {
         | "pub"
         | "hex"
         | "deno"
+        | "cmake"
+        | "meson"
+        | "vcpkg"
+        | "conan"
+        | "hackage"
+        | "julia"
+        | "bazel"
+        | "cran"
+        | "shards"
+        | "zig"
+        | "nimble"
+        | "clojure"
+        | "rebar"
       /** @description Go module path, npm package name, Maven or Gradle or sbt groupId:artifactId, crate, Python project or .NET package name; empty when the file names none */
       name: string
       version: string

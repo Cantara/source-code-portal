@@ -110,7 +110,8 @@ var families = map[string][]string{ //nolint:gochecknoglobals // fixed table
 	"lerna.json": {"package.json", "project.json"}, "settings.gradle": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"},
 	"settings.gradle.kts": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"}, "build.sbt": {"build.sbt"},
 	"contents.xcworkspacedata": {"project.pbxproj"}, "composer.json": {"composer.json"}, "pubspec.yaml": {"pubspec.yaml"},
-	"melos.yaml": {"pubspec.yaml"}, "mix.exs": {"mix.exs"}, "deno.json": {"deno.json", "deno.jsonc"}, "deno.jsonc": {"deno.json", "deno.jsonc"},
+	"melos.yaml": {"pubspec.yaml"}, "CMakeLists.txt": {"CMakeLists.txt"}, "meson.build": {"meson.build"},
+	"cabal.project": {"*.cabal"}, "stack.yaml": {"*.cabal"}, "Project.toml": {"Project.toml"}, "mix.exs": {"mix.exs"}, "deno.json": {"deno.json", "deno.jsonc"}, "deno.jsonc": {"deno.json", "deno.jsonc"},
 	"*.sln": {"*.csproj", "*.fsproj", "*.vbproj"}, "*.slnx": {"*.csproj", "*.fsproj", "*.vbproj"}}
 
 // roles name the role of a module by a segment of its path, the first matching segment from the root.
@@ -197,7 +198,7 @@ func build(ms []Manifest, files []string, readmes, paths map[string]bool, config
 
 	// Rule 11: a package.json with no name, no members and in no declared workspace is tooling, not a module.
 	tooling := func(m Manifest) bool {
-		return path.Base(m.Path) == "package.json" && m.Name == "" && len(m.Members) == 0 && !res.npmListed[dirOf(m.Path)]
+		return m.Part || path.Base(m.Path) == "package.json" && m.Name == "" && len(m.Members) == 0 && !res.npmListed[dirOf(m.Path)]
 	}
 	// Rule 3: a known pair joins the module it belongs to.
 	joined := map[string]joint{}

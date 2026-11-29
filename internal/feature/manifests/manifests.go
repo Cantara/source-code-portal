@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/cantara/source-code-portal/internal/lib/untrusted"
 	"github.com/cantara/source-code-portal/internal/platform/github"
@@ -366,50 +367,68 @@ func (r *reader) configs(ctx context.Context, tree []github.TreeEntry, prev []co
 	return out, nil
 }
 
+// file is what a reader is given of a build file: its path, its content and the repository's files, for what sits beside it.
+type file struct {
+	path  string
+	b     []byte
+	paths map[string]bool
+}
+
+func (f file) dir() string             { return dirOf(f.path) }
+func (f file) beside(name string) bool { return f.paths[path.Join(path.Dir(f.path), name)] }
+
+// parser reads one kind of build file.
+type parser func(f file) Manifest
+
+// data adapts a reader of the content alone.
+func data(read func([]byte) Manifest) parser { return func(f file) Manifest { return read(f.b) } }
+
+// readers are the build files' readers by base name, readersBySuffix by extension (the files named by their project).
+var readers = map[string]parser{ //nolint:gochecknoglobals // fixed table
+	"settings.gradle": data(parseGradleSettings), "settings.gradle.kts": data(parseGradleSettings),
+	"build.gradle": gradleBuild, "build.gradle.kts": gradleBuild,
+	"CMakeLists.txt": data(parseCMake), "meson.build": data(parseMeson), "vcpkg.json": data(parseVcpkg), "conanfile.txt": data(parseConanfile),
+	"cabal.project": data(parseCabalProject), "stack.yaml": data(parseStack), "Project.toml": data(parseJuliaProject),
+	"MODULE.bazel": data(parseBazelModule), "DESCRIPTION": data(parseDescription), "shard.yml": data(parseShard),
+	"Gemfile": data(parseGemfile), "composer.json": data(parseComposer), "pubspec.yaml": data(parsePubspec), "melos.yaml": data(parseMelos),
+	"mix.exs": data(parseMix), "deno.json": data(parseDeno), "deno.jsonc": data(parseDeno), "Package.swift": data(parsePackageSwift),
+	"Podfile": data(parsePodfile), "project.pbxproj": func(f file) Manifest { return parsePbxproj(f.b, f.path) },
+	"contents.xcworkspacedata": func(f file) Manifest { return parseWorkspace(f.b, f.path) },
+	"build.sbt":                func(f file) Manifest { return parseSbt(f.b, f.dir()) },
+	"go.mod":                   data(parseGoMod), "go.work": data(parseGoWork), "package.json": func(f file) Manifest { return parsePackageJSON(f.b, f.beside) },
+	"pnpm-workspace.yaml": data(parsePnpmWorkspace), "lerna.json": data(parseLerna),
+	"project.json": func(f file) Manifest { return parseNxProject(f.b, f.beside) }, "Cargo.toml": data(parseCargo),
+	"pyproject.toml": func(f file) Manifest { return parsePyproject(f.b, f.beside) }, "pom.xml": data(parsePOM),
+}
+
+var readersBySuffix = map[string]parser{ //nolint:gochecknoglobals // fixed table
+	".cabal": data(parseCabal), ".nimble": func(f file) Manifest { return parseRecognised(".nimble", f.b) },
+	".gemspec": data(parseGemspec), ".podspec": data(parsePodspec),
+	".sln": func(f file) Manifest { return parseSolution(f.b, f.path) }, ".slnx": func(f file) Manifest { return parseSolution(f.b, f.path) },
+	".csproj": dotnetProject, ".fsproj": dotnetProject, ".vbproj": dotnetProject,
+}
+
+func gradleBuild(f file) Manifest {
+	return parseGradleBuild(f.b, f.dir(), gradleRoot(f.dir(), f.paths))
+}
+
+func dotnetProject(f file) Manifest { return parseProject(f.b, f.path) }
+
 // parse reads one build file; paths are the repository's files, for what sits beside it.
 func parse(p string, b []byte, paths map[string]bool) Manifest {
+	f, base := file{path: p, b: b, paths: paths}, path.Base(p)
 	var m Manifest
-	dir := path.Dir(p)
-	besideIt := func(name string) bool { return paths[path.Join(dir, name)] }
-	switch base := path.Base(p); {
+	switch {
 	case isShared(p):
 		m = parseShared(base, b)
-	case base == "settings.gradle" || base == "settings.gradle.kts":
-		m = parseGradleSettings(b)
-	case base == "build.gradle" || base == "build.gradle.kts":
-		m = parseGradleBuild(b, dirOf(p), gradleRoot(dirOf(p), paths))
-	case path.Ext(base) == ".gemspec":
-		m = parseGemspec(b)
-	case base == "Gemfile":
-		m = parseGemfile(b)
-	case base == "composer.json":
-		m = parseComposer(b)
-	case base == "pubspec.yaml":
-		m = parsePubspec(b)
-	case base == "melos.yaml":
-		m = parseMelos(b)
-	case base == "mix.exs":
-		m = parseMix(b)
-	case base == "deno.json" || base == "deno.jsonc":
-		m = parseDeno(b)
-	case base == "Package.swift":
-		m = parsePackageSwift(b)
-	case base == "Podfile":
-		m = parsePodfile(b)
-	case path.Ext(base) == ".podspec":
-		m = parsePodspec(b)
-	case base == "project.pbxproj":
-		m = parsePbxproj(b, p)
-	case base == "contents.xcworkspacedata":
-		m = parseWorkspace(b, p)
-	case base == "build.sbt":
-		m = parseSbt(b, dirOf(p))
-	case path.Ext(base) == ".sln" || path.Ext(base) == ".slnx":
-		m = parseSolution(b, p)
-	case dotnetLanguages[path.Ext(base)] != "":
-		m = parseProject(b, p)
+	case readers[base] != nil:
+		m = readers[base](f)
+	case recognised[base] != [3]string{}:
+		m = parseRecognised(base, b)
+	case readersBySuffix[path.Ext(base)] != nil:
+		m = readersBySuffix[path.Ext(base)](f)
 	default:
-		m = parseData(base, b, besideIt)
+		m = Manifest{Ecosystem: ecosystemOf(p)}
 	}
 	m.Path = p
 	sortDependencies(m.Dependencies)
@@ -433,34 +452,14 @@ func parseShared(base string, b []byte) Manifest {
 		return parseVersionRb(b)
 	case ".ruby-version":
 		return parseRubyVersion(b)
+	case ".bazelversion":
+		m := Manifest{Ecosystem: "bazel", Shared: true}
+		if v := version(strings.TrimSpace(string(b))); v != "" && utf8.Valid(b) {
+			m.Toolchain = []Toolchain{{Name: "bazel", Version: v}}
+		}
+		return m
 	}
 	return parseProps(b)
-}
-
-// parseData reads a build file that is data by its base name: Go, npm, Nx, Cargo, Python and Maven.
-func parseData(base string, b []byte, besideIt func(string) bool) Manifest {
-	var m Manifest
-	switch base {
-	case "go.mod":
-		m = parseGoMod(b)
-	case "go.work":
-		m = parseGoWork(b)
-	case "package.json":
-		m = parsePackageJSON(b, besideIt)
-	case "pnpm-workspace.yaml":
-		m = parsePnpmWorkspace(b)
-	case "lerna.json":
-		m = parseLerna(b)
-	case "project.json":
-		m = parseNxProject(b, besideIt)
-	case "Cargo.toml":
-		m = parseCargo(b)
-	case "pyproject.toml":
-		m = parsePyproject(b, besideIt)
-	default:
-		m = parsePOM(b)
-	}
-	return m
 }
 
 // scopeOrder is the display order of dependency scopes.
