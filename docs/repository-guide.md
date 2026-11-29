@@ -13,7 +13,7 @@ from a repository and how to describe it.
 | Latest commits | the 30 newest commits of the default branch |
 | Release | the latest GitHub release, else the newest version of a package the repository publishes (`pom.xml`, `package.json`: below) |
 | Title, owners, lifecycle, tags, links | the optional `scp.yaml` descriptor (below) |
-| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt`, .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, Swift's `Package.swift`, Xcode's projects (`*.xcodeproj`) and workspaces (`*.xcworkspace`), CocoaPods' `*.podspec` and `Podfile`, Ruby's `*.gemspec` and `Gemfile`, PHP's `composer.json`, Dart's `pubspec.yaml` and `melos.yaml`, Elixir's `mix.exs` and Deno's `deno.json(c)`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`, CocoaPods' `Podfile.lock`, Ruby's `Gemfile.lock`, a gem's `lib/**/version.rb` and `.ruby-version`). Never inside `Pods` or `Carthage`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
+| Technology, dependencies and modules | the build files: `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`, Nx's `project.json` (with an `nx.json` at the root), `pom.xml`, `Cargo.toml`, `pyproject.toml`, Gradle's `settings.gradle(.kts)` and `build.gradle(.kts)`, sbt's `build.sbt`, .NET's `.sln`, `.slnx`, `.csproj`, `.fsproj` and `.vbproj`, Swift's `Package.swift`, Xcode's projects (`*.xcodeproj`) and workspaces (`*.xcworkspace`), CocoaPods' `*.podspec` and `Podfile`, Ruby's `*.gemspec` and `Gemfile`, PHP's `composer.json`, Dart's `pubspec.yaml` and `melos.yaml`, Elixir's `mix.exs`, Deno's `deno.json(c)`, CMake's `CMakeLists.txt`, Meson's `meson.build`, `vcpkg.json`, Conan's `conanfile.txt`, Haskell's `*.cabal`, `cabal.project` and `stack.yaml`, Julia's `Project.toml`, Bazel's `MODULE.bazel`, R's `DESCRIPTION` and Crystal's `shard.yml`, and recognised for their language alone Zig's `build.zig.zon`, Nim's `*.nimble`, Clojure's `deps.edn` and `project.clj` and Erlang's `rebar.config`, with the files they share (Gradle's `gradle/libs.versions.toml` and `gradle.lockfile`, .NET's `Directory.Packages.props`, `Directory.Build.props` and `global.json`, CocoaPods' `Podfile.lock`, Ruby's `Gemfile.lock`, a gem's `lib/**/version.rb` and `.ruby-version`, Bazel's `.bazelversion`). Never inside `Pods` or `Carthage`. Every member a parent lists is read, up to twelve directories deep; up to 100 others, at most four directories deep. Never inside `node_modules`, `vendor`, `testdata`, `fixtures` or hidden directories; inside `test` and `tests` only when a parent lists them (Modules, below) |
 
 A document's front matter may set `title`, `order` (a number; lower comes first) and `hidden: true` (rendered and linkable, but not
 listed):
@@ -43,7 +43,12 @@ frameworks and its `PackageReference`s (a version from `Directory.Packages.props
 from `composer.json` the name, version, `require.php`, `require` and `require-dev` and its `path` repositories (its members); from
 `pubspec.yaml` the name, version, `environment`, `dependencies` and `dev_dependencies` (a `path` one a link, the Flutter SDK a Flutter
 package) and a pub `workspace` (its members), from `melos.yaml` its `packages`; from `deno.json(c)` the name, version, `imports`
-(`jsr:` and `npm:`) and `workspace`;
+(`jsr:` and `npm:`) and `workspace`; from `vcpkg.json` the name, version and dependencies (`version>=` as `>= v`, a `host` one a
+tool); from `conanfile.txt` `[requires]` and `[tool_requires]`; from `stack.yaml` the resolver and its packages (members); from
+Julia's `Project.toml` the name, version, `[deps]` (with their `[compat]`), `julia` and a `[workspace]`'s projects (members); from
+R's `DESCRIPTION` `Package`, `Version`, `R` and `Depends`, `Imports`, `LinkingTo` and `Suggests` (a `DESCRIPTION` without `Package`
+is no package); from `shard.yml` the name, version, `crystal` and its dependencies (a `path` one a link). Zig, Nim, Clojure and
+Erlang builds give their module, language and build tool and no dependencies;
 from an Xcode project (read up to 2 MiB) its name, `MARKETING_VERSION`, `SWIFT_VERSION`, the deployment targets and its Swift
 package references (a local one is a link), its language Swift (Objective-C when its sources are); from a workspace the projects it
 refers to; from `Podfile.lock` the version a pod in the `Podfile` beside it is locked to. An Xcode project's module is the directory
@@ -70,6 +75,13 @@ Gradle's and sbt's build files are programs. They are read as text, never run, a
   gem written without one is locked to.
 - `mix.exs`: `app: :x`, `version: "v"`, `elixir: "~> v"`, `apps_path: "apps"` (an umbrella: its apps are its members); in `deps`
   the tuples `{:x, "~> v"}`, `{:x, github: ...}`, `{:x, path: "p"}` and `{:x, in_umbrella: true}` (links), `only: :test`.
+- `CMakeLists.txt`: `project(Name VERSION v LANGUAGES ...)`, `cmake_minimum_required(VERSION v)`, `set(CMAKE_CXX_STANDARD N)`,
+  `add_subdirectory(p)` with a literal path (a member). A `CMakeLists.txt` without a `project()` is part of its parent's build, no
+  module of its own. `meson.build`: `project('name', 'c', 'cpp', version: 'v')`, `subdir('p')` (a member), `dependency('x',
+  version: 'v')`; without a `project()` it is part of its parent's build.
+- a `.cabal` file: `name:`, `version:`, `tested-with:` and each `build-depends:` list (continued lines included); `cabal.project`:
+  `packages:` (members). `MODULE.bazel`: `module(name = "x", version = "v")`, `bazel_dep(name = "x", version = "v")`
+  (`dev_dependency = True`: development).
 - `build.sbt`: `lazy val x = (project in file("p"))` or `project.in(file("p"))`; `.aggregate(a, b)` (members) and
   `.dependsOn(a, b % "test")` (links); `name`, `organization`, `version` and `scalaVersion` (`ThisBuild /` ones too);
   `libraryDependencies += "g" %% "a" % "v"` and `++= Seq(...)` of those.

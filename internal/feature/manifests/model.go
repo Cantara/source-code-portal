@@ -39,8 +39,10 @@ type Manifest struct {
 	Group      string   `json:"group,omitempty"`
 	Unresolved int      `json:"unresolved,omitempty"`
 	// VersionFrom names the shared file the version is defined in when the build file refers to it (a gem's X::VERSION).
-	VersionFrom string     `json:"versionFrom,omitempty"`
-	Subs        []Manifest `json:"subs,omitempty"`
+	VersionFrom string `json:"versionFrom,omitempty"`
+	// Part is a build file that is part of its parent's build, no module of its own (a CMakeLists.txt without a project()).
+	Part bool       `json:"part,omitempty"`
+	Subs []Manifest `json:"subs,omitempty"`
 	// A shared file (shared.go) makes no module: the versions it gives by name and its toolchains apply to the build files below it.
 	Shared   bool              `json:"shared,omitempty"`
 	Versions map[string]string `json:"versions,omitempty"`

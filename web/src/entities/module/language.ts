@@ -21,6 +21,16 @@ const dots: Record<string, string> = {
   PHP: "bg-[#4f5d95]",
   Dart: "bg-[#00b4ab]",
   Elixir: "bg-[#6e4a7e]",
+  "C++": "bg-[#f34b7d]",
+  C: "bg-[#555555]",
+  Haskell: "bg-[#5e5086]",
+  Julia: "bg-[#a270ba]",
+  R: "bg-[#198ce7]",
+  Crystal: "bg-[#000100]",
+  Zig: "bg-[#ec915c]",
+  Nim: "bg-[#ffc200]",
+  Clojure: "bg-[#db5855]",
+  Erlang: "bg-[#b83998]",
 }
 
 /** dotOf is the class that colours a language's dot. */

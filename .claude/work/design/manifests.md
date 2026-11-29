@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137; native and the rest: MR7, P-138). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -9,6 +9,11 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   repository's Markdown; the tree on the repository's detail (`modules`), the summary's `monorepo`, and
   `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` (`internal/app/modulepage` joins the module with its package and its
   README, `docs.ModuleReadme`).
+- Native and the rest (MR7, `native.go`): CMake and Meson as text (a file without `project()` is `Manifest.Part`, left out of
+  the modules like a nameless `package.json`; a project is a module even when its targets are in the parts it adds), `vcpkg.json`,
+  `conanfile.txt`, `.cabal` (`cabalFields`: continued lines indented deeper), `cabal.project`, `stack.yaml`, Julia's `Project.toml`,
+  `MODULE.bazel` with `.bazelversion` shared, R's `DESCRIPTION` (DCF; without `Package` a `Part`) and `shard.yml`; `recognised`:
+  Zig, Nim, Clojure (tools.deps, Leiningen) and Erlang give a module with its language and build tool.
 - Ruby, PHP, Dart, Elixir and Deno (MR6, `ecosystems.go`): gemspecs (`X::VERSION` is `VersionFrom`, resolved by `rubyApply` from
   the `lib/**/version.rb` below, `lib/<name>/version.rb` first) and the `Gemfile` (groups `:test`/`:development` are dev) as text,
   `Gemfile.lock` and `.ruby-version` shared; `composer.json` (path repositories are members); `pubspec.yaml` (a `workspace` lists

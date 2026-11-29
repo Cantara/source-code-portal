@@ -20,6 +20,10 @@ subjects.
   and the product's page shows the monorepos only on request. Search has the kind `module`, agents the tool `get_module`, and
   `get_repository`, `/llms.txt`, the sitemap and `/knowledge.yaml` list the modules. A module's README is read beside its build file.
 - The action of a finding on a repository's Health card is underlined, so it is told from its sentence without colour.
+- **Native builds and the rest.** CMake and Meson projects (with vcpkg and Conan beside them), Haskell (Cabal, `cabal.project`,
+  Stack), Julia, Bazel's `MODULE.bazel`, R's `DESCRIPTION` and Crystal's `shard.yml` are read as modules with their dependencies; Zig,
+  Nim, Clojure and Erlang builds are recognised with their language and build tool. A `CMakeLists.txt` or `meson.build` without a
+  `project()` is part of its parent's build.
 - **Ruby, PHP, Dart, Elixir and Deno.** Gemspecs and Gemfiles (with their lock file, a gem's `version.rb` and `.ruby-version`),
   `composer.json` with its path repositories, `pubspec.yaml` with pub and melos workspaces, `mix.exs` with an umbrella's apps, and
   `deno.json(c)` with its workspace are read as modules. A Flutter app is one module with its iOS and Android halves. pub.dev and Hex

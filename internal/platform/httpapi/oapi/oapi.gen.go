@@ -541,33 +541,56 @@ func (e LayoutElementView) Valid() bool {
 
 // Defines values for ManifestEcosystem.
 const (
+	ManifestEcosystemBazel     ManifestEcosystem = "bazel"
 	ManifestEcosystemCargo     ManifestEcosystem = "cargo"
+	ManifestEcosystemClojure   ManifestEcosystem = "clojure"
+	ManifestEcosystemCmake     ManifestEcosystem = "cmake"
 	ManifestEcosystemCocoapods ManifestEcosystem = "cocoapods"
 	ManifestEcosystemComposer  ManifestEcosystem = "composer"
+	ManifestEcosystemConan     ManifestEcosystem = "conan"
+	ManifestEcosystemCran      ManifestEcosystem = "cran"
 	ManifestEcosystemDeno      ManifestEcosystem = "deno"
 	ManifestEcosystemGo        ManifestEcosystem = "go"
 	ManifestEcosystemGradle    ManifestEcosystem = "gradle"
+	ManifestEcosystemHackage   ManifestEcosystem = "hackage"
 	ManifestEcosystemHex       ManifestEcosystem = "hex"
+	ManifestEcosystemJulia     ManifestEcosystem = "julia"
 	ManifestEcosystemMaven     ManifestEcosystem = "maven"
+	ManifestEcosystemMeson     ManifestEcosystem = "meson"
+	ManifestEcosystemNimble    ManifestEcosystem = "nimble"
 	ManifestEcosystemNpm       ManifestEcosystem = "npm"
 	ManifestEcosystemNuget     ManifestEcosystem = "nuget"
 	ManifestEcosystemNx        ManifestEcosystem = "nx"
 	ManifestEcosystemPub       ManifestEcosystem = "pub"
 	ManifestEcosystemPypi      ManifestEcosystem = "pypi"
+	ManifestEcosystemRebar     ManifestEcosystem = "rebar"
 	ManifestEcosystemRubygems  ManifestEcosystem = "rubygems"
 	ManifestEcosystemSbt       ManifestEcosystem = "sbt"
+	ManifestEcosystemShards    ManifestEcosystem = "shards"
 	ManifestEcosystemSwift     ManifestEcosystem = "swift"
+	ManifestEcosystemVcpkg     ManifestEcosystem = "vcpkg"
 	ManifestEcosystemXcode     ManifestEcosystem = "xcode"
+	ManifestEcosystemZig       ManifestEcosystem = "zig"
 )
 
 // Valid indicates whether the value is a known member of the ManifestEcosystem enum.
 func (e ManifestEcosystem) Valid() bool {
 	switch e {
+	case ManifestEcosystemBazel:
+		return true
 	case ManifestEcosystemCargo:
+		return true
+	case ManifestEcosystemClojure:
+		return true
+	case ManifestEcosystemCmake:
 		return true
 	case ManifestEcosystemCocoapods:
 		return true
 	case ManifestEcosystemComposer:
+		return true
+	case ManifestEcosystemConan:
+		return true
+	case ManifestEcosystemCran:
 		return true
 	case ManifestEcosystemDeno:
 		return true
@@ -575,9 +598,17 @@ func (e ManifestEcosystem) Valid() bool {
 		return true
 	case ManifestEcosystemGradle:
 		return true
+	case ManifestEcosystemHackage:
+		return true
 	case ManifestEcosystemHex:
 		return true
+	case ManifestEcosystemJulia:
+		return true
 	case ManifestEcosystemMaven:
+		return true
+	case ManifestEcosystemMeson:
+		return true
+	case ManifestEcosystemNimble:
 		return true
 	case ManifestEcosystemNpm:
 		return true
@@ -589,13 +620,21 @@ func (e ManifestEcosystem) Valid() bool {
 		return true
 	case ManifestEcosystemPypi:
 		return true
+	case ManifestEcosystemRebar:
+		return true
 	case ManifestEcosystemRubygems:
 		return true
 	case ManifestEcosystemSbt:
 		return true
+	case ManifestEcosystemShards:
+		return true
 	case ManifestEcosystemSwift:
 		return true
+	case ManifestEcosystemVcpkg:
+		return true
 	case ManifestEcosystemXcode:
+		return true
+	case ManifestEcosystemZig:
 		return true
 	default:
 		return false

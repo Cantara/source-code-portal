@@ -11,10 +11,13 @@ import (
 var names = map[string]bool{"go.mod": true, "go.work": true, "package.json": true, "pnpm-workspace.yaml": true, "lerna.json": true, //nolint:gochecknoglobals // fixed table
 	"project.json": true, "pom.xml": true, "Cargo.toml": true, "pyproject.toml": true, "settings.gradle": true, "settings.gradle.kts": true,
 	"build.gradle": true, "build.gradle.kts": true, "build.sbt": true, "Package.swift": true, "Podfile": true, "Gemfile": true, "composer.json": true,
-	"pubspec.yaml": true, "melos.yaml": true, "mix.exs": true, "deno.json": true, "deno.jsonc": true}
+	"pubspec.yaml": true, "melos.yaml": true, "mix.exs": true, "deno.json": true, "deno.jsonc": true,
+	"CMakeLists.txt": true, "meson.build": true, "vcpkg.json": true, "conanfile.txt": true, "cabal.project": true, "stack.yaml": true,
+	"Project.toml": true, "MODULE.bazel": true, "DESCRIPTION": true, "shard.yml": true, "build.zig.zon": true, "deps.edn": true,
+	"project.clj": true, "rebar.config": true}
 
-// suffixes are the extensions of the build files named by their project (.NET's, a podspec, a gemspec).
-var suffixes = []string{".csproj", ".fsproj", ".vbproj", ".sln", ".slnx", ".podspec", ".gemspec"} //nolint:gochecknoglobals // fixed table
+// suffixes are the extensions of the build files named by their project (.NET's, a podspec, a gemspec, a .cabal, a .nimble).
+var suffixes = []string{".csproj", ".fsproj", ".vbproj", ".sln", ".slnx", ".podspec", ".gemspec", ".cabal", ".nimble"} //nolint:gochecknoglobals // fixed table
 
 // Is reports whether the file at p is a build file: one of the names, a suffix, or an Xcode project's project.pbxproj or a
 // workspace's contents.xcworkspacedata (not the one inside a project).

@@ -22,16 +22,19 @@ var buildNames = map[string]string{"go.mod": "go", "go.work": "go", "package.jso
 	"lerna.json": "npm", "project.json": "nx", "pom.xml": "maven", "Cargo.toml": "cargo", "pyproject.toml": "pypi",
 	"settings.gradle": "gradle", "settings.gradle.kts": "gradle", "build.gradle": "gradle", "build.gradle.kts": "gradle",
 	"build.sbt": "sbt", "Package.swift": "swift", "Podfile": "cocoapods", "Gemfile": "rubygems", "composer.json": "composer",
-	"pubspec.yaml": "pub", "melos.yaml": "pub", "mix.exs": "hex", "deno.json": "deno", "deno.jsonc": "deno"}
+	"pubspec.yaml": "pub", "melos.yaml": "pub", "mix.exs": "hex", "deno.json": "deno", "deno.jsonc": "deno", "CMakeLists.txt": "cmake",
+	"meson.build": "meson", "vcpkg.json": "vcpkg", "conanfile.txt": "conan", "cabal.project": "hackage", "stack.yaml": "hackage",
+	"Project.toml": "julia", "MODULE.bazel": "bazel", "DESCRIPTION": "cran", "shard.yml": "shards", "build.zig.zon": "zig",
+	"deps.edn": "clojure", "project.clj": "clojure", "rebar.config": "rebar"}
 
 // buildSuffixes map a build file's extension to its ecosystem, for the files named by their project.
 var buildSuffixes = map[string]string{".csproj": "nuget", ".fsproj": "nuget", ".vbproj": "nuget", ".sln": "nuget", ".slnx": "nuget", //nolint:gochecknoglobals // fixed table
-	".podspec": "cocoapods", ".gemspec": "rubygems"}
+	".podspec": "cocoapods", ".gemspec": "rubygems", ".cabal": "hackage", ".nimble": "nimble"}
 
 // sharedNames map a shared file's base name to its ecosystem.
 var sharedNames = map[string]string{"libs.versions.toml": "gradle", "gradle.lockfile": "gradle", //nolint:gochecknoglobals // fixed table
 	"Directory.Packages.props": "nuget", "Directory.Build.props": "nuget", "global.json": "nuget", "Podfile.lock": "cocoapods",
-	"Gemfile.lock": "rubygems"}
+	"Gemfile.lock": "rubygems", ".bazelversion": "bazel"}
 
 // ecosystemOf is the ecosystem of the file at p when it is read: a build file or a shared file; "" otherwise.
 func ecosystemOf(p string) string {
@@ -207,6 +210,10 @@ func apply(m *Manifest, shared []Manifest) {
 		gradleResolve(m, catalog, lock)
 	case "rubygems":
 		rubyApply(m, dir, shared, nearest, below)
+	case "bazel":
+		if bv := nearest(".bazelversion", below); bv != nil {
+			m.Toolchain = append(m.Toolchain, bv.Toolchain...)
+		}
 	case "cocoapods":
 		if lock := nearest("Podfile.lock", func(d string) bool { return d == dir }); lock != nil {
 			for i, d := range m.Dependencies {

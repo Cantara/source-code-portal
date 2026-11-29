@@ -250,7 +250,12 @@ func FuzzParsers(f *testing.F) {
 		"GEM\n  specs:\n    pg (1.5)\n", `{"name":"a/b","require":{"php":"^8"},"repositories":[{"type":"path","url":"p/*"}]}`,
 		"name: x\nworkspace: [a]\ndependencies:\n  y: ^1\n  z: {path: ../z}\n", "packages:\n  - 'p/**'\n",
 		"def project, do: [app: :x, apps_path: \"apps\"]\ndefp deps do\n [{:a, \"~> 1\"}, {:b, in_umbrella: true}]\nend\n",
-		`{"name":"@a/b","imports":{"x":"jsr:@std/x@^1"},"workspace":["./p"],}`} {
+		`{"name":"@a/b","imports":{"x":"jsr:@std/x@^1"},"workspace":["./p"],}`,
+		"project(X VERSION 1 LANGUAGES CXX)\nadd_subdirectory(a)\n", "project('x', 'c', version: '1')\nsubdir('a')\ndependency('z')\n",
+		`{"name":"x","dependencies":["a",{"name":"b","version>=":"1"}]}`, "[requires]\nzlib/1.3\n", "name: x\nbuild-depends:\n    base\n  , text\n",
+		"packages: a/ b/b.cabal\n", "resolver: lts-1\npackages: [a]\n", "name = \"X\"\n[deps]\nY = \"u\"\n[workspace]\nprojects = [\"a\"]\n",
+		"module(name = \"x\")\nbazel_dep(name = \"y\", version = \"1\")\n", "Package: x\nVersion: 1\nImports: a (>= 1),\n  b\n",
+		"name: x\ndependencies:\n  y:\n    path: ../y\n", "(defproject a/b \"1\")\n"} {
 		f.Add([]byte(s))
 	}
 	none := func(string) bool { return false }
@@ -260,7 +265,9 @@ func FuzzParsers(f *testing.F) {
 			parseSolution(b, "d12/A.sln"), parseProject(b, "d13/A.csproj"), parseCatalog(b), parseLockfile(b), parseGlobalJSON(b), parseProps(b),
 			parsePackageSwift(b), parsePbxproj(b, "d19/A.xcodeproj/project.pbxproj"), parsePodfile(b), parsePodspec(b), parsePodfileLock(b),
 			parseWorkspace(b, "d23/A.xcworkspace/contents.xcworkspacedata"), parseGemspec(b), parseGemfile(b), parseGemfileLock(b), parseComposer(b),
-			parsePubspec(b), parseMelos(b), parseMix(b), parseDeno(b), parseVersionRb(b), parseRubyVersion(b)}
+			parsePubspec(b), parseMelos(b), parseMix(b), parseDeno(b), parseVersionRb(b), parseRubyVersion(b), parseCMake(b), parseMeson(b),
+			parseVcpkg(b), parseConanfile(b), parseCabal(b), parseCabalProject(b), parseStack(b), parseJuliaProject(b), parseBazelModule(b),
+			parseDescription(b), parseShard(b), parseRecognised("project.clj", b), parseRecognised(".nimble", b)}
 		for i, m := range ms {
 			if len(m.Dependencies) > maxDependencies || len([]rune(m.Name)) > maxName || len(m.Members) > maxMembers || len(m.Local) > maxMembers {
 				t.Fatalf("bounds: %d dependencies, %d members, %d local, name %q", len(m.Dependencies), len(m.Members), len(m.Local), m.Name)
@@ -272,7 +279,9 @@ func FuzzParsers(f *testing.F) {
 				"pom.xml", "Cargo.toml", "pyproject.toml", "settings.gradle", "build.gradle", "build.sbt", "A.sln", "A.csproj",
 				"gradle/libs.versions.toml", "gradle.lockfile", "global.json", "Directory.Packages.props", "Package.swift", "A.xcodeproj/project.pbxproj",
 				"Podfile", "A.podspec", "Podfile.lock", "A.xcworkspace/contents.xcworkspacedata", "a.gemspec", "Gemfile", "Gemfile.lock",
-				"composer.json", "pubspec.yaml", "melos.yaml", "mix.exs", "deno.json", "lib/a/version.rb", ".ruby-version"}[i])
+				"composer.json", "pubspec.yaml", "melos.yaml", "mix.exs", "deno.json", "lib/a/version.rb", ".ruby-version", "CMakeLists.txt",
+				"meson.build", "vcpkg.json", "conanfile.txt", "a.cabal", "cabal.project", "stack.yaml", "Project.toml", "MODULE.bazel",
+				"DESCRIPTION", "shard.yml", "project.clj", "a.nimble"}[i])
 		}
 		collected, subs := collect(ms)
 		var files []string
