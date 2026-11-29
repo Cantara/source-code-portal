@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/cantara/source-code-portal/internal/lib/buildfile"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 )
 
@@ -108,7 +109,8 @@ var families = map[string][]string{ //nolint:gochecknoglobals // fixed table
 	"package.json": {"package.json", "project.json"}, "pnpm-workspace.yaml": {"package.json", "project.json"},
 	"lerna.json": {"package.json", "project.json"}, "settings.gradle": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"},
 	"settings.gradle.kts": {"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"}, "build.sbt": {"build.sbt"},
-	"*.sln": {"*.csproj", "*.fsproj", "*.vbproj"}, "*.slnx": {"*.csproj", "*.fsproj", "*.vbproj"}}
+	"contents.xcworkspacedata": {"project.pbxproj"},
+	"*.sln":                    {"*.csproj", "*.fsproj", "*.vbproj"}, "*.slnx": {"*.csproj", "*.fsproj", "*.vbproj"}}
 
 // roles name the role of a module by a segment of its path, the first matching segment from the root.
 var roles = map[string]string{"samples": "samples", "sample": "samples", "examples": "samples", "example": "samples", //nolint:gochecknoglobals // fixed table
@@ -144,9 +146,10 @@ func labelOf(n, dir string) string {
 	return path.Base(dir)
 }
 
-// dirOf is the directory of a file, "" at the root.
+// dirOf is the directory of a file, "" at the root; an Xcode project's or workspace's file is the directory that holds it
+// (buildfile.Dir).
 func dirOf(p string) string {
-	if d := path.Dir(p); d != "." {
+	if d := buildfile.Dir(p); d != "." {
 		return d
 	}
 	return ""
@@ -161,6 +164,19 @@ var pairs = []struct { //nolint:gochecknoglobals // fixed table
 }{
 	{[]string{"@tauri-apps/api", "@tauri-apps/cli"}, []string{"src-tauri/Cargo.toml"}, "Tauri"},
 	{[]string{"@napi-rs/cli"}, []string{"native/Cargo.toml"}, "napi-rs"},
+	{[]string{"react-native"}, append([]string{"ios/Podfile"}, gradleHalf("android")...), "React Native"},
+	{[]string{"@capacitor/core", "@capacitor/ios", "@capacitor/android"}, append([]string{"ios/App/Podfile"}, gradleHalf("android")...), "Capacitor"},
+}
+
+// gradleHalf are the build files of an app's Android half in dir: its settings and builds, the app's own included.
+func gradleHalf(dir string) []string {
+	var out []string
+	for _, d := range []string{dir, dir + "/app"} {
+		for _, f := range []string{"settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts"} {
+			out = append(out, d+"/"+f)
+		}
+	}
+	return out
 }
 
 // build derives the tree of modules from the manifests read (by path), the build files found (files), the directories that hold a

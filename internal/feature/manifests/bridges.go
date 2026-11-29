@@ -28,12 +28,11 @@ var runners = []struct{ file, name string }{ //nolint:gochecknoglobals // fixed 
 }
 
 // marker reports whether the file at p is read for its presence: a mark of a link between languages, a contract, a generator
-// configuration, a Swift package or Xcode project (the module's build file until its own reader), or a task runner at the root.
+// configuration or a task runner at the root.
 func marker(p string) bool {
 	b, dir := path.Base(p), path.Dir(p)
 	switch {
-	case b == "uniffi.toml", b == "module.modulemap", strings.HasSuffix(b, "FFI.h"), b == "Package.swift",
-		b == "project.pbxproj" && strings.HasSuffix(dir, ".xcodeproj"), contractFile(b), b == "buf.yaml", generators[b]:
+	case b == "uniffi.toml", b == "module.modulemap", strings.HasSuffix(b, "FFI.h"), contractFile(b), b == "buf.yaml", generators[b]:
 		return true
 	case path.Base(dir) == "Generated" && (strings.HasSuffix(b, ".swift") || strings.HasSuffix(b, ".kt")):
 		return true
@@ -44,22 +43,6 @@ func marker(p string) bool {
 // contractFile reports whether a file's name is an API contract of its own: an OpenAPI document or a GraphQL schema.
 func contractFile(b string) bool {
 	return b == "openapi.json" || b == "openapi.yaml" || b == "openapi.yml" || b == "schema.graphql"
-}
-
-// presence are the modules known by a file alone until their reader comes: a Swift package (Package.swift) and an Xcode project
-// (the module is the directory that holds X.xcodeproj).
-func presence(paths map[string]bool) []Manifest {
-	var out []Manifest
-	for p := range paths {
-		switch b, dir := path.Base(p), path.Dir(p); {
-		case b == "Package.swift" && searched(dirOf(p)):
-			out = append(out, Manifest{Path: p, Ecosystem: "swift", Language: "Swift", BuildTool: "SwiftPM"})
-		case b == "project.pbxproj" && strings.HasSuffix(dir, ".xcodeproj") && searched(dirOf(dir)):
-			out = append(out, Manifest{Path: dir, Ecosystem: "swift", Language: "Swift", BuildTool: "Xcode"})
-		}
-	}
-	slices.SortFunc(out, func(a, b Manifest) int { return strings.Compare(a.Path, b.Path) })
-	return out
 }
 
 // refs are the paths a generator configuration names, as written and relative to its directory: openapitools.json's inputSpec of
@@ -143,6 +126,9 @@ func bridges(nodes map[string]*Module, ms []Manifest, at func(string) string, jo
 	configs map[string][]string) {
 	l := linker{nodes: nodes}
 	for _, half := range slices.Sorted(maps.Keys(joined)) { // a pair's half is a link of its module to the directory it joined
+		if j, ok := joined[dirOf(half)]; ok && j.into == joined[half].into {
+			continue // a half within another half (android/app within android) is that one's
+		}
 		l.link(joined[half].into, half, "bridge", joined[half].via)
 	}
 	uniffi := crates(l, ms, at, paths)

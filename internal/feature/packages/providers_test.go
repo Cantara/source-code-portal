@@ -144,8 +144,8 @@ func TestSwiftAndCocoaPods(t *testing.T) {
 	reg := newRegistry(t)
 	reg.set("/api/v1/pods/AcmeKit", `{"name":"AcmeKit","versions":[{"name":"2.1.0","created_at":"2025-04-04 10:00:00 UTC"},
 		{"name":"2.2.0-beta","created_at":"2025-05-05 10:00:00 UTC"}]}`)
-	files := tagged{repo{"Package.swift": "// swift-tools-version:5.9\nlet package = Package(\n    name: \"AcmeKit\",\n    products: []\n)\n",
-		"AcmeKit.podspec": "Pod::Spec.new do |s|\n  s.name = 'AcmeKit'\n  s.version = '2.1.0'\nend\n"}, []string{"2.0.0", "2.1.0", "2.2.0-beta"}}
+	files := tagged{repo{"Sources/AcmeKit/Package.swift": "// swift-tools-version:5.9\nlet package = Package(\n    name: \"AcmeKit\",\n    products: []\n)\n",
+		"ios/AcmeKit.podspec": "Pod::Spec.new do |s|\n  s.name = 'AcmeKit'\n  s.version = '2.1.0'\nend\n"}, []string{"2.0.0", "2.1.0", "2.2.0-beta"}}
 	p := New(map[string]GitHub{"gh": files}, Options{Providers: []Provider{Swift{}, CocoaPods{Trunk: reg.URL + "/"}},
 		Client: NewClient(reg.Client().Transport, nil, nil), Public: true, Repo: public})
 	_, got := run(t, p, store.Item{})

@@ -11,6 +11,7 @@ const dots: Record<string, string> = {
   Python: "bg-[#3572a5]",
   Rust: "bg-[#dea584]",
   Swift: "bg-[#f05138]",
+  "Objective-C": "bg-[#438eff]",
   "C#": "bg-[#178600]",
   "F#": "bg-[#b845fc]",
   "Visual Basic": "bg-[#945db7]",

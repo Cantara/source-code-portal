@@ -10,6 +10,7 @@ const ecosystems: Record<string, string> = {
   cargo: "crates.io",
   go: "Go",
   swift: "Swift",
+  xcode: "Xcode",
   cocoapods: "CocoaPods",
   nuget: "NuGet",
   rubygems: "RubyGems",

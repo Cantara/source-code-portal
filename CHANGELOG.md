@@ -20,6 +20,9 @@ subjects.
   and the product's page shows the monorepos only on request. Search has the kind `module`, agents the tool `get_module`, and
   `get_repository`, `/llms.txt`, the sitemap and `/knowledge.yaml` list the modules. A module's README is read beside its build file.
 - The action of a finding on a repository's Health card is underlined, so it is told from its sentence without colour.
+- **Swift, Xcode and CocoaPods.** Swift packages, Xcode projects and workspaces, podspecs and Podfiles (with their lock file) are
+  read as modules with their dependencies and links; an Xcode app is a module in the directory that holds its `.xcodeproj`. A React
+  Native or Capacitor app is one module with its iOS and Android halves. A `Package.swift` or podspec below the root is a package.
 - **Gradle, sbt and .NET.** The modules of a Gradle build (`settings.gradle(.kts)`, each `build.gradle(.kts)`, the version catalog and
   lock file, nested builds), an sbt build (each project `build.sbt` defines) and a .NET solution (`.sln`, `.slnx`, each project file,
   central package versions, `global.json`) are read with their dependencies and the links between them. Gradle's and sbt's files are
