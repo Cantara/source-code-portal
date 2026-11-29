@@ -11,7 +11,7 @@ import (
 )
 
 // TestAddressOwnedByOneSource: two sources listing one address, in either order and again and again, leave it to the source whose id
-// sorts first, with its entries intact (design/store-model.md): no listing takes it back and no entry is dropped twice. A change of
+// sorts first, with its entries intact (design/sync-snapshot-store.md): no listing takes it back and no entry is dropped twice. A change of
 // visibility alone keeps the entries.
 func TestAddressOwnedByOneSource(t *testing.T) {
 	repoOf := func(src string, id int64, vis string) store.Repo {

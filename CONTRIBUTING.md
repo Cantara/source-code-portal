@@ -5,18 +5,19 @@ The same way of working applies to everyone on this project, people and coding a
 
 ## Goal first
 
-Every piece of work starts with three things, written down before the code, in the pull request and in its design note or its row of
-`.claude/work/plan.md`:
+Every piece of work starts with three things, written down before the code, in the pull request (the plan itself is kept outside
+the repository, which holds only what is built):
 
 1. **Goal**: what is better for a user or an operator when this is done, in a sentence.
 2. **Acceptance criteria**: observable and checkable statements, each with the test, command or page that shows it.
 3. **Definition of done**: the code and its tests; `make check` green locally (`make rehearse`, the upgrade and rollback rehearsal of the
-   store, is part of it); documents (`docs/`), the changelog, the code map in `.claude/CLAUDE.md` and the design note current; the pull
+   store, is part of it); documents (`docs/`), the changelog, the code map in `.claude/CLAUDE.md` and the as-built design note current; the pull
    request open and CI green.
 
 ## Then carry it through
 
-- Decide the details yourself. Pick the most conventional, safest option, record it in `.claude/work/decisions.md` and go on. Do not
+- Decide the details yourself. Pick the most conventional, safest option, record it in the pull request (and in `.claude/work/decisions.md` with the code that
+  follows it) and go on. Do not
   wait for an answer to a question you can settle by reading the code, the documents or the tests.
 - Stop only for what you cannot do yourself (a release or tag, a secret, a real-world account, something the rules below forbid) and
   name that once, with the exact step left.

@@ -146,6 +146,18 @@ CREATE TABLE item (key TEXT PRIMARY KEY, kind TEXT NOT NULL,
 13. **Shutdown** (SIGTERM, within `server.shutdown_grace`): `/readyz` 503; the HTTP servers drain; the web UI server stops; the cluster
     member leaves; the engine stops and cancels jobs in flight (rows untouched, due again after a restart); pending `Update`s are dropped;
     the store closes last.
+14. **An address two sources list** belongs to the source whose id sorts first (`snapshot.Outranks`, P-90). The rule has no state and
+    does not depend on which listing came first, so the store (`replaceCatalogue`), the engine (`setCatalogue`) and the snapshot
+    (`Builder.ReplaceSource`) agree in any order; the other source's repository of that address is a conflict: not stored, not tracked,
+    told in the log. An address changes hands at most once, when a source that ranks higher lists it after a lower one held it.
+    Configured sources keep the rule that one account belongs to one source, so the case is rare.
+15. **A copy before every migration** of a store that holds data (P-89): `VACUUM INTO <path>.pre-NNNN`, mode 0600, made once (a copy
+    that exists is kept); a failed copy is logged and the migration goes on. The operator removes it when the new version has proved
+    itself; the rollback is to put it back. Rolling the binary back without it quarantines the store, which is then read again.
+16. **The baseline** (SC1, P-106): a fresh store is `0001_init.sql` alone, marked `PRAGMA application_id = 0x53435031` ("SCP1"). A
+    store that holds data and has no mark is of an earlier generation: it is quarantined and the catalogue is read again from GitHub;
+    renaming it back restores it for an older binary. From the baseline on, every schema change is an additive migration with the
+    copy above; `make rehearse` proves both generations.
 
 ## Config (Viper dotted names, defaults)
 | Key | Default |

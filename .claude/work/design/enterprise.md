@@ -1,6 +1,6 @@
 # Enterprise (EN1 to EN8)
 
-Status: EN1 and EN3 to EN8 built, EN2 planned. Binding order: ../plan.md > this note.
+Status: EN1 and EN3 to EN8 built. Binding order: ../plan.md > this note.
 
 A portal that reads GitHub Enterprise (Server, or Cloud with data residency on `*.ghe.com`) and signs people in with Microsoft
 Entra ID needs a few settings that github.com and a generic OpenID Connect provider do not: GitHub addresses that cannot be worked
@@ -49,8 +49,6 @@ beside an Enterprise Server base and `/graphql` beside any other.
   unchanged (`name`, then `preferred_username`, then `email`).
 - **Userinfo (EN1).** With `userinfo: false` the callback uses the ID token's claims only. Groups still come from
   `auth.oidc.groups_claim` (`groups` or `roles`).
-- **Logout (EN2, planned).** Sending `id_token_hint` (and `logout_hint`) to the provider's end-session endpoint, as an option, once
-  a real sign-in shows whether the provider needs it. Not built.
 
 ## Acceptance
 
