@@ -49,6 +49,11 @@ func TestParse(t *testing.T) {
 		"two values":        {body: `{"elements":[{"kind":"telemetry"}]}{}`, want: "more than one"},
 		"not json":          {body: `elements`, want: "not a layout"},
 		"too large":         {body: `{"elements":[` + strings.Repeat(" ", maxBytes) + `]}`, want: "larger than"},
+		"card":              {body: `{"elements":[{"kind":"products","card":{"style":"modules","parts":{"recent":"list","exceptions":"chips"}}}]}`},
+		"bad card style":    {body: `{"elements":[{"kind":"products","card":{"style":"wide"}}]}`, want: "card: style"},
+		"bad card part":     {body: `{"elements":[{"kind":"products","card":{"parts":{"work":"pie"}}}]}`, want: "card: parts.work"},
+		"unknown card part": {body: `{"elements":[{"kind":"products","card":{"parts":{"logo":"shown"}}}]}`, want: "unknown field"},
+		"foreign card":      {body: `{"elements":[{"kind":"fleet-map","card":{"style":"full"}}]}`, want: "card is not an option"},
 		"too many elements": {body: `{"elements":[` + strings.Repeat(`{"kind":"telemetry"},`, 50) + `{"kind":"telemetry"}]}`, want: "1..50"},
 	} {
 		t.Run(name, func(t *testing.T) {

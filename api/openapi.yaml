@@ -1458,16 +1458,41 @@ components:
       type: object
       description: >-
         One block of a page. Each kind reads only its own fields: products and fleet-map take groups (absent: every group), products
-        takes view, fleet-map takes color, latest-commits, pulls and issues take count, heading takes text and note (plain text).
+        takes view and card, fleet-map takes color, latest-commits, pulls and issues take count, heading takes text and note (plain text).
       required: [kind]
       properties:
         kind: { type: string, enum: [telemetry, fleet-map, announcements, products, latest-commits, pulls, issues, heading] }
         groups: { type: array, items: { type: string }, minItems: 1, maxItems: 100, description: Group ids in display order }
         view: { type: string, enum: [cards, table, tiles], description: "How products are drawn until the reader switches; tiles: compact, for the presentation page" }
+        card: { $ref: "#/components/schemas/CardLayout" }
         color: { type: string, enum: [activity, health], description: "What colours the fleet map's tiles: the last change's age (the default) or the health level" }
         count: { type: integer, minimum: 1, maximum: 50, description: How many commits or pull requests }
         text: { type: string, maxLength: 120 }
         note: { type: string, maxLength: 500 }
+    CardLayout:
+      type: object
+      description: >-
+        How a product card is drawn until the reader chooses a style in Settings: a style, and the parts this portal draws otherwise.
+        A reader's style replaces both.
+      properties:
+        style: { $ref: "#/components/schemas/CardStyle" }
+        parts: { $ref: "#/components/schemas/CardParts" }
+    CardStyle:
+      type: string
+      enum: [full, modules, distilled, compact]
+      description: "full: every part; modules: the module tree first; distilled: the people against automation, the members and the exceptions as chips; compact: a few lines"
+    CardParts:
+      type: object
+      description: "Each part of a product card and how it is drawn; absent: as the style draws it"
+      properties:
+        header: { type: string, enum: [ring, pill], description: "The health score as a ring or a pill" }
+        work: { type: string, enum: [bars, ratio, line, hidden], description: "The commits: counts by kind with weekly bars, people against automation as a bar, or one line" }
+        people: { type: string, enum: [shown, hidden], description: Who did the work and the last change }
+        recent: { type: string, enum: [inline, list, hidden], description: The repositories changed last }
+        members: { type: string, enum: [shown, hidden], description: "A tile per member, coloured by its last change" }
+        modules: { type: string, enum: [tree, line, hidden], description: "The monorepos: their trees, or a line each" }
+        exceptions: { type: string, enum: [list, chips, hidden], description: "The costliest findings, as a list or as chips" }
+        footer: { type: string, enum: [shown, hidden], description: What the members share and the counts }
     PageLayout:
       type: object
       required: [page, elements, stored, announcements]

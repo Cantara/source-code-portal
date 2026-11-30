@@ -146,7 +146,7 @@ Where readers see them:
   group on the repository page. Links between modules of different languages, and pairs, are a line under the tree. The card, the
   product table (a *Modules* column) and the product's page count modules beside repositories; the product's page filters to the
   repositories with modules (*Monorepos only*).
-- **A card per module**: a product with modules has a switch on its card, *One card* or *A card per module*; the reader's choice is
+- **A card per module**: a product with modules has a switch in its card's header (two small buttons), *One card* or *A card per module*; the reader's choice is
   kept per product in their browser. Chosen, the product spans the dashboard's width with a card for each module that counts: its
   name (a link to its page), path, language, build tool and version, the package it publishes with its newest release, and its
   links (the modules it uses, the ones using it, a bridge between languages). The commits on a module's card are its repository's,

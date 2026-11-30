@@ -85,6 +85,29 @@ export function productsView(v: unknown, fallback: ProductsView): ProductsView {
   return productsViews.includes(v as ProductsView) ? (v as ProductsView) : fallback
 }
 
+/** CardStyle is a named way of drawing a product card (design/layout.md, CL1). */
+export type CardStyle = Schemas["CardStyle"]
+
+/** cardStyles are the styles in the order Settings and the design mode offer them, each with its name and what it draws. */
+export const cardStyles: { style: CardStyle; label: string; about: string }[] = [
+  { style: "full", label: "Full", about: "Every part: the work, the people, what changed last, the modules and the findings" },
+  { style: "modules", label: "Modules", about: "The work and the people, then the module tree of each monorepo" },
+  {
+    style: "distilled",
+    label: "Distilled",
+    about: "People against automation, a tile per repository, what changed last and the findings as chips",
+  },
+  { style: "compact", label: "Compact", about: "A few lines: the work, a line per monorepo and the findings as chips" },
+]
+
+/** cardCookie keeps the reader's card style; without it the portal's layout decides. */
+export const cardCookie = "scp-card"
+
+/** cardStyleOf is v when it names a style, else none: the portal's default. */
+export function cardStyleOf(v: unknown): CardStyle | undefined {
+  return cardStyles.find((c) => c.style === v)?.style
+}
+
 /** moduleCardsCookie keeps the products the reader shows as a card per module, their ids comma-separated. */
 export const moduleCardsCookie = "scp-module-cards"
 const maxModuleCards = 50

@@ -11,7 +11,7 @@ import { ProblemAlert } from "@/shared/problem-alert"
 import { dashboardQuery, pageQuery } from "./api"
 import { Designer } from "./design"
 import { Elements } from "./elements"
-import { every, type Side, type Work } from "@/lib/preferences"
+import { every, type CardStyle, type Side, type Work } from "@/lib/preferences"
 import { defaultLayout, type ProductsView } from "./layout"
 
 /**
@@ -25,6 +25,7 @@ export function DashboardView({
   show,
   dismissed,
   moduleCards,
+  cardStyle,
 }: {
   work?: Work
   view?: ProductsView
@@ -35,6 +36,8 @@ export function DashboardView({
   dismissed?: string[]
   /** the products the reader shows as a card per module (the cookie) */
   moduleCards?: string[]
+  /** the reader's card style (the cookie) */
+  cardStyle?: CardStyle
 }) {
   const { data, error } = useQuery(dashboardQuery(api, work))
   const { data: page } = useQuery(pageQuery(api))
@@ -79,6 +82,7 @@ export function DashboardView({
             notices={page?.announcements}
             dismissed={dismissed}
             moduleCards={moduleCards}
+            cardStyle={cardStyle}
           />
         ))}
     </>

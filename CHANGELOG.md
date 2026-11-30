@@ -6,6 +6,10 @@ subjects.
 
 ## Unreleased
 
+- **A card style.** A product card is drawn in one of four styles: *Full* (as before), *Modules* (the module tree first), *Distilled*
+  (people against automation, a tile per repository, the findings as chips) and *Compact* (a few lines). An administrator sets the
+  portal's style, and any part over it, in the design mode or in scp.yaml (`card:` on the `products` element); a reader picks their own
+  in Settings. The switch to a card per module moves into the card's header. The operators' plugin (`run-scp` 1.17.0) knows `card:`.
 - **A card per module.** A product with modules has a switch on its dashboard card: *One card* or *A card per module*, kept per
   product in the reader's browser. As module cards, each module that counts shows its language, build tool, version, package and
   newest release and its links, with its repository's commits (a module has no activity of its own: that would mean reading code).

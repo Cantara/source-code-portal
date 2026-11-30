@@ -6,6 +6,8 @@ import { useId, useState, type ReactNode } from "react"
 import { Card, CardTitle } from "@/components/ui/card"
 import { pageSizes, sizeCookie, type PagedList } from "@/lib/paging"
 import {
+  cardCookie,
+  cardStyles,
   forget,
   forksCookie,
   kinds,
@@ -13,6 +15,7 @@ import {
   remember,
   viewCookie,
   workCookie,
+  type CardStyle,
   type ProductsView,
   type Work,
 } from "@/lib/preferences"
@@ -23,6 +26,8 @@ import { useFeatures } from "@/lib/rules-context"
 type Settings = {
   work: Work
   view: ProductsView
+  /** the reader's card style; absent: the portal's */
+  card?: CardStyle
   forks: boolean
   commits: number
   history: number
@@ -153,7 +158,7 @@ export function SettingsView({ initial }: { initial: Settings }) {
       <p className="sr-only" aria-live="polite">
         {saved && `Saved. ${saved}.`}
       </p>
-      <div className="grid max-w-5xl gap-4 md:grid-cols-2">
+      <div className="grid max-w-5xl items-start gap-4 md:grid-cols-2">
         <Section
           title="Work that counts"
           about="People and agents work together, and automation maintains. Choose what the dashboard counts: its numbers, sparklines, people, last change and fleet map. The other kinds stay in sight beside it."
@@ -180,6 +185,20 @@ export function SettingsView({ initial }: { initial: Settings }) {
             onChange={(view) => {
               remember(viewCookie, view)
               keep({ view }, `Products: ${view}`)
+            }}
+          />
+          <Choices
+            legend="Card style"
+            value={s.card ?? "portal"}
+            options={[
+              { value: "portal", label: "As the portal's default", about: "The way the portal's administrators chose." },
+              ...cardStyles.map((c) => ({ value: c.style, label: c.label, about: `${c.about}.` })),
+            ]}
+            onChange={(v) => {
+              const card = v === "portal" ? undefined : (v as CardStyle)
+              if (card) remember(cardCookie, card)
+              else forget(cardCookie)
+              keep({ card }, `Card style: ${cardStyles.find((c) => c.style === card)?.label ?? "the portal's default"}`)
             }}
           />
         </Section>

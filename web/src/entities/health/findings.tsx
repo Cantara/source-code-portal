@@ -141,12 +141,15 @@ export function HealthScore({
   health,
   large = false,
   quiet = false,
+  pill = false,
   className,
 }: {
   health: { score: number; level: Level }
   large?: boolean
   /** The level's word only when it is not good. */
   quiet?: boolean
+  /** The score as a small pill in its level's colour, instead of the ring. */
+  pill?: boolean
   className?: string
 }) {
   const rules = useRules()
@@ -160,7 +163,11 @@ export function HealthScore({
       render={(t) => (
         <span {...t} className={cn(l.className, "inline-flex items-center gap-2", className)}>
           <span className="sr-only">Health </span>
-          <ScoreRing score={health.score} large={large} />
+          {pill ? (
+            <span className="chip font-mono font-semibold tabular-nums">{health.score}</span>
+          ) : (
+            <ScoreRing score={health.score} large={large} />
+          )}
           {quiet && health.level === "good" ? (
             <span className="sr-only">{l.label}</span>
           ) : (

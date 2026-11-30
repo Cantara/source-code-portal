@@ -1534,7 +1534,7 @@ export interface components {
       /** @description Members with a release */
       released: number
     }
-    /** @description One block of a page. Each kind reads only its own fields: products and fleet-map take groups (absent: every group), products takes view, fleet-map takes color, latest-commits, pulls and issues take count, heading takes text and note (plain text). */
+    /** @description One block of a page. Each kind reads only its own fields: products and fleet-map take groups (absent: every group), products takes view and card, fleet-map takes color, latest-commits, pulls and issues take count, heading takes text and note (plain text). */
     LayoutElement: {
       /** @enum {string} */
       kind: "telemetry" | "fleet-map" | "announcements" | "products" | "latest-commits" | "pulls" | "issues" | "heading"
@@ -1545,6 +1545,7 @@ export interface components {
        * @enum {string}
        */
       view?: "cards" | "table" | "tiles"
+      card?: components["schemas"]["CardLayout"]
       /**
        * @description What colours the fleet map's tiles: the last change's age (the default) or the health level
        * @enum {string}
@@ -1554,6 +1555,59 @@ export interface components {
       count?: number
       text?: string
       note?: string
+    }
+    /** @description How a product card is drawn until the reader chooses a style in Settings: a style, and the parts this portal draws otherwise. A reader's style replaces both. */
+    CardLayout: {
+      style?: components["schemas"]["CardStyle"]
+      parts?: components["schemas"]["CardParts"]
+    }
+    /**
+     * @description full: every part; modules: the module tree first; distilled: the people against automation, the members and the exceptions as chips; compact: a few lines
+     * @enum {string}
+     */
+    CardStyle: "full" | "modules" | "distilled" | "compact"
+    /** @description Each part of a product card and how it is drawn; absent: as the style draws it */
+    CardParts: {
+      /**
+       * @description The health score as a ring or a pill
+       * @enum {string}
+       */
+      header?: "ring" | "pill"
+      /**
+       * @description The commits: counts by kind with weekly bars, people against automation as a bar, or one line
+       * @enum {string}
+       */
+      work?: "bars" | "ratio" | "line" | "hidden"
+      /**
+       * @description Who did the work and the last change
+       * @enum {string}
+       */
+      people?: "shown" | "hidden"
+      /**
+       * @description The repositories changed last
+       * @enum {string}
+       */
+      recent?: "inline" | "list" | "hidden"
+      /**
+       * @description A tile per member, coloured by its last change
+       * @enum {string}
+       */
+      members?: "shown" | "hidden"
+      /**
+       * @description The monorepos: their trees, or a line each
+       * @enum {string}
+       */
+      modules?: "tree" | "line" | "hidden"
+      /**
+       * @description The costliest findings, as a list or as chips
+       * @enum {string}
+       */
+      exceptions?: "list" | "chips" | "hidden"
+      /**
+       * @description What the members share and the counts
+       * @enum {string}
+       */
+      footer?: "shown" | "hidden"
     }
     PageLayout: {
       page: string
