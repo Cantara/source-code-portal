@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137; native and the rest: MR7, P-138). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137; native and the rest: MR7, P-138; a card per module: MR8, P-140). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -69,6 +69,13 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   and its KCP unit (`internal/feature/llms/modules.go`, `Options.Modules`).
 
 ## Decisions
+- A card per module (MR8): `GET /api/v1/groups/{group}/modules` (`modulepage.API.GetGroupModules`, an app package: it joins
+  `manifests.Cards` (each module that counts, in the tree's order, with how many modules of the repository it links to and how many
+  link to it), `packages.InDir` and `commits.RepoActivity` (the repository's activity through the lens `work`)). Nothing is read from
+  GitHub: a commit is not tied to a module (that would mean its paths, then code), so every card of a repository carries the
+  repository's activity, and the page says so. The web side: `ModulesSwitch` and `ProductModules` in `features/dashboard/products.tsx`,
+  the cards in `modules.tsx`; the choice per product in the cookie `scp-module-cards` (ids), read by the server, which prefetches the
+  cards so the first render has them.
 - Declared dependencies only: no lockfiles, no registry lookups, no build tools run. The manifest says what the repository asks for.
 - One recursive tree call on `HEAD` finds the files (`github.FilesWhere`: the build files and the files read for their presence only, with ETag, so an unchanged tree costs nothing); a blob is fetched
   only when its SHA changed or the parser version moved. The tree streams and only the files of the searched directories are kept, so

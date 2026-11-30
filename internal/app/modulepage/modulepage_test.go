@@ -2,14 +2,17 @@ package modulepage
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"maps"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/cantara/source-code-portal/internal/feature/commits"
 	"github.com/cantara/source-code-portal/internal/feature/docs"
 	"github.com/cantara/source-code-portal/internal/feature/manifests"
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
@@ -63,8 +66,9 @@ func (files) Blob(_ context.Context, _, _, sha string) ([]byte, error) {
 	return []byte(strings.TrimPrefix(sha, "blob:")), nil
 }
 
-func TestGetModule(t *testing.T) {
-	repo := files{
+// mono is a Maven repository of a root aggregator, a module, a nested aggregator and two modules under it, one using the other.
+func mono() files {
+	return files{
 		"README.md":       "# Mono\n",
 		"pom.xml":         "<project><groupId>g</groupId><artifactId>root</artifactId><packaging>pom</packaging><modules><module>a</module><module>agg</module></modules></project>",
 		"a/pom.xml":       "<project><groupId>g</groupId><artifactId>a</artifactId></project>",
@@ -76,6 +80,10 @@ func TestGetModule(t *testing.T) {
 		"agg/sub/leaf/README.md": "# Leaf\n\nThe leaf.\n\n![diagram](img/d.png)\n",
 		"agg/sub/leaf/img/d.png": "png",
 	}
+}
+
+func TestGetModule(t *testing.T) {
+	repo := mono()
 	spec := manifests.New(map[string]manifests.GitHub{"gh": repo}).Spec()
 	res, err := spec.Run(t.Context(), sync.Job{Key: "manifests/acme/mono", Source: "gh", Repo: "acme/mono"})
 	if err != nil {
@@ -136,4 +144,63 @@ func TestGetModule(t *testing.T) {
 	if moved, is := get("old", "agg/b c").(oapi.GetModule308Response); !is || moved.Headers.Location != "/api/v1/repos/acme/mono/modules/agg%2Fb%20c" {
 		t.Errorf("a renamed repository: %+v", moved)
 	}
+}
+
+// TestGetGroupModules: a group's members of several modules as cards, each module that counts with its links, and the repository's
+// activity on every card; a member of one module has none; an unknown group is a 404. Nothing is read from GitHub: the snapshot only.
+func TestGetGroupModules(t *testing.T) {
+	spec := manifests.New(map[string]manifests.GitHub{"gh": mono()}).Spec()
+	res, err := spec.Run(t.Context(), sync.Job{Key: "manifests/acme/mono", Source: "gh", Repo: "acme/mono"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().Add(-time.Hour).UTC()
+	history, _ := json.Marshal(map[string]any{"schema": 3, "main": []commits.Commit{
+		{SHA: strings.Repeat("a", 40), Subject: "feat: one", AuthorName: "Ada", AuthorLogin: "ada", CommittedAt: at, Parents: []string{strings.Repeat("b", 40)}},
+		{SHA: strings.Repeat("b", 40), Subject: "fix: two", AuthorName: "Bo", AuthorLogin: "bo", CommittedAt: at.Add(-time.Hour)},
+	}})
+	p := snapshot.NewPublisher(time.Hour, time.Hour, slog.New(slog.DiscardHandler), manifests.Graph(), commits.Feeds(nil))
+	defer p.Close()
+	p.Update(func(b *snapshot.Builder) {
+		b.ReplaceSource("gh", []*snapshot.RepoEntry{
+			{Repo: snapshot.Repo{ID: snapshot.RepoID{Source: "gh", GitHubID: 1}, Owner: "acme", Name: "mono", DefaultBranch: "main"}},
+			{Repo: snapshot.Repo{ID: snapshot.RepoID{Source: "gh", GitHubID: 2}, Owner: "acme", Name: "single", DefaultBranch: "main"}},
+		}, nil, snapshot.SourceStatus{ID: "gh"})
+		b.SetGroups([]snapshot.Group{{ID: "core", Name: "Core", Members: []snapshot.RepoKey{"acme/single", "acme/mono"}}})
+		spec.Publish(b, store.Item{Repo: "acme/mono", State: res.State, Payload: res.Payload}, snapshot.Freshness{})
+		commits.New(nil).Spec().Publish(b, store.Item{Repo: "acme/mono", Payload: history}, snapshot.Freshness{})
+	})
+	p.Flush()
+	a := API{Current: func(context.Context) *snapshot.Snapshot { return p.Current() }}
+	r, err := a.GetGroupModules(t.Context(), oapi.GetGroupModulesRequestObject{Group: "core"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := r.(oapi.GetGroupModules200JSONResponse).Body
+	if len(body.Repos) != 1 || body.Repos[0].Address != "acme/mono" {
+		t.Fatalf("repos = %+v", body.Repos)
+	}
+	got := body.Repos[0]
+	var cards []string
+	for _, c := range got.Modules {
+		cards = append(cards, c.Module.Path+" uses "+strconv.Itoa(c.Uses)+" used by "+strconv.Itoa(c.UsedBy))
+	}
+	if want := []string{"a uses 0 used by 0", "agg/b c uses 0 used by 1", "agg/sub/leaf uses 1 used by 0"}; !slices.Equal(cards, want) {
+		t.Errorf("cards = %q, want %q", cards, want)
+	}
+	if got.Activity.Hand != 2 || got.Activity.AuthorCount != 2 || got.Activity.LastAuthoredAt == nil {
+		t.Errorf("activity = %+v, want the repository's two commits by two people", got.Activity)
+	}
+	if _, is := mustGroup(t, a, "nope").(oapi.GetGroupModules404ApplicationProblemPlusJSONResponse); !is {
+		t.Error("an unknown group is not a 404")
+	}
+}
+
+func mustGroup(t *testing.T, a API, g string) oapi.GetGroupModulesResponseObject {
+	t.Helper()
+	r, err := a.GetGroupModules(t.Context(), oapi.GetGroupModulesRequestObject{Group: g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
 }

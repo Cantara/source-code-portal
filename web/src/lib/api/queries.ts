@@ -18,6 +18,7 @@ export const keys = {
   module: (owner: string, name: string, path: string) => ["module", lc(owner), lc(name), path] as const,
   groups: () => ["groups"] as const,
   group: (group: string) => ["group", group] as const,
+  groupModules: (group: string, work: readonly string[]) => ["group", group, "modules", work.join(",")] as const,
   commitLog: (group = "", repo = "", automation = true, size = 50, page = 1) =>
     ["commits", "log", group, repo, automation, size, page] as const,
   history: (owner: string, name: string, filter: Record<string, string | number | boolean | undefined>) =>

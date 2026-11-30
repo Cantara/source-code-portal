@@ -395,6 +395,11 @@ func Dashboard(s *snapshot.Snapshot, d *oapi.Dashboard) {
 	}
 }
 
+// RepoActivity is the activity of the repository k in the view s through the lens w, as a group's is summed.
+func RepoActivity(s *snapshot.Snapshot, k snapshot.RepoKey, w Work) oapi.Activity {
+	return activity(feedIndex.Get(s).byRepo[k], time.Now(), w)
+}
+
 // activity sums a feed (newest first) at now through the lens w: people's commits by hand and with an AI, automation and sweeps in the
 // last 30 days, each kind per week, the assistants, and of the work that counts the people, the last commit and the repositories it
 // changed last.
