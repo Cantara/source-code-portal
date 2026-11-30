@@ -24,6 +24,7 @@ export function DashboardView({
   side,
   show,
   dismissed,
+  moduleCards,
 }: {
   work?: Work
   view?: ProductsView
@@ -32,6 +33,8 @@ export function DashboardView({
   show?: Work
   /** the announcements the reader dismissed (the cookie) */
   dismissed?: string[]
+  /** the products the reader shows as a card per module (the cookie) */
+  moduleCards?: string[]
 }) {
   const { data, error } = useQuery(dashboardQuery(api, work))
   const { data: page } = useQuery(pageQuery(api))
@@ -75,6 +78,7 @@ export function DashboardView({
             show={show}
             notices={page?.announcements}
             dismissed={dismissed}
+            moduleCards={moduleCards}
           />
         ))}
     </>

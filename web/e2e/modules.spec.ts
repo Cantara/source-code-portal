@@ -68,6 +68,24 @@ for (const width of [1280, 375]) {
   }
 }
 
+test("a product shown as a card per module, chosen and kept across a reload", async ({ page, context }) => {
+  await context.clearCookies({ name: "scp-module-cards" })
+  await page.goto("/")
+  await page.getByRole("group", { name: "Show Other as" }).getByRole("button", { name: "A card per module" }).click()
+  const cards = page.getByRole("region", { name: "Module cards of tool" })
+  await expect(cards).toContainText("the commits are the repository's, on every card")
+  await expect(cards.getByRole("link", { name: "tool-auth" })).toHaveAttribute("href", modulePage)
+  await expect(cards.getByRole("listitem")).toHaveCount(4)
+  await clean(page)
+
+  // The server draws the reader's choice at once: no flash of the one card.
+  await page.reload()
+  await expect(page.getByRole("region", { name: "Module cards of tool" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Modules of tool" })).toHaveCount(0)
+  await page.getByRole("button", { name: "One card" }).click()
+  await expect(page.getByRole("region", { name: "Modules of tool" })).toBeVisible()
+})
+
 test("the search finds a module by its label", async ({ page }) => {
   await page.goto("/search?q=tool-auth&in=module")
   await expect(page.getByRole("link", { name: /tool › tool-auth/ })).toHaveAttribute("href", modulePage)

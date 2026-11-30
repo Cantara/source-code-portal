@@ -1,6 +1,6 @@
 import { load, prefetch } from "@/lib/load"
 import type { Route } from "@/lib/page"
-import { dashboardQuery, pageQuery } from "./api"
+import { dashboardQuery, groupModulesQuery, pageQuery } from "./api"
 import {
   columnCookie,
   columnsOf,
@@ -8,6 +8,8 @@ import {
   commitsOf,
   dismissedCookie,
   dismissedOf,
+  moduleCardsCookie,
+  moduleCardsOf,
   productsView,
   profileCookie,
   profileNamed,
@@ -38,6 +40,7 @@ export const dashboardRoute: Route<object> = {
       prefetch(qc, pageQuery(api)),
       prefetch(qc, pullsQuery(api, pullsFilter(work, 5))),
       prefetch(qc, issuesQuery(api, issuesFilter(work, 5))),
+      ...moduleCardsOf(cookies[moduleCardsCookie]).map((g) => prefetch(qc, groupModulesQuery(api, g, work))),
     ])
   },
   metadata: () => ({ title: { absolute: `Dashboard · ${look().name}` }, alternates: { canonical: "/" } }),
@@ -51,6 +54,7 @@ export const dashboardRoute: Route<object> = {
         side={sideOf(ctx.cookies[sideCookie], ctx.cookies[sectionsCookie])}
         show={commitsOf(ctx.cookies[commitsCookie])}
         dismissed={dismissedOf(ctx.cookies[dismissedCookie])}
+        moduleCards={moduleCardsOf(ctx.cookies[moduleCardsCookie])}
       />
     )
   },

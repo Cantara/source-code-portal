@@ -246,6 +246,39 @@ func Dashboard(s *snapshot.Snapshot, d *oapi.Dashboard) {
 	}
 }
 
+// Cards are e's modules that count as cards, in the tree's order, each with the links between them; nil when e is not a monorepo.
+// The package is the caller's to add.
+func Cards(e *snapshot.RepoEntry) []oapi.ModuleCard {
+	ms, _ := ModulesOf(e)
+	if !ms.Monorepo() {
+		return nil
+	}
+	usedBy := map[string]int{}
+	for _, n := range ms.Nodes {
+		for _, to := range linkTargets(n) {
+			usedBy[to]++
+		}
+	}
+	var out []oapi.ModuleCard
+	for _, n := range ms.Nodes {
+		if counted(n) {
+			out = append(out, oapi.ModuleCard{Module: toModule(n), Uses: len(linkTargets(n)), UsedBy: usedBy[n.Path]})
+		}
+	}
+	return out
+}
+
+// linkTargets are the distinct modules n links to.
+func linkTargets(n Module) []string {
+	var out []string
+	for _, l := range n.Links {
+		if l.To != n.Path && !slices.Contains(out, l.To) {
+			out = append(out, l.To)
+		}
+	}
+	return out
+}
+
 // Group adds to a product's page the modules of its members of several modules.
 func Group(s *snapshot.Snapshot, g snapshot.Group, out *oapi.Group) {
 	for _, k := range g.Members {

@@ -11,6 +11,13 @@ export const dashboardQuery = (api: Api, work: Work) =>
     queryFn: ({ signal }) => unwrap(api.GET("/dashboard", { params: { query: { work } }, signal })),
   })
 
+/** groupModulesQuery is a product's modules as cards, each with its repository's activity through the reader's lens. */
+export const groupModulesQuery = (api: Api, group: string, work: Work) =>
+  queryOptions({
+    queryKey: keys.groupModules(group, work),
+    queryFn: ({ signal }) => unwrap(api.GET("/groups/{group}/modules", { params: { path: { group }, query: { work } }, signal })),
+  })
+
 /** Page is a page that has a layout: the landing page or the presentation page. */
 export type Page = "dashboard" | "present"
 

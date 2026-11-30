@@ -6,6 +6,10 @@ subjects.
 
 ## Unreleased
 
+- **A card per module.** A product with modules has a switch on its dashboard card: *One card* or *A card per module*, kept per
+  product in the reader's browser. As module cards, each module that counts shows its language, build tool, version, package and
+  newest release and its links, with its repository's commits (a module has no activity of its own: that would mean reading code).
+  `GET /api/v1/groups/{group}/modules` answers the cards. Nothing new is read from GitHub.
 - **Modules of a repository.** A repository that holds several projects is read as a tree of modules, nested at any depth: Maven
   parents and their modules (profiles included), Cargo, npm, pnpm, Lerna, Nx, uv and Go workspaces, and the projects of a mixed
   repository side by side. A Tauri or napi-rs app is one module. Samples, deployments, documents, test kits, benchmarks and tools are

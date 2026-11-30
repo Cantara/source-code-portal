@@ -234,6 +234,25 @@ paths:
               schema: { $ref: "#/components/schemas/Group" }
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /groups/{group}/modules:
+    get:
+      operationId: getGroupModules
+      summary: The modules of a group's repositories of several modules, each as a card with its repository's activity
+      description: >-
+        Read from what the portal holds: each module that counts with its published package and its links. A module has no
+        activity of its own (telling a commit's module apart would mean reading code); each card carries its repository's.
+      parameters:
+        - { name: group, in: path, required: true, schema: { type: string } }
+        - { $ref: "#/components/parameters/Work" }
+      responses:
+        "200":
+          description: The module cards, the repository with the most modules first
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModuleCards" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /repos:
     get:
       operationId: listRepos
@@ -1686,6 +1705,30 @@ components:
       properties:
         path: { type: string }
         label: { type: string }
+    ModuleCards:
+      type: object
+      required: [group, repos]
+      properties:
+        group: { type: string }
+        repos: { type: array, items: { $ref: "#/components/schemas/ModuleCardRepo" }, description: "The group's members of several modules" }
+    ModuleCardRepo:
+      type: object
+      required: [address, owner, name, activity, freshness, modules]
+      properties:
+        address: { type: string }
+        owner: { type: string }
+        name: { type: string }
+        activity: { $ref: "#/components/schemas/Activity", description: "The repository's activity through the lens; every card of it shows this" }
+        freshness: { $ref: "#/components/schemas/Freshness", description: "Of its commits" }
+        modules: { type: array, items: { $ref: "#/components/schemas/ModuleCard" }, description: "Its modules that count, in the tree's order" }
+    ModuleCard:
+      type: object
+      required: [module, package, uses, usedBy]
+      properties:
+        module: { $ref: "#/components/schemas/Module" }
+        package: { oneOf: [{ $ref: "#/components/schemas/Package" }, { type: "null" }], description: "What it publishes, when a registry is known to hold it" }
+        uses: { type: integer, description: "The modules of the same repository it links to" }
+        usedBy: { type: integer, description: "The modules of the same repository that link to it" }
     ModuleDetail:
       type: object
       required: [address, module, dependencies, usedBy, usedIn, package, parent, members, readme, freshness]

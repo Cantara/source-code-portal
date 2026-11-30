@@ -223,6 +223,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/groups/{group}/modules": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The modules of a group's repositories of several modules, each as a card with its repository's activity
+     * @description Read from what the portal holds: each module that counts with its published package and its links. A module has no activity of its own (telling a commit's module apart would mean reading code); each card carries its repository's.
+     */
+    get: operations["getGroupModules"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/repos": {
     parameters: {
       query?: never
@@ -1812,6 +1832,31 @@ export interface components {
       path: string
       label: string
     }
+    ModuleCards: {
+      group: string
+      /** @description The group's members of several modules */
+      repos: components["schemas"]["ModuleCardRepo"][]
+    }
+    ModuleCardRepo: {
+      address: string
+      owner: string
+      name: string
+      /** @description The repository's activity through the lens; every card of it shows this */
+      activity: components["schemas"]["Activity"]
+      /** @description Of its commits */
+      freshness: components["schemas"]["Freshness"]
+      /** @description Its modules that count, in the tree's order */
+      modules: components["schemas"]["ModuleCard"][]
+    }
+    ModuleCard: {
+      module: components["schemas"]["Module"]
+      /** @description What it publishes, when a registry is known to hold it */
+      package: components["schemas"]["Package"] | null
+      /** @description The modules of the same repository it links to */
+      uses: number
+      /** @description The modules of the same repository that link to it */
+      usedBy: number
+    }
     ModuleDetail: {
       /** @description The repository's address */
       address: string
@@ -2302,6 +2347,34 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["Group"]
+        }
+      }
+      304: components["responses"]["NotModified"]
+      404: components["responses"]["NotFound"]
+    }
+  }
+  getGroupModules: {
+    parameters: {
+      query?: {
+        /** @description The work that counts (the reader's lens), comma-separated kinds: hand (people's commits with no trace of an AI), ai (an AI co-author or a coding agent) and automation (CI, dependency and release bots, and sweeps). /dashboard counts every kind without it, as /commits lists every commit */
+        work?: components["parameters"]["Work"]
+      }
+      header?: never
+      path: {
+        group: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description The module cards, the repository with the most modules first */
+      200: {
+        headers: {
+          ETag: components["headers"]["ETag"]
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ModuleCards"]
         }
       }
       304: components["responses"]["NotModified"]

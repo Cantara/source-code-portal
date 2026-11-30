@@ -32,6 +32,7 @@ export function Elements({
   show,
   notices = [],
   dismissed,
+  moduleCards,
 }: {
   layout: Element[]
   data: Schemas["Dashboard"]
@@ -42,6 +43,8 @@ export function Elements({
   /** the announcements the server gave this page, and the ones the reader dismissed */
   notices?: Notice[]
   dismissed?: string[]
+  /** the products the reader shows as a card per module (the cookie) */
+  moduleCards?: string[]
 }) {
   const now = useNow()
   const features = useFeatures()
@@ -62,6 +65,7 @@ export function Elements({
             view={view ?? el.view ?? "cards"}
             work={data.work}
             now={now}
+            moduleCards={moduleCards}
           />
         )
       case "latest-commits":

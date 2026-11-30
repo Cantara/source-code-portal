@@ -2195,6 +2195,43 @@ type ModuleKind string
 // ModuleRole From its directory or a test kit's name; absent when none. A module with a role is not counted
 type ModuleRole string
 
+// ModuleCard defines model for ModuleCard.
+type ModuleCard struct {
+	Module Module `json:"module"`
+
+	// Package What it publishes, when a registry is known to hold it
+	Package *Package `json:"package"`
+
+	// UsedBy The modules of the same repository that link to it
+	UsedBy int `json:"usedBy"`
+
+	// Uses The modules of the same repository it links to
+	Uses int `json:"uses"`
+}
+
+// ModuleCardRepo defines model for ModuleCardRepo.
+type ModuleCardRepo struct {
+	// Activity The repository's activity through the lens; every card of it shows this
+	Activity Activity `json:"activity"`
+	Address  string   `json:"address"`
+
+	// Freshness Of its commits
+	Freshness Freshness `json:"freshness"`
+
+	// Modules Its modules that count, in the tree's order
+	Modules []ModuleCard `json:"modules"`
+	Name    string       `json:"name"`
+	Owner   string       `json:"owner"`
+}
+
+// ModuleCards defines model for ModuleCards.
+type ModuleCards struct {
+	Group string `json:"group"`
+
+	// Repos The group's members of several modules
+	Repos []ModuleCardRepo `json:"repos"`
+}
+
 // ModuleDetail defines model for ModuleDetail.
 type ModuleDetail struct {
 	// Address The repository's address
@@ -2970,6 +3007,12 @@ type GetDashboardParams struct {
 	Work *Work `form:"work,omitempty" json:"work,omitempty"`
 }
 
+// GetGroupModulesParams defines parameters for GetGroupModules.
+type GetGroupModulesParams struct {
+	// Work The work that counts (the reader's lens), comma-separated kinds: hand (people's commits with no trace of an AI), ai (an AI co-author or a coding agent) and automation (CI, dependency and release bots, and sweeps). /dashboard counts every kind without it, as /commits lists every commit
+	Work *Work `form:"work,omitempty" json:"work,omitempty"`
+}
+
 // GetInsightsParams defines parameters for GetInsights.
 type GetInsightsParams struct {
 	Group *string `form:"group,omitempty" json:"group,omitempty"`
@@ -3117,6 +3160,9 @@ type ServerInterface interface {
 	// GetGroup One group with its repositories
 	// (GET /groups/{group})
 	GetGroup(w http.ResponseWriter, r *http.Request, group string)
+	// GetGroupModules The modules of a group's repositories of several modules, each as a card with its repository's activity
+	// (GET /groups/{group}/modules)
+	GetGroupModules(w http.ResponseWriter, r *http.Request, group string, params GetGroupModulesParams)
 	// GetInsights What the held data says about the fleet, derived on request
 	// (GET /insights)
 	GetInsights(w http.ResponseWriter, r *http.Request, params GetInsightsParams)
@@ -3472,6 +3518,48 @@ func (siw *ServerInterfaceWrapper) GetGroup(w http.ResponseWriter, r *http.Reque
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetGroup(w, r, group)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetGroupModules operation middleware
+func (siw *ServerInterfaceWrapper) GetGroupModules(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "group" -------------
+	var group string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "group", r.PathValue("group"), &group, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "group", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetGroupModulesParams
+
+	// ------------- Optional query parameter "work" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", false, false, "work", r.URL.Query(), &params.Work, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "work"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "work", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGroupModules(w, r, group, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4637,6 +4725,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/prerequisites", wrapper.GetPrerequisites)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/groups", wrapper.ListGroups)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/groups/{group}", wrapper.GetGroup)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/groups/{group}/modules", wrapper.GetGroupModules)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos", wrapper.ListRepos)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}", wrapper.GetRepo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/repos/{owner}/{name}/docs", wrapper.ListDocs)
@@ -4954,6 +5043,62 @@ type GetGroup404ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetGroup404ApplicationProblemPlusJSONResponse) VisitGetGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGroupModulesRequestObject struct {
+	Group  string `json:"group"`
+	Params GetGroupModulesParams
+}
+
+type GetGroupModulesResponseObject interface {
+	VisitGetGroupModulesResponse(w http.ResponseWriter) error
+}
+
+type GetGroupModules200ResponseHeaders struct {
+	ETag *string
+}
+
+type GetGroupModules200JSONResponse struct {
+	Body    ModuleCards
+	Headers GetGroupModules200ResponseHeaders
+}
+
+func (response GetGroupModules200JSONResponse) VisitGetGroupModulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ETag != nil {
+		w.Header().Set("ETag", fmt.Sprint(*response.Headers.ETag))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGroupModules304Response = NotModifiedResponse
+
+func (response GetGroupModules304Response) VisitGetGroupModulesResponse(w http.ResponseWriter) error {
+	w.WriteHeader(304)
+	return nil
+}
+
+type GetGroupModules404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetGroupModules404ApplicationProblemPlusJSONResponse) VisitGetGroupModulesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -6031,6 +6176,9 @@ type StrictServerInterface interface {
 	// GetGroup One group with its repositories
 	// (GET /groups/{group})
 	GetGroup(ctx context.Context, request GetGroupRequestObject) (GetGroupResponseObject, error)
+	// GetGroupModules The modules of a group's repositories of several modules, each as a card with its repository's activity
+	// (GET /groups/{group}/modules)
+	GetGroupModules(ctx context.Context, request GetGroupModulesRequestObject) (GetGroupModulesResponseObject, error)
 	// GetInsights What the held data says about the fleet, derived on request
 	// (GET /insights)
 	GetInsights(ctx context.Context, request GetInsightsRequestObject) (GetInsightsResponseObject, error)
@@ -6274,6 +6422,33 @@ func (sh *strictHandler) GetGroup(w http.ResponseWriter, r *http.Request, group 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetGroupResponseObject); ok {
 		if err := validResponse.VisitGetGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetGroupModules operation middleware
+func (sh *strictHandler) GetGroupModules(w http.ResponseWriter, r *http.Request, group string, params GetGroupModulesParams) {
+	var request GetGroupModulesRequestObject
+
+	request.Group = group
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetGroupModules(ctx, request.(GetGroupModulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetGroupModules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetGroupModulesResponseObject); ok {
+		if err := validResponse.VisitGetGroupModulesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

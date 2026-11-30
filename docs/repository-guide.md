@@ -146,6 +146,12 @@ Where readers see them:
   group on the repository page. Links between modules of different languages, and pairs, are a line under the tree. The card, the
   product table (a *Modules* column) and the product's page count modules beside repositories; the product's page filters to the
   repositories with modules (*Monorepos only*).
+- **A card per module**: a product with modules has a switch on its card, *One card* or *A card per module*; the reader's choice is
+  kept per product in their browser. Chosen, the product spans the dashboard's width with a card for each module that counts: its
+  name (a link to its page), path, language, build tool and version, the package it publishes with its newest release, and its
+  links (the modules it uses, the ones using it, a bridge between languages). The commits on a module's card are its repository's,
+  the same on every card of that repository and said so: telling which commit belongs to which module would mean reading code,
+  which the portal never does. Nothing more is read from GitHub for these cards.
 - **The repository page** has a *Modules* panel: the whole tree, each module with its path, language, build tool, version, role or
   kind and whether it has a README, then the links between languages, the task runner and the problems of reading it.
 - **A module's page**, `/repos/{owner}/{name}/modules/{path}`: its build file, its parent and members, the modules it uses and that

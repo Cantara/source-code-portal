@@ -85,6 +85,16 @@ export function productsView(v: unknown, fallback: ProductsView): ProductsView {
   return productsViews.includes(v as ProductsView) ? (v as ProductsView) : fallback
 }
 
+/** moduleCardsCookie keeps the products the reader shows as a card per module, their ids comma-separated. */
+export const moduleCardsCookie = "scp-module-cards"
+const maxModuleCards = 50
+
+/** moduleCardsOf reads the cookie: the products' ids, each once, at most 50. */
+export function moduleCardsOf(v: unknown): string[] {
+  const ids = typeof v === "string" ? v.split(",").filter(Boolean) : []
+  return [...new Set(ids)].slice(0, maxModuleCards)
+}
+
 /**
  * commitsCookie remembers which kinds of work the latest commits show (the dashboard's panel and the presentation page's column);
  * without it they show the work that counts.
