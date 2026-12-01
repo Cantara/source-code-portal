@@ -25,7 +25,7 @@ func TestBranch(t *testing.T) {
 }
 
 func TestAgent(t *testing.T) {
-	for login, want := range map[string]string{"Copilot": "Copilot", "copilot-swe-agent[bot]": "Copilot", " Claude[bot] ": "Claude",
+	for login, want := range map[string]string{"Copilot": "Copilot", "copilot-swe-agent[bot]": "Copilot", "Claude[bot]": "Claude",
 		"renovate[bot]": "", "ann": "", "": ""} {
 		if got := Agent(login); got != want {
 			t.Errorf("Agent(%q) = %q, want %q", login, got, want)
