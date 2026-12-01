@@ -93,7 +93,9 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
 - One recursive tree call on `HEAD` finds the files (`github.FilesWhere`: the build files and the files read for their presence only, with ETag, so an unchanged tree costs nothing); a blob is fetched
   only when its SHA changed or the parser version moved. The tree streams and only the files of the searched directories are kept, so
   a repository of any size costs only what is kept. A tree GitHub truncated (past 100,000 entries or 7 MB) is read again directory by
-  directory, the searched ones only, shallow first, at most 100 calls: a giant repository keeps its manifests.
+  directory, the searched ones only, shallow first, at most 100 calls: a giant repository keeps its manifests. A walk that meets the
+  job's end, its rate floor, the rate limit or the credential fails the run (it runs again, the stored manifests kept), never stores a
+  partial list.
 - Discovery (`discover`, `reader.readAll`): base names `go.mod`, `go.work`, `package.json`, `pnpm-workspace.yaml`, `lerna.json`,
   `project.json` (only with a root `nx.json`), `pom.xml`, `Cargo.toml`, `pyproject.toml`; never inside `node_modules`, `vendor`,
   `testdata`, `fixtures` or a directory starting with `.`; shallow paths first, then by path; at most 1,000 (`module-ceiling` past it).

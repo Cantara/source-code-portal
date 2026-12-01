@@ -29,7 +29,10 @@ only from the snapshot by the handlers:
 2. Branches: `GET /branches` (one page, 100). The 10 newest branches by head date, without `renovate/`, `dependabot/`, `snyk-fix-`
    and `snyk-upgrade-` (automation
    branches merge themselves within hours and would push people's branches out), read up to 100 commits each, stopping at a SHA
-   already held; a full re-read every 24 hours drops what was deleted.
+   already held; a full re-read every 24 hours drops what was deleted. Every listed head read once is kept with its date (`heads`:
+   a commit's date never changes), so the 10 reads a run go first to the newest dated heads not held, then to heads never read: the
+   newest 10 are found within a few runs whatever their place in GitHub's alphabetical listing, and an unchanged repository reads
+   no branch.
 3. Tags: `GET /tags` (one page, 100): labels for commits in the history.
 4. A commit gains its message body (cleaned with `untrusted.Strip`, at most 4 KiB) and its committer; parents as today. A message of
    any length is read: the list streams, keeping 16 KiB of its start and 8 KiB of its end (`design/github.md`), and a cut body keeps

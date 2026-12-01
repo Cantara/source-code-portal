@@ -136,7 +136,8 @@ func (c *Catalog) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	for i := range listed {
 		listed[i].ID.Source = j.Source
 	}
-	next := state{Schema: schema, Repos: keep(Plan(listed, without(prev.Repos, got.kept), src.filter), got.kept), Failing: got.failing}
+	planned := Plan(listed, without(prev.Repos, got.kept), src.filter)
+	next := state{Schema: schema, Repos: keep(planned, got.kept), Failing: got.failing}
 	before := map[int64]snapshot.Repo{}
 	for _, t := range prev.Repos {
 		before[t.Repo.ID.GitHubID] = t.Repo
@@ -163,8 +164,10 @@ func (c *Catalog) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 		res.Catalogue = append(res.Catalogue, store.Repo{Key: t.Repo.Key(), ID: t.Repo.ID, Visibility: t.Repo.Visibility})
 	}
 	res.Unchanged = j.Prev.State == snapshot.StateOK && bytes.Equal(payload, j.Prev.Payload)
-	if slices.ContainsFunc(next.Repos, func(t Tracked) bool { return t.Misses > 0 }) {
-		res.Again = confirmAfter // a repository the listing missed (deleted, transferred) leaves at the confirming listing
+	// A repository the listing missed (deleted, transferred) leaves at the confirming listing. A failing account's kept misses are
+	// confirmed when it lists again, so they wait for its back-off.
+	if slices.ContainsFunc(planned, func(t Tracked) bool { return t.Misses > 0 }) {
+		res.Again = confirmAfter
 	}
 	if again := c.retry(got.failing); again > 0 && (res.Again == 0 || res.Again > again) {
 		res.Again = again

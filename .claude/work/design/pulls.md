@@ -125,6 +125,8 @@ and the badges.
   index per snapshot (`Feeds()`: per repository, group and fleet, whose turn first); `Counts`, `Issues` (GitHub's count less the
   pull requests), `Waiting` (for health), the hooks `Repo` and `Dashboard` (automation's only when the work that counts holds it).
   The REST listing gives every field but the reviews, checks, mergeability and stats, so a failed GraphQL query still lists them.
+  The listing already holds the changed ones' new times, so the run that follows a failed query 10 minutes later is a full read: it
+  asks the pull requests the failed query was for.
 - `internal/platform/github`: `GraphQL(ctx, client, query, vars, out)` beside `REST`, the endpoint rule `graphQL(base)` moved from `commits`; D1's
   stats query uses it.
 - Contract: `GET /api/v1/pulls` (paged; `group`, `repo`, `state`, `by` (people, automation), `author`, `reviewer` (GitHub logins: PE2), `drafts`, `sort`), `PullRequest`;

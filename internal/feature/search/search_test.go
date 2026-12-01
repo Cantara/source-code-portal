@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -324,6 +325,60 @@ func TestSegmentsAreReused(t *testing.T) {
 	}
 	if st := after.Stats(); st.Segments != 3 || st.Terms == 0 || st.Bytes == 0 {
 		t.Errorf("stats: %+v", st)
+	}
+}
+
+// A segment lives while the current or the previous publish uses it, whichever of its views read it: a publish that changed nothing
+// reads no repository again with a private repository and a hidden fork beside each other, and people's views of a published
+// snapshot read none the publish already read.
+func TestSegmentsKeptAcrossViews(t *testing.T) {
+	var mu sync.Mutex
+	reads := map[snapshot.RepoKey]int{}
+	o := testOptions()
+	read := o.Read
+	o.Read = func(e *snapshot.RepoEntry) Repository {
+		mu.Lock()
+		reads[e.Repo.Key()]++
+		mu.Unlock()
+		return read(e)
+	}
+	p := snapshot.NewPublisher(time.Microsecond, time.Microsecond, slog.New(slog.DiscardHandler), Indexer(o))
+	t.Cleanup(p.Close)
+	fork := entry(3, "fork", "public")
+	fork.Repo.Fork = true
+	p.Update(func(b *snapshot.Builder) {
+		b.ReplaceSource("gh", []*snapshot.RepoEntry{entry(1, "open", "public"), entry(2, "vault", "private"), fork, entry(4, "more", "public")}, nil,
+			snapshot.SourceStatus{ID: "gh", Repos: 4})
+		b.SetHidden(map[snapshot.RepoKey]bool{"acme/fork": true})
+		for _, k := range []snapshot.RepoKey{"acme/open", "acme/vault", "acme/fork", "acme/more"} {
+			b.UpdateRepo(k, func(e *snapshot.RepoEntry) { data.Set(e, fixture{repo: Repository{}}, snapshot.Freshness{}) })
+			b.Mark("fixture/"+string(k), k, 1, 1)
+		}
+	})
+	p.Flush()
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		n := 0
+		for _, c := range reads {
+			n += c
+		}
+		clear(reads)
+		return n
+	}
+	count()
+	p.Update(func(b *snapshot.Builder) { b.Mark("fixture/acme/open", "acme/open", 2, 1) }) // checked again, nothing new
+	p.Flush()
+	if n := count(); n != 0 {
+		t.Errorf("a publish that changed nothing read %d repositories", n)
+	}
+	quiet := slog.New(slog.DiscardHandler)
+	s := p.Current()
+	for _, set := range []snapshot.RepoKey{"acme/open", "acme/vault", "acme/fork", "acme/more", "acme/open"} {
+		s.Restrict(map[snapshot.RepoKey]bool{set: true}, true, quiet)
+	}
+	if n := count(); n != 0 {
+		t.Errorf("people's views read %d repositories the publish had read", n)
 	}
 }
 

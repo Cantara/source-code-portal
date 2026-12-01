@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -423,6 +424,55 @@ func TestFilesStreamsTheTreeAndWalksATruncatedOne(t *testing.T) {
 	got, err = s.Files(t.Context(), "acme", "big", keep)
 	if err != nil || !slices.Equal(paths(got), want) {
 		t.Errorf("files of a truncated tree = %v, %v; want %v", paths(got), err, want)
+	}
+}
+
+// TestWalkStopsWithTheJob: a truncated tree's walk that meets the job's rate floor or its end returns that error, never the files
+// it had read so far as if they were all: the job runs again at the reset, and what it stored stays as it was.
+func TestWalkStopsWithTheJob(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		stop func(s *Source, cancel context.CancelFunc)
+		want func(error) bool
+	}{
+		{"the rate floor", func(s *Source, _ context.CancelFunc) {
+			s.token.rate.mu.Lock()
+			s.token.rate.left = s.token.rate.limit / 10
+			s.token.rate.mu.Unlock()
+		}, func(err error) bool { var r floor.Reached; return errors.As(err, &r) }},
+		{"the job's end", func(_ *Source, cancel context.CancelFunc) { cancel() }, func(err error) bool { return errors.Is(err, context.Canceled) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := githubtest.New(t)
+			id := srv.AddRepo("acme", gh.Repository{Name: new("big")})
+			srv.SetCommits(id, githubtest.Commit{SHA: strings.Repeat("a", 40), Message: "first", AuthorName: "Bo", Date: time.Now()})
+			for _, p := range []string{"go.mod", "api/go.mod", "web/package.json", "tools/x/go.mod"} {
+				srv.SetFile(id, p, "content of "+p)
+			}
+			for i := range 20 {
+				srv.SetFile(id, fmt.Sprintf("vendor/lib%02d/file.go", i), "package lib")
+			}
+			srv.SetTreeLimit(10)
+			srv.AddToken("ghp_test")
+			c, err := New(config.GitHub{Sources: []config.Source{{ID: "gh", BaseURL: srv.BaseURL(), Orgs: []string{"acme"}, TokenFile: "x",
+				Token: config.NewSecret([]byte("ghp_test"))}}}, nil, slog.New(slog.DiscardHandler))
+			if err != nil {
+				t.Fatal(err)
+			}
+			s := c.Source("gh")
+			ctx, cancel := context.WithCancel(floor.With(t.Context(), 0.15))
+			defer cancel()
+			var answers atomic.Int32
+			c.Observe(func(string, int) {
+				if answers.Add(1) == 2 { // the truncated tree, then the root's own: the walk has begun
+					tc.stop(s, cancel)
+				}
+			})
+			got, err := s.Files(ctx, "acme", "big", func(dir string) bool { return !strings.HasPrefix(dir, "vendor") })
+			if !tc.want(err) {
+				t.Errorf("the walk stopped by %s returned %d files and %v", tc.name, len(got), err)
+			}
+		})
 	}
 }
 

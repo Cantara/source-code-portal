@@ -136,6 +136,10 @@ CREATE TABLE item (key TEXT PRIMARY KEY, kind TEXT NOT NULL,
    runs the features' indexers (the commit feeds, the dependency graph) and builds the public view (access.md) with its own indexes,
    sets `Version` from the item digests (images-events.md) and stores the atomic pointer. A mutation that panics is dropped alone and
    logged; an index whose builder panics keeps its value from the old snapshot (logged at every publish), the rest of the batch is published.
+   A view keeps the old view's index only when every repository that view held is still in it (or gone from the catalogue); a view that
+   lost one (made private, moved to signed-in or no one) has none of that index until it builds again, and so does a view with no old
+   one (the first parking): no index built over a repository a view no longer holds is served from it. A person's view (`Restrict`)
+   fails the request instead. Each view's `Version` sums the items of the repositories it holds, a view cut from a view too.
 8. **Store open**: pragmas `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign_keys=1`, `temp_store=MEMORY`, one
    connection, `quick_check`, migrate. Failed check, failed migration or `user_version` newer than the binary -> rename the file and its
    `-wal`/`-shm` to `<path>.quarantine-<UTC>` (keep 2) and start empty. Close runs `PRAGMA optimize` and `wal_checkpoint(TRUNCATE)`.
