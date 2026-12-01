@@ -38,7 +38,7 @@ const (
 	maxParents    = 8                   // an octopus merge beyond this keeps its first eight
 	statsWindow   = 90 * 24 * time.Hour // commits older than this are never asked their stats (design/diffstat.md)
 	maxStats      = 3 * statsBatch      // stats asked per run; the rest at the next
-	payloadSchema = 4
+	payloadSchema = 3
 )
 
 var (
