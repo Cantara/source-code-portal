@@ -69,9 +69,11 @@ function Dot({ kind, on }: { kind: keyof typeof dots; on: boolean }) {
 /** Shared is what most members have in common, said once: the licence, the language and how many are released. */
 function Shared({ group }: { group: Group }) {
   const s = group.summary
-  const facts = [licence(s.license)?.short, s.language, `${count(s.released)} of ${count(group.members.length)} released`].filter(
-    Boolean,
-  )
+  const facts = [
+    licence(s.license ?? "")?.short,
+    s.language,
+    `${count(s.released)} of ${count(group.members.length)} released`,
+  ].filter(Boolean)
   return <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
 }
 
