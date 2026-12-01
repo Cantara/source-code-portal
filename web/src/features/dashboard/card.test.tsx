@@ -139,6 +139,11 @@ describe("the product card's style", () => {
     expect(within(compact).getByRole("link", { name: "+4 more findings of Dedupd" })).toHaveAttribute("href", "/groups/dedupd")
   })
 
+  it("says the count in the header when the parts hide both the findings and the footer", () => {
+    const card = draw({ parts: { exceptions: "hidden", footer: "hidden" } })
+    expect(within(card).getByRole("link", { name: "1 finding of Dedupd" })).toHaveAttribute("href", "/groups/dedupd")
+  })
+
   it("tells screen readers what the member tiles show", () => {
     const card = draw({ style: "distilled" })
     expect(within(card).getByText(/^Repositories: /)).toHaveClass("sr-only")

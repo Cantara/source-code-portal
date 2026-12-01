@@ -307,3 +307,17 @@ func TestCardOnlyOnDashboard(t *testing.T) {
 		t.Errorf("a card on the dashboard: %v", err)
 	}
 }
+
+func TestStoredCardOffDashboardIsAProblem(t *testing.T) {
+	ctx := t.Context()
+	d := db(t)
+	// A change stored before the rule: written past Save, as an older build could have.
+	raw := []byte(`{"elements":[{"kind":"products","view":"tiles","card":{"style":"compact"}}]}`)
+	if _, err := docstore.Open(ctx, d, "present", Layout{}, parseChange, quiet()).Save(ctx, raw, ""); err != nil {
+		t.Fatal(err)
+	}
+	p := Open(ctx, d, nil, quiet()).Get("present")
+	if p.Problem == "" || len(p.Layout.Elements) == 0 || p.Layout.Elements[0].Card != nil {
+		t.Errorf("a stored card on /present: %+v, want a problem and the base served", p)
+	}
+}

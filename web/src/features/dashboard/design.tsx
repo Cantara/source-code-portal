@@ -213,7 +213,11 @@ function Options({ page, el, groups, onChange }: { page: Page; el: Element; grou
           <select
             className={field}
             value={el.view ?? "cards"}
-            onChange={(e) => onChange({ ...el, view: e.target.value as Element["view"] })}
+            onChange={(e) => {
+              // How a card is drawn belongs to the cards: another view drops it, so the saved layout holds nothing the page does not show.
+              const view = e.target.value as Element["view"]
+              onChange({ ...el, view, card: view === "cards" ? el.card : undefined })
+            }}
           >
             <option value="cards">Cards</option>
             <option value="table">Table</option>

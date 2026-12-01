@@ -318,7 +318,8 @@ function ExceptionsPart({ group, as }: { group: Group; as: Parts["exceptions"] }
 
 /**
  * findingsNote is what the footer says of the findings the card does not draw: those past the list, or all of them when the style
- * hides them, so a product with findings never looks clean. Chips end with their own count.
+ * hides them, so a product with findings never looks clean. Chips end with their own count; with the footer hidden too, the header
+ * says it.
  */
 function findingsNote(group: Group, as: Parts["exceptions"]): string {
   const n = group.health?.findingCount ?? 0
@@ -357,6 +358,11 @@ function ProductCard({
         </h3>
         <div className="flex flex-none items-center gap-2">
           <ModulesSwitch group={group} on={false} set={set} />
+          {h && h.findingCount > 0 && parts.exceptions === "hidden" && parts.footer === "hidden" && (
+            <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
+              {plural(h.findingCount, "finding", "findings")} <span className="sr-only">of {group.name}</span>
+            </Link>
+          )}
           {h && <HealthScore health={h} quiet pill={parts.header === "pill"} />}
         </div>
       </div>
@@ -394,8 +400,8 @@ function ProductCard({
               <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
                 {findingsNote(group, parts.exceptions)}
                 {plural(group.repoCount, "repository", "repositories")}
-                {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}
-                <span className="sr-only"> of {group.name}</span>
+                {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}{" "}
+                <span className="sr-only">of {group.name}</span>
               </Link>
             </div>
           )}

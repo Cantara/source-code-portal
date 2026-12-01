@@ -442,7 +442,7 @@ export function AnnouncementsCard() {
                     }
                     disabled={busy || !data.writable}
                   >
-                    Reset to scp.yaml<span className="sr-only"> {s.title}</span>
+                    Reset to scp.yaml <span className="sr-only">{s.title}</span>
                   </Button>
                 )}
                 <Button
@@ -451,7 +451,7 @@ export function AnnouncementsCard() {
                   onClick={() => setEditing({ id: s.id, value: s })}
                   disabled={busy}
                 >
-                  Edit<span className="sr-only"> {s.title}</span>
+                  Edit <span className="sr-only">{s.title}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -459,7 +459,7 @@ export function AnnouncementsCard() {
                   onClick={() => remove(i)}
                   disabled={busy || !data.writable}
                 >
-                  Remove<span className="sr-only"> {s.title}</span>
+                  Remove <span className="sr-only">{s.title}</span>
                 </Button>
               </span>
             </Row>
@@ -472,7 +472,7 @@ export function AnnouncementsCard() {
                 onClick={() => void write([...data.announcements, c])}
                 disabled={busy || !data.writable}
               >
-                Restore from scp.yaml<span className="sr-only"> {c.title}</span>
+                Restore from scp.yaml <span className="sr-only">{c.title}</span>
               </Button>
             </Row>
           ))}

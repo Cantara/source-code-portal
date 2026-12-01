@@ -118,7 +118,12 @@ function ColumnRow({ r }: { r: Row }) {
           <span className="ml-auto flex max-w-[55%] shrink-0 items-baseline gap-1.5 text-sm text-muted-foreground">
             <span className="truncate">
               {r.author}
-              {r.bot && <span className="sr-only"> (automation)</span>}
+              {r.bot && (
+                <>
+                  {" "}
+                  <span className="sr-only">(automation)</span>
+                </>
+              )}
             </span>
             <span aria-hidden="true">·</span>
             <time dateTime={r.at} title="opened" className="shrink-0 font-mono" suppressHydrationWarning>
