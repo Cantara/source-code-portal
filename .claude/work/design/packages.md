@@ -4,7 +4,7 @@ Status: R1 to R4 built (plan.md section 4). Binding order: ../plan.md > this not
 
 A repository's release is often not a GitHub release: a Java library is published to a Maven repository by a CI server, a
 TypeScript one to npm, a Rust crate to crates.io, a Go module is a tag that the module proxy serves. The portal reads the
-repository's own build files, finds what it publishes and where, and asks that registry for the newest version. Public registries
+repository's own build files (up to 12 directories deep, the shallowest 100, symbolic links skipped), finds what it publishes and where, and asks that registry for the newest version. Public registries
 are read without credentials; a private registry is read with the credentials the operator configured for it, never with any other.
 
 ## The choice

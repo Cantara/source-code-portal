@@ -308,7 +308,7 @@ func discover(tree []github.TreeEntry, nx bool) ([]github.TreeEntry, int) {
 	var out []github.TreeEntry
 	for _, e := range tree {
 		b := path.Base(e.Path)
-		if e.Type == "blob" && ecosystemOf(e.Path) != "" && (b != "project.json" || nx) && searched(dirOf(e.Path)) {
+		if e.Type == "blob" && !e.Link() && ecosystemOf(e.Path) != "" && (b != "project.json" || nx) && searched(dirOf(e.Path)) {
 			out = append(out, e)
 		}
 	}

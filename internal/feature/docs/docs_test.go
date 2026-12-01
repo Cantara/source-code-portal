@@ -122,11 +122,11 @@ func TestSymlinksAreNoDocuments(t *testing.T) {
 		t.Fatal(res.State)
 	}
 	for _, d := range p.Docs {
-		if strings.Contains(d.HTML, "README.md</p>") || d.Path == "docs/index.md" || d.Path == "lib/README.md" {
+		if d.Path == "README.md" || d.Path == "docs/index.md" || d.Path == "lib/README.md" {
 			t.Errorf("a symbolic link was read as a document: %s %s", d.Path, d.HTML)
 		}
 	}
-	if len(p.Docs) == 0 || !p.Docs[0].README || !strings.Contains(p.Docs[0].HTML, "Its text.") {
+	if len(p.Docs) == 0 || !p.Docs[0].README || p.Docs[0].Path != "docs/README.md" || !strings.Contains(p.Docs[0].HTML, "Its text.") {
 		t.Errorf("the README is not the file the link points to: %s", paths(p))
 	}
 }

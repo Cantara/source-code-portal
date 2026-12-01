@@ -408,3 +408,14 @@ func TestGraph(t *testing.T) {
 		t.Errorf("providers of a Gradle dependency = %v", got)
 	}
 }
+
+// A symbolic link named like a build file is no build file: its blob is the target's path.
+func TestDiscoverSkipsLinks(t *testing.T) {
+	found, _ := discover([]github.TreeEntry{
+		{Path: "pom.xml", Type: "blob", Mode: "120000"},
+		{Path: "lib/pom.xml", Type: "blob", Mode: "100644"},
+	}, false)
+	if len(found) != 1 || found[0].Path != "lib/pom.xml" {
+		t.Errorf("%v", found)
+	}
+}

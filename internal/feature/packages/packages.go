@@ -207,7 +207,7 @@ func searched(dir string) bool {
 func (p *Packages) buildFiles(tree []github.TreeEntry) []github.TreeEntry {
 	var out []github.TreeEntry
 	for _, e := range tree {
-		if e.Type == "blob" && e.Size <= maxFileBytes && slices.ContainsFunc(p.o.Providers, func(pr Provider) bool { return pr.Wants(e.Path) }) {
+		if e.Type == "blob" && !e.Link() && e.Size <= maxFileBytes && slices.ContainsFunc(p.o.Providers, func(pr Provider) bool { return pr.Wants(e.Path) }) {
 			out = append(out, e)
 		}
 	}
