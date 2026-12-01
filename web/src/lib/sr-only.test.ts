@@ -11,12 +11,25 @@ function sources(dir: string): string[] {
   })
 }
 
+/**
+ * leading finds a hidden label that starts with a space. An sr-only span is taken out of the flow, so the space is dropped and the
+ * name runs together ("+4more findings"); the space goes before the span: {" "}<span className="sr-only">more findings</span>. It
+ * catches sr-only among other classes and a string expression too; a line break after the tag is not a space JSX keeps.
+ */
+const leading = /className="[^"]*\bsr-only\b[^"]*">( |\{" |\{` )/
+
 describe("text for screen readers", () => {
-  // An sr-only span is taken out of the flow, so a space at its start is dropped and the name runs together ("+4more findings").
-  // The space goes before the span: {" "}<span className="sr-only">more findings</span>.
+  it("knows the ways a hidden label can start with a space", () => {
+    expect(leading.test(`<span className="sr-only"> of`)).toBe(true)
+    expect(leading.test(`<span className="sr-only text-xs"> of`)).toBe(true)
+    expect(leading.test(`<span className="sr-only">{" of"}`)).toBe(true)
+    expect(leading.test(`{" "}<span className="sr-only">of`)).toBe(false)
+    expect(leading.test(`<span className="sr-only">\n  of`)).toBe(false)
+  })
+
   it("never starts a hidden label with a space", () => {
     const root = join(__dirname, "..")
-    const offenders = sources(root).filter((f) => /className="sr-only"> /.test(readFileSync(f, "utf8")))
+    const offenders = sources(root).filter((f) => leading.test(readFileSync(f, "utf8")))
     expect(offenders.map((f) => f.slice(root.length + 1))).toEqual([])
   })
 })
