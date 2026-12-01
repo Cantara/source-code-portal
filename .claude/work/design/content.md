@@ -64,6 +64,8 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
 1. Job `docs` per repository: TTL 1 h, plus `EventPush`; unchanged blob SHAs cost no fetch. An empty repository is `no_content`, a
    repository without README or documents `not_found`.
 2. README from the tree, as GitHub resolves it: `.github/`, then the root, then `docs/`; in one directory `README.md` first, then by name.
+   A symbolic link (a tree entry of mode `120000`, whose blob is its target's path) is no README, document, module README or image,
+   so GitHub's order finds the file it points to (a root `README.md` linking to `docs/README.md` gives way to that file).
 3. Docs: blobs under `docs/` (recursive) with extension `.md` or `.markdown` (case-insensitive), the first 50 in path order; a file equal
    to the resolved README is listed once; front matter `hidden: true` leaves it out of the list (display, not access control).
 4. Format by path: `.md`/`.markdown` Markdown; an extensionless README is Markdown when its first 4 KiB starts with `#` or contains a
@@ -72,7 +74,7 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
    `Truncated: true`.
 6. Encoding: BOM stripped; UTF-16 or NUL-dense input is `unsupported`; other invalid UTF-8 replaced with U+FFFD.
 7. Pipeline, fixed order (`render.go`): decode -> truncate -> split front matter (16 KiB cap, one mapping, no anchors, aliases or merge
-   keys) -> shape guard -> goldmark (GFM: tables, task lists, strikethrough, autolinks; footnotes; automatic heading ids; alerts
+   keys; LF or CRLF line endings) -> shape guard -> goldmark (GFM: tables, task lists, strikethrough, autolinks; footnotes; automatic heading ids; alerts
    `[!NOTE|TIP|IMPORTANT|WARNING|CAUTION]` as `md-alert md-alert-<kind>` with `p.md-alert-title`; chroma for fenced code) -> rewrite of
    links, images and ids on the HTML -> sanitise (last).
 8. Heading ids: goldmark's automatic ids or the author's, then the `doc-` prefix; fragment links `#x` become `#doc-x`.

@@ -42,8 +42,11 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   `Directory.Packages.props`, `Directory.Build.props` and `global.json`. Shared files (`Manifest.Shared`, `Versions`) make no module:
   `collect` (in the job and at publish, on copies so the records stay as stored) expands the `Subs`, resolves the catalog's
   accessors and plugins and the lock file's versions (`gradleResolve`), and gives .NET projects the nearest central versions,
-  frameworks and SDK. What a text reader did not resolve is `Manifest.Unresolved`, the module's problem `module-unresolved`. Gradle
-  and sbt names are Maven coordinates (`family`). `packages` reads a coordinate per Gradle build file that publishes.
+  frameworks and SDK. What a text reader did not resolve is `Manifest.Unresolved`, the module's problem `module-unresolved`; a Gradle statement of a
+  configuration the reader does not know is ignored, not unresolved (P-135). A POM dependency's fields are its element's own
+  children (its exclusions name other artifacts), and a plugin's catalog alias is looked up as Gradle's accessor names it (camelCase
+  kept, lower-cased as the catalog's keys). Gradle and sbt names are Maven coordinates (`family`), in a repository and in the fleet's
+  dependency index alike (`Graph`, `providers`, a module's users): a Gradle build that depends on a Maven-built library is its user. `packages` reads a coordinate per Gradle build file that publishes.
 - Languages and the links between them (MR3, `bridges.go`): the job asks GitHub for the repository's languages
   (`github.Source.Languages`, `GET /repos/{o}/{n}/languages`, ETag-cached; the last known kept when it fails) into
   `Modules.Languages`; `LanguagesOf` is each with 5% or more of the bytes and each language of a module that counts, the summary's

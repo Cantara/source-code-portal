@@ -247,7 +247,8 @@ func (p *pom) keep(at, v string, dep *pomDependency) {
 			p.properties[k] = v
 		}
 	}
-	if dep == nil {
+	// A dependency's fields are its element's own children: its exclusions name other artifacts.
+	if dep == nil || !strings.HasSuffix(at[:max(strings.LastIndexByte(at, '/'), 0)], "dependencies/dependency") {
 		return
 	}
 	switch at[strings.LastIndexByte(at, '/')+1:] {

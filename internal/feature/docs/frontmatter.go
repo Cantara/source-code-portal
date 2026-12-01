@@ -2,6 +2,7 @@ package docs
 
 import (
 	"bytes"
+	"slices"
 	"strconv"
 
 	"go.yaml.in/yaml/v4"
@@ -20,11 +21,16 @@ type frontMatter struct {
 // block that is not valid front matter is left in the body.
 func splitFrontMatter(b []byte) (frontMatter, []byte) {
 	fm := frontMatter{order: noOrder}
-	rest, ok := bytes.CutPrefix(b, []byte("---\n"))
+	nl := []byte("\n")
+	if bytes.HasPrefix(b, []byte("---\r\n")) { // a file with Windows line endings
+		nl = []byte("\r\n")
+	}
+	rest, ok := bytes.CutPrefix(b, slices.Concat([]byte("---"), nl))
 	if !ok {
 		return fm, b
 	}
-	end := bytes.Index(rest, []byte("\n---\n"))
+	closing := slices.Concat(nl, []byte("---"), nl)
+	end := bytes.Index(rest, closing)
 	if end < 0 || end > maxFrontMatter {
 		return fm, b
 	}
@@ -51,7 +57,7 @@ func splitFrontMatter(b []byte) (frontMatter, []byte) {
 			fm.hidden = v.Value == "true"
 		}
 	}
-	return fm, rest[end+len("\n---\n"):]
+	return fm, rest[end+len(closing):]
 }
 
 // plain reports whether n holds no anchors, aliases or merge keys.

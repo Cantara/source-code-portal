@@ -35,7 +35,7 @@ const Kind = "packages"
 const (
 	ttl           = 6 * time.Hour    // pushes and tags notify the job
 	failedAgain   = 30 * time.Minute // a lookup that failed is asked again after this
-	maxDirDepth   = 4                // directories below the root searched for build files, as deep as a repository's modules
+	maxDirDepth   = 12               // directories below the root searched for build files: as deep as the modules are read (manifests, docs)
 	maxFiles      = 100              // build files read
 	maxFileBytes  = 256 << 10        // a larger build file is not read
 	maxPackages   = 100              // coordinates looked up
@@ -207,7 +207,7 @@ func searched(dir string) bool {
 func (p *Packages) buildFiles(tree []github.TreeEntry) []github.TreeEntry {
 	var out []github.TreeEntry
 	for _, e := range tree {
-		if e.Type == "blob" && e.Size <= maxFileBytes && slices.ContainsFunc(p.o.Providers, func(pr Provider) bool { return pr.Wants(e.Path) }) {
+		if e.Type == "blob" && !e.Link() && e.Size <= maxFileBytes && slices.ContainsFunc(p.o.Providers, func(pr Provider) bool { return pr.Wants(e.Path) }) {
 			out = append(out, e)
 		}
 	}

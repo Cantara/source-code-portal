@@ -34,7 +34,7 @@ import (
 
 // pipelineVersion is part of every stored document; a different value renders the stored source again. Bump it whenever the output
 // for the same input changes (TestPipelineLock).
-const pipelineVersion = 3
+const pipelineVersion = 4
 
 const (
 	maxDocBytes      = 512 << 10 // rendered; the rest is cut at a line boundary

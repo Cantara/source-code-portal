@@ -391,4 +391,31 @@ func TestGraph(t *testing.T) {
 	if Repo(s, s.Repos["acme/app"], &r); r.Language != "Go" {
 		t.Errorf("language = %q", r.Language)
 	}
+
+	// Gradle and sbt name Maven coordinates: a Gradle build that depends on a Maven-built library of the fleet is its user.
+	p.Update(func(b *snapshot.Builder) {
+		b.ReplaceSource("gh", []*snapshot.RepoEntry{entry(1, "lib"), entry(2, "fork"), entry(3, "app"), entry(4, "jlib"), entry(5, "japp")}, nil,
+			snapshot.SourceStatus{ID: "gh"})
+		set(b, "acme/jlib", Manifest{Ecosystem: "maven", Name: "org.acme:lib"})
+		set(b, "acme/japp", Manifest{Ecosystem: "gradle", Name: "org.acme:app", Dependencies: []Dependency{{Name: "org.acme:lib"}}})
+	})
+	p.Flush()
+	s = p.Current()
+	if got := usedBy(s, "acme/jlib"); !slices.Equal(got, []snapshot.RepoKey{"acme/japp"}) {
+		t.Errorf("usedBy(a Maven library) = %v, want its Gradle user", got)
+	}
+	if got := providers(s, "gradle", "org.acme:lib"); !slices.Equal(got, []snapshot.RepoKey{"acme/jlib"}) {
+		t.Errorf("providers of a Gradle dependency = %v", got)
+	}
+}
+
+// A symbolic link named like a build file is no build file: its blob is the target's path.
+func TestDiscoverSkipsLinks(t *testing.T) {
+	found, _ := discover([]github.TreeEntry{
+		{Path: "pom.xml", Type: "blob", Mode: "120000"},
+		{Path: "lib/pom.xml", Type: "blob", Mode: "100644"},
+	}, false)
+	if len(found) != 1 || found[0].Path != "lib/pom.xml" {
+		t.Errorf("%v", found)
+	}
 }

@@ -244,8 +244,8 @@ func apply(m *Manifest, shared []Manifest) {
 func gradleResolve(m *Manifest, catalog, lock *Manifest) {
 	var resolved bool
 	for i, p := range m.Plugins {
-		if strings.HasPrefix(p, "libs.plugins.") && catalog != nil && catalog.Versions[p] != "" {
-			m.Plugins[i], resolved = catalog.Versions[p], true
+		if strings.HasPrefix(p, "libs.plugins.") && catalog != nil && catalog.Versions[accessor(p)] != "" {
+			m.Plugins[i], resolved = catalog.Versions[accessor(p)], true // the key the catalog's aliases are kept by, as libraries
 		}
 	}
 	if resolved {

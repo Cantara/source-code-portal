@@ -139,7 +139,7 @@ func ModuleView(s *snapshot.Snapshot, e *snapshot.RepoEntry, p string, now time.
 			continue
 		}
 		if m.Name != "" {
-			names[pkg{m.Ecosystem, m.Name}] = true
+			names[pkg{family(m.Ecosystem), m.Name}] = true
 		}
 		for _, d := range m.Dependencies {
 			if seen[[2]string{d.Name, d.Scope}] {
@@ -159,7 +159,7 @@ func ModuleView(s *snapshot.Snapshot, e *snapshot.RepoEntry, p string, now time.
 			ums, _ := Of(u)
 			for _, m := range ums {
 				for _, d := range m.Dependencies {
-					if d.Name == nm.name && m.Ecosystem == nm.ecosystem && !slices.Contains(users[k], d.Name) {
+					if d.Name == nm.name && family(m.Ecosystem) == nm.ecosystem && !slices.Contains(users[k], d.Name) {
 						users[k] = append(users[k], d.Name)
 					}
 				}

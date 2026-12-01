@@ -128,6 +128,8 @@ func decodeTree(body io.Reader, want func(TreeEntry) bool) ([]TreeEntry, bool, e
 						e.SHA, err = d.String(64)
 					case "size":
 						e.Size, err = d.Int()
+					case "mode":
+						e.Mode, err = d.String(8)
 					default:
 						err = d.Skip()
 					}
