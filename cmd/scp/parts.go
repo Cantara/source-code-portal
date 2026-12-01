@@ -299,7 +299,8 @@ func (s *server) registerJobs(cfg config.Config, d deps, rd readers, cat *catalo
 		}
 		return snapshot.Repo{}, false
 	}
-	agent := func(author string) bool { return commitRules(cfg.Commits).Agent(author) != "" }
+	rules := commitRules(cfg.Commits) // built once: the jobs ask it of every pull request and issue at each publish
+	agent := func(author string) bool { return rules.Agent(author) != "" }
 	specs := []sync.Spec{cat.Spec(), commits.New(rd.fetchers).Spec(), documents.Spec(), withModuleHints(cat.DescriptorSpec()),
 		releases.New(rd.releaseFetchers).Spec(), manifests.New(rd.manifestTrees).Spec(), newPackages(cfg.Packages, rd.packageTrees, d, catalogued).Spec()}
 	if cfg.Features.Pulls {

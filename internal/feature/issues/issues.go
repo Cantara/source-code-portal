@@ -139,7 +139,8 @@ type Options struct {
 	// Repo is the catalogued repository at a key: an archived one is read once.
 	Repo func(snapshot.RepoKey) (snapshot.Repo, bool)
 	// Agent reports whether an author is a coding agent the deployment configured (commits.Rules.Agent); the built-in ones
-	// (actor.Agent) always are. An agent's issues are people's work, as its commits are.
+	// (actor.Agent) always are, also asked first on purpose so that Options without Agent (tests, a bare job) still know them. An
+	// agent's issues are people's work, as its commits are.
 	Agent func(author string) bool
 }
 

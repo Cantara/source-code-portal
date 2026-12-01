@@ -151,7 +151,8 @@ type Options struct {
 	Repo func(snapshot.RepoKey) (snapshot.Repo, bool)
 	Now  func() time.Time
 	// Agent reports whether an author is a coding agent the deployment configured (commits.Rules.Agent); the built-in ones
-	// (actor.Agent) always are. An agent's pull requests are people's work, as its commits are.
+	// (actor.Agent) always are, also asked first on purpose so that Options without Agent (tests, a bare job) still know them. An
+	// agent's pull requests are people's work, as its commits are.
 	Agent func(author string) bool
 }
 
