@@ -259,38 +259,52 @@ function HealthMap({
 
 /**
  * MemberTiles are a product's repositories as tiles coloured by their last change, each a link to its repository with its activity
- * and health in a hint: the fleet map's, and a product card's when it shows its members.
+ * and health in a hint: the fleet map's, and a product card's when it shows its members. The tiles are for the eye and the pointer;
+ * spoken, they are told to screen readers as the counts by activity (the fleet map says them beside its tiles itself).
  */
-export function MemberTiles({ members, now, className }: { members: Member[]; now: number; className?: string }) {
+export function MemberTiles({
+  members,
+  now,
+  className,
+  spoken,
+}: {
+  members: Member[]
+  now: number
+  className?: string
+  spoken?: boolean
+}) {
   const rules = useRules()
   return (
-    <div aria-hidden="true" className={cn("flex flex-wrap gap-0.5", className)}>
-      {members.map((m) => {
-        const level = m.activity
-        return (
-          <Hint
-            key={m.address}
-            heading={m.name}
-            rows={[
-              {
-                swatch: `lvl-${level}`,
-                label: activityRule(level, rules).label,
-                value: m.lastAuthoredAt ? `${ago(m.lastAuthoredAt, now)} ago` : "none read",
-              },
-              ...(m.level ? [{ swatch: levels[m.level].className, label: "Health", value: levelLabel(m.level, rules) }] : []),
-            ]}
-            render={(t) => (
-              <Link
-                prefetch={false}
-                {...t}
-                href={addressPath(m.address)}
-                tabIndex={-1}
-                className={`lvl-${level} cell transition-transform hover:scale-150 motion-reduce:transition-none`}
-              />
-            )}
-          />
-        )
-      })}
-    </div>
+    <>
+      {spoken && <p className="sr-only">Repositories: {summary(tally(members), rules)}</p>}
+      <div aria-hidden="true" className={cn("flex flex-wrap gap-0.5", className)}>
+        {members.map((m) => {
+          const level = m.activity
+          return (
+            <Hint
+              key={m.address}
+              heading={m.name}
+              rows={[
+                {
+                  swatch: `lvl-${level}`,
+                  label: activityRule(level, rules).label,
+                  value: m.lastAuthoredAt ? `${ago(m.lastAuthoredAt, now)} ago` : "none read",
+                },
+                ...(m.level ? [{ swatch: levels[m.level].className, label: "Health", value: levelLabel(m.level, rules) }] : []),
+              ]}
+              render={(t) => (
+                <Link
+                  prefetch={false}
+                  {...t}
+                  href={addressPath(m.address)}
+                  tabIndex={-1}
+                  className={`lvl-${level} cell transition-transform hover:scale-150 motion-reduce:transition-none`}
+                />
+              )}
+            />
+          )
+        })}
+      </div>
+    </>
   )
 }

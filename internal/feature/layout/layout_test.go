@@ -294,3 +294,16 @@ func TestConfigurationIsTheBaseline(t *testing.T) {
 		t.Errorf("after the start: %+v", p)
 	}
 }
+
+func TestCardOnlyOnDashboard(t *testing.T) {
+	ctx := t.Context()
+	s := Open(ctx, db(t), nil, quiet())
+	style := oapi.CardStyleCompact
+	l := Layout{Elements: []oapi.LayoutElement{{Kind: oapi.LayoutElementKindProducts, Card: &oapi.CardLayout{Style: &style}}}}
+	if _, err := s.Save(ctx, "present", l, ""); !errors.As(err, new(Invalid)) {
+		t.Errorf("a card on /present, which draws tiles: %v", err)
+	}
+	if _, err := s.Save(ctx, "dashboard", l, ""); err != nil {
+		t.Errorf("a card on the dashboard: %v", err)
+	}
+}

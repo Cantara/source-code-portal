@@ -99,6 +99,19 @@ func (l Layout) Validate() error {
 	return nil
 }
 
+// Fits checks what Validate cannot know: a product card's style is the dashboard's alone, as /present draws its products as tiles.
+func (l Layout) Fits(page string) error {
+	if page == "dashboard" {
+		return nil
+	}
+	for i, e := range l.Elements {
+		if e.Card != nil {
+			return fmt.Errorf("elements[%d] (%s): card is drawn only on the dashboard", i, e.Kind)
+		}
+	}
+	return nil
+}
+
 // checkCard holds a product card's style and parts to their enums.
 func checkCard(c oapi.CardLayout) error {
 	if c.Style != nil && !c.Style.Valid() {
@@ -110,19 +123,18 @@ func checkCard(c oapi.CardLayout) error {
 	p := c.Parts
 	for _, part := range []struct {
 		name  string
-		set   bool
 		valid bool
 	}{
-		{"header", p.Header != nil, p.Header == nil || p.Header.Valid()},
-		{"work", p.Work != nil, p.Work == nil || p.Work.Valid()},
-		{"people", p.People != nil, p.People == nil || p.People.Valid()},
-		{"recent", p.Recent != nil, p.Recent == nil || p.Recent.Valid()},
-		{"members", p.Members != nil, p.Members == nil || p.Members.Valid()},
-		{"modules", p.Modules != nil, p.Modules == nil || p.Modules.Valid()},
-		{"exceptions", p.Exceptions != nil, p.Exceptions == nil || p.Exceptions.Valid()},
-		{"footer", p.Footer != nil, p.Footer == nil || p.Footer.Valid()},
+		{"header", p.Header == nil || p.Header.Valid()},
+		{"work", p.Work == nil || p.Work.Valid()},
+		{"people", p.People == nil || p.People.Valid()},
+		{"recent", p.Recent == nil || p.Recent.Valid()},
+		{"members", p.Members == nil || p.Members.Valid()},
+		{"modules", p.Modules == nil || p.Modules.Valid()},
+		{"exceptions", p.Exceptions == nil || p.Exceptions.Valid()},
+		{"footer", p.Footer == nil || p.Footer.Valid()},
 	} {
-		if part.set && !part.valid {
+		if !part.valid {
 			return fmt.Errorf("parts.%s: not one of its values", part.name)
 		}
 	}

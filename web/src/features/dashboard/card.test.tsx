@@ -63,11 +63,11 @@ const dedupd: Schemas["DashboardGroup"] = {
   pulls: noPulls,
 }
 
-function draw(card?: Schemas["CardLayout"], cardStyle?: CardStyle) {
+function draw(card?: Schemas["CardLayout"], cardStyle?: CardStyle, group = dedupd) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <Products
-        groups={[dedupd]}
+        groups={[group]}
         repoCount={2}
         hiddenForks={0}
         view="cards"
@@ -128,5 +128,19 @@ describe("the product card's style", () => {
     const card = draw({ parts: { modules: "line" } })
     expect(within(card).queryByRole("region", { name: "Modules of dedupd" })).not.toBeInTheDocument()
     expect(within(card).getByText("3 modules · 2 languages")).toBeInTheDocument()
+  })
+
+  it("counts the findings a style does not draw: a hidden list leaves its count in the footer, chips end with +N", () => {
+    const modules = draw({ style: "modules" })
+    expect(within(modules).getByRole("link", { name: /^1 finding · 2 repositories/ })).toBeInTheDocument()
+    modules.remove()
+    const many = { ...dedupd, health: { ...product, score: 86, level: "good" as const, findingCount: 5 } }
+    const compact = draw({ style: "compact" }, undefined, many)
+    expect(within(compact).getByRole("link", { name: "+4 more findings of Dedupd" })).toHaveAttribute("href", "/groups/dedupd")
+  })
+
+  it("tells screen readers what the member tiles show", () => {
+    const card = draw({ style: "distilled" })
+    expect(within(card).getByText(/^Repositories: /)).toHaveClass("sr-only")
   })
 })

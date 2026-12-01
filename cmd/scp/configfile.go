@@ -45,6 +45,9 @@ func baseline(b config.Baseline) (visibility.Doc, map[string]layout.Layout, []st
 			continue
 		}
 		l, err := layout.Parse(raw)
+		if err == nil {
+			err = l.Fits(page)
+		}
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("layouts.%s: %v", page, err))
 			continue

@@ -127,6 +127,9 @@ func (s *Store) Save(ctx context.Context, page string, l Layout, revision string
 	if err := l.Validate(); err != nil {
 		return "", Invalid{err}
 	}
+	if err := l.Fits(page); err != nil {
+		return "", Invalid{err}
+	}
 	return s.pages[page].Save(ctx, l, revision)
 }
 

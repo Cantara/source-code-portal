@@ -391,7 +391,7 @@ them) or an AI tool's footer, and a coding agent's own commit, are people's work
 name the assistants, the sparklines draw them at the foot of each week, and the commit lists mark them. A tool that leaves no trace
 (inline completion) is not counted, so the share is a lower bound. An assistant of your own that the built-in rules do not know is
 added with `commits.assistants` (section 2.4.7). Each card says once what most of its repositories share (the licence, the language) and shows only
-the exceptions; the members are on the product's page. A reader's choice of cards or table is kept in a cookie.
+the exceptions; the members are listed on the product's page, and drawn as tiles on the card in the *Distilled* style. A reader's choice of cards or table is kept in a cookie.
 
 People and agents work together, so the cards rank neither: each leads with the team's commits and says how many were by hand and how
 many with AI. **Settings** (in the header) lets every reader choose the work that counts, any of by hand, with AI and by automation
@@ -402,7 +402,7 @@ is kept in the reader's browser, never on the server. Settings also hold the pro
 people against automation as a bar, or one line), the people and the last change, the repositories changed last (in a line or as a
 list), a tile per repository, the modules (each monorepo's tree, or a line each), the findings (a list or chips) and what the members
 share. Four styles choose them: *Full* (every part, the default), *Modules* (the module tree first, no recent repositories or
-findings), *Distilled* (people against automation, the repositories as tiles, the findings as chips) and *Compact* (a few lines). In the
+findings, their count in the footer), *Distilled* (people against automation, the repositories as tiles, the findings as chips) and *Compact* (a few lines). Findings a card does not draw are always counted: chips end with *+N*, a hidden list leaves *N findings* in the footer. The card style is the dashboard's: on */present* the products are tiles, and `card` is refused there. In the
 design mode an administrator picks the style for the products element and may draw any part otherwise (*Parts of the card*); in
 Settings a reader picks a style of their own, which replaces the portal's until they choose *As the portal's default* again. In
 scp.yaml: `{kind: products, card: {style: modules, parts: {recent: list}}}`.

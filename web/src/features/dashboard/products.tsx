@@ -300,15 +300,36 @@ function ExceptionsPart({ group, as }: { group: Group; as: Parts["exceptions"] }
             />
           </li>
         ))}
+        {h.findingCount > findings.length && (
+          <li>
+            <Link
+              href={groupPath(group.id)}
+              className="inline-flex rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground hover:underline"
+            >
+              +{count(h.findingCount - findings.length)} <span className="sr-only">more findings of {group.name}</span>
+            </Link>
+          </li>
+        )}
       </ul>
     )
   return <FindingList findings={findings} className="text-xs" />
 }
 
 /**
+ * findingsNote is what the footer says of the findings the card does not draw: those past the list, or all of them when the style
+ * hides them, so a product with findings never looks clean. Chips end with their own count.
+ */
+function findingsNote(group: Group, as: Parts["exceptions"]): string {
+  const n = group.health?.findingCount ?? 0
+  if (as === "hidden") return n > 0 ? `${plural(n, "finding", "findings")} · ` : ""
+  const more = n - Math.min(group.health?.findings.length ?? 0, cardFindings)
+  return as === "list" && more > 0 ? `${plural(more, "more finding", "more findings")} · ` : ""
+}
+
+/**
  * ProductCard is one product distilled to what an engineer acts on. Its parts and how each is drawn are the reader's card style or
  * the portal's (parts): the product and its level, the work, who did it, what changed last, the members, the modules, the exceptions
- * and what the members share. The members are on the product's page.
+ * and what the members share. The members are tiles on the card when its style shows them, and listed on the product's page.
  */
 function ProductCard({
   group,
@@ -325,7 +346,6 @@ function ProductCard({
 }) {
   const a = group.activity
   const h = group.health
-  const more = h ? h.findingCount - Math.min(h.findings.length, cardFindings) : 0
   return (
     <li className="panel panel-live flex min-w-0 flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
@@ -361,7 +381,7 @@ function ProductCard({
           </span>
         </p>
       )}
-      {parts.members === "shown" && group.members.length > 0 && <MemberTiles members={group.members} now={now} />}
+      {parts.members === "shown" && group.members.length > 0 && <MemberTiles members={group.members} now={now} spoken />}
       <RecentPart a={a} w={w} now={now} as={parts.recent} />
       <ModulesPart group={group} as={parts.modules} />
       {(parts.exceptions !== "hidden" || parts.footer === "shown") && (
@@ -371,7 +391,7 @@ function ProductCard({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Shared group={group} />
               <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
-                {more > 0 && parts.exceptions !== "hidden" ? `${plural(more, "more finding", "more findings")} · ` : ""}
+                {findingsNote(group, parts.exceptions)}
                 {plural(group.repoCount, "repository", "repositories")}
                 {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}
                 <span className="sr-only"> of {group.name}</span>
