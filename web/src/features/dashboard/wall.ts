@@ -26,9 +26,10 @@ const offsets = [
 
 /**
  * useWall keeps a screen on a wall going on its own: the screen awake while the page is visible (the Screen Wake Lock API, where the
- * browser has it), the page reloaded when a new release is deployed and once an hour, never while the portal cannot be reached.
+ * browser has it), the page reloaded when a new release is deployed and once an hour, never while the portal cannot be reached nor
+ * while paused (the design mode is open: a reload would drop its draft); a reload held back runs once it is not.
  */
-export function useWall() {
+export function useWall(paused = false) {
   const newer = useNewVersion()
   const failing = useConnectionFailing()
 
@@ -59,13 +60,13 @@ export function useWall() {
   }, [])
 
   useEffect(() => {
-    if (newer && !failing) window.location.reload()
-  }, [newer, failing])
+    if (newer && !failing && !paused) window.location.reload()
+  }, [newer, failing, paused])
 
-  const down = useRef(failing)
+  const down = useRef(failing || paused)
   useEffect(() => {
-    down.current = failing
-  }, [failing])
+    down.current = failing || paused
+  }, [failing, paused])
   useEffect(() => {
     const start = Date.now()
     const t = setInterval(() => {

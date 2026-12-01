@@ -31,5 +31,15 @@ export function useProfile(guess: Profile, told: boolean, ask?: string) {
   useEffect(() => {
     if (seen) remember(profileCookie, profile)
   }, [seen, profile])
-  return { profile, wall, setWall, size: seen ? seen.replace("x", "×") : undefined }
+  // The tap bar's choice wins over the address it was opened with: `?profile=` is dropped, so the theme, theme-init.js and the hourly
+  // reload read the cookie the choice writes.
+  const tell = (on: boolean) => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.has("profile")) {
+      url.searchParams.delete("profile")
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+    }
+    setWall(on)
+  }
+  return { profile, wall, setWall: tell, size: seen ? seen.replace("x", "×") : undefined }
 }

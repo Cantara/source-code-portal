@@ -56,7 +56,10 @@ export function VisibilityCard() {
   const [reviewing, setReviewing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ProblemError | null>(null)
-  const [undo, setUndo] = useState<{ doc: Doc; count: number } | null>(null)
+  const [undo, setUndo] = useState<{ doc: Doc; count: number; revision: string } | null>(null)
+  // The revision the draft was read at: a save sends it, so another admin's save in between is refused (412), even after the list
+  // is read again under the draft (the window's focus, a new snapshot).
+  const [base, setBase] = useState<string | null>(null)
   const titleId = useId()
   const filterId = useId()
   const revision = data?.revision
@@ -82,10 +85,14 @@ export function VisibilityCard() {
   const edit = (fn: (d: Doc) => void) => {
     const next = clone(doc)
     fn(next)
+    start(next)
+  }
+  const start = (next: Doc) => {
+    if (!draft) setBase(data.revision)
     setDraft(next)
     setUndo(null)
   }
-  const reset = () => (setDraft(null), setPreview(null), setProblem(""), setReviewing(false))
+  const reset = () => (setDraft(null), setBase(null), setPreview(null), setProblem(""), setReviewing(false))
   const choose = (key: string, audience: Audience, current: Effective) =>
     edit((d) => {
       const [kind, id] = [key.slice(0, 1), key.slice(2)]
@@ -128,8 +135,7 @@ export function VisibilityCard() {
         search: audience === "everyone" && e.audience === "everyone" ? e.search : true,
       }
     }
-    setDraft(next)
-    setUndo(null)
+    start(next)
   }
   const bulkSearch = (on: boolean) => {
     const next = clone(doc)
@@ -139,8 +145,7 @@ export function VisibilityCard() {
       const [kind, id] = [key.slice(0, 1), key.slice(2)]
       ;(kind === "g" ? next.groups : next.repos)[id] = { audience: "everyone", search: on }
     }
-    setDraft(next)
-    setUndo(null)
+    start(next)
   }
   const save = async (body: Doc, rev: string) => {
     setBusy(true)
@@ -152,7 +157,7 @@ export function VisibilityCard() {
       qc.setQueryData(visibilityQuery().queryKey, next)
       reset()
       setSelected(new Set())
-      return { before, count }
+      return { before, count, revision: next.revision }
     } catch (e) {
       setError(e instanceof ProblemError ? e : new ProblemError(0, "network", String(e)))
       return null
@@ -161,13 +166,12 @@ export function VisibilityCard() {
     }
   }
   const confirm = async () => {
-    const done = await save(doc, data.revision)
-    if (done) setUndo({ doc: done.before, count: done.count })
+    const done = await save(doc, base ?? data.revision)
+    if (done) setUndo({ doc: done.before, count: done.count, revision: done.revision })
   }
   const undoSave = async () => {
     if (!undo) return
-    const latest = qc.getQueryData<Visibility>(visibilityQuery().queryKey) ?? data
-    await save(undo.doc, latest.revision)
+    await save(undo.doc, undo.revision) // the revision the save wrote: a save by another admin since is refused
     setUndo(null)
   }
 

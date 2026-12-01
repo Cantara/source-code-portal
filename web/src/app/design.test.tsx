@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { http as raw, HttpResponse } from "msw"
 import { describe, expect, it } from "vitest"
@@ -11,11 +11,14 @@ import { http, me, server } from "@/test/server"
 function show() {
   setLocation("/")
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 10_000 } } })
-  return render(
-    <QueryClientProvider client={qc}>
-      <DashboardView />
-    </QueryClientProvider>,
-  )
+  return {
+    qc,
+    ...render(
+      <QueryClientProvider client={qc}>
+        <DashboardView />
+      </QueryClientProvider>,
+    ),
+  }
 }
 
 const stored = (over: Partial<StoredLayout> = {}): StoredLayout => ({
@@ -100,6 +103,31 @@ describe("design mode", () => {
     await user.click(screen.getByRole("button", { name: "Load the saved layout" }))
     expect(await list.findByText("Fleet map", { selector: "span" })).toBeInTheDocument()
     expect(screen.getByText("Changed here; scp.yaml has no layout for this page")).toBeInTheDocument()
+  })
+
+  it("a draft keeps the revision it started from when the stored layout is read again under it", async () => {
+    admin()
+    let current = stored()
+    let sent = ""
+    server.use(
+      raw.get("*/api/v1/admin/layouts/dashboard", () => HttpResponse.json(current)),
+      raw.put("*/api/v1/admin/layouts/dashboard", async ({ request }) => {
+        sent = ((await request.json()) as { revision: string }).revision
+        return HttpResponse.json(
+          { code: "conflict", status: 412, detail: "Someone saved this layout since you opened it." },
+          { status: 412 },
+        )
+      }),
+    )
+    const user = userEvent.setup()
+    const { qc } = show()
+    await user.click(await screen.findByRole("button", { name: "Design this page" }))
+    const list = within(await screen.findByRole("region", { name: "Elements" }))
+    await user.click(list.getByRole("button", { name: "Remove Telemetry" }))
+    current = stored({ revision: "r2", elements: [{ kind: "fleet-map" }] }) // another admin saved
+    await act(() => qc.invalidateQueries()) // a new snapshot, as useSnapshotSync does
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() => expect(sent).toBe("r1"))
   })
 
   it("says that saving needs a store", async () => {

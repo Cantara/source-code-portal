@@ -109,7 +109,8 @@ fits from 1024 to 1920 pixels wide.
   screen on an iPad.
 - **Keeps itself current.** A new bundle (the build skew of `lib/build.ts`) reloads the page instead of offering to; the page reloads
   itself once an hour too, which reseals a signed-in viewer's session (`auth.md`: resealed past half its lifetime on a page request),
-  so an iPad signed in once stays signed in on an instance with `access.require_auth`.
+  so an iPad signed in once stays signed in on an instance with `access.require_auth`. Neither reload runs while the design mode is
+  open (`useWall(paused)`): a held reload runs once it closes, so a draft is never dropped.
 - **Burn-in.** Every 10 minutes the content shifts by up to 2 pixels (OLED screens: iPad Pro, TVs).
 - **Several screens.** `?groups=core,tools` limits the page to those products, `?work=hand,ai` fixes the work that counts, so each
   screen is a bookmark. Neither is stored.
@@ -123,7 +124,8 @@ such as half a 27" display at 1280×1328; the commit log is the point, 60% of th
 room). Every profile but Handheld portrait is split, the side column beside the rest, whichever way the window stands: the
 frame's `data-split` and the `split:` variant, not the screen's orientation. The page finds the first three from the window as it is and as it changes (`profileOf`,
 `useProfile` in `profile.ts`); a wall has a desk's pixels and no browser knows the viewer's distance, so a screen is told once
-(`?profile=wall` or *On a wall* in the tap bar, the cookie `scp-present-wall`; `?profile=auto` forgets it). Each profile keeps its own
+(`?profile=wall` or *On a wall* in the tap bar, the cookie `scp-present-wall`; `?profile=auto` forgets it; a tap in the bar drops `?profile=` from the address, so the choice holds through the theme and the
+reloads). Each profile keeps its own
 side column (the cookie `scp-present-column`, `handheld-landscape:30,desk:55`, only the widths that differ from their defaults: 60%
 for a desk, 30% for the rest), and a double tap brings back the profile's own. The server cannot see the window, so the page
 remembers the profile it last found (`scp-present-profile`) and the server renders that profile's column at once; a screen whose

@@ -298,7 +298,10 @@ export function Designer({
 }) {
   const qc = useQueryClient()
   const { data: stored, error: loadError, refetch } = useQuery(storedLayoutQuery(page))
-  const [edited, setDraft] = useState<Element[] | null>(null)
+  const [edited, setEdited] = useState<Element[] | null>(null)
+  // The revision the draft started from: a save sends it, so another admin's save in between is refused (412), even after the
+  // stored layout is read again under the draft (a new snapshot, the window's focus).
+  const [base, setBase] = useState<string | null>(null)
   const [adding, setAdding] = useState<Kind>("heading")
   const features = useFeatures()
   const offered = kinds.filter((k) => (k.kind !== "pulls" || features.pulls) && (k.kind !== "issues" || features.issues))
@@ -310,6 +313,11 @@ export function Designer({
   if (loadError) return <Alert variant="error">The layout could not be read: {loadError.message}</Alert>
   if (!stored) return <p className="text-sm text-muted-foreground">Opening the design mode…</p>
   const draft = edited ?? stored.elements
+  const revision = base ?? stored.revision
+  const setDraft = (elements: Element[], from?: string) => {
+    if (from !== undefined || edited === null) setBase(from ?? stored.revision)
+    setEdited(elements)
+  }
   const dirty = !same(draft, stored.elements)
   const invalid = draft.length === 0 || draft.some((el) => el.kind === "heading" && !el.text?.trim())
   const update = (i: number, el: Element) => setDraft(draft.map((x, j) => (j === i ? el : x)))
@@ -319,7 +327,7 @@ export function Designer({
     try {
       const next = await w()
       qc.setQueryData(storedLayoutQuery(page).queryKey, next)
-      setDraft(next.elements)
+      setDraft(next.elements, next.revision)
       setSaved(next.stored)
       await qc.invalidateQueries({ queryKey: keys.page(page) })
     } catch (e) {
@@ -328,12 +336,11 @@ export function Designer({
       setBusy(false)
     }
   }
-  const save = () => write(() => send<StoredLayout>("PUT", layoutPath(page), { revision: stored.revision, elements: draft }))
-  const reset = () =>
-    write(() => send<StoredLayout>("DELETE", `${layoutPath(page)}?revision=${encodeURIComponent(stored.revision)}`))
+  const save = () => write(() => send<StoredLayout>("PUT", layoutPath(page), { revision, elements: draft }))
+  const reset = () => write(() => send<StoredLayout>("DELETE", `${layoutPath(page)}?revision=${encodeURIComponent(revision)}`))
   const reload = async () => {
     const r = await refetch()
-    if (r.data) setDraft(r.data.elements)
+    if (r.data) setDraft(r.data.elements, r.data.revision)
     setError(null)
   }
   const close = () => {
@@ -365,7 +372,7 @@ export function Designer({
           <Button onClick={save} disabled={!dirty || invalid || busy || !stored.writable}>
             Save
           </Button>
-          <Button variant="outline" onClick={() => setDraft(stored.elements)} disabled={!dirty || busy}>
+          <Button variant="outline" onClick={() => setDraft(stored.elements, stored.revision)} disabled={!dirty || busy}>
             Discard changes
           </Button>
           {stored.stored && (
