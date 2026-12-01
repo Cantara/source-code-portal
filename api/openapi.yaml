@@ -1698,7 +1698,7 @@ components:
         name: { type: string, description: "The build file's own name (groupId:artifactId, a package or crate name, a Go module path); empty when none" }
         label: { type: string, description: "The name's last part, else the directory's last segment" }
         kind: { type: string, enum: [module, aggregator, bom] }
-        role: { type: string, enum: [samples, deploy, docs, test, bench, tools], description: "From its directory or a test kit's name; absent when none. A module with a role is not counted" }
+        role: { type: string, enum: [samples, deploy, docs, test, bench, tools, bridge-client], description: "From its directory or a test kit's name, or as the repository's scp.yaml declares it (modules:); absent when none. A module with a role is not counted, but a bridge-client (a client that runs another module of the repository) is" }
         ecosystems: { type: array, items: { type: string } }
         language: { type: string }
         buildTool: { type: string }
@@ -1722,14 +1722,15 @@ components:
       required: [to, kind, via]
       properties:
         to: { type: string, description: "The path of a module of the same repository; for a pair's half (a Tauri app's src-tauri, a napi-rs package's native crate), the directory joined into the module" }
-        kind: { type: string, enum: [build, bridge, contract], description: "build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from" }
-        via: { type: string, description: "What links them: a dependency's name, the bridge, or the contract's file" }
+        kind: { type: string, enum: [build, bridge, contract, declared], description: "build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from; declared: the repository's scp.yaml says this module uses the other (modules: uses), which no build file shows" }
+        via: { type: string, description: "What links them: a dependency's name, the bridge, the contract's file, or scp.yaml" }
     ModuleRef:
       type: object
       required: [path, label]
       properties:
         path: { type: string }
         label: { type: string }
+        kind: { type: string, enum: [build, bridge, contract, declared], description: "In usedIn: how the other module links to this one; absent elsewhere" }
     ModuleCards:
       type: object
       required: [group, repos]

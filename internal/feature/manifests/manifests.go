@@ -499,6 +499,7 @@ func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 	b.UpdateRepo(it.Repo, func(e *snapshot.RepoEntry) {
 		facet.Set(e, ms, fresh)
 		modulesFacet.Set(e, p.Modules, fresh)
+		applyHints(e)
 	})
 }
 

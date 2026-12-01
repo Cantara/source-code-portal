@@ -10,6 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/cantara/source-code-portal/internal/feature/manifests"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 )
 
@@ -145,6 +146,9 @@ func (l *live) Collect(ch chan<- prometheus.Metric) {
 	for _, e := range s.Repos {
 		counts[[2]string{"repo", e.Fresh.Derive(now).String()}]++
 		for kind, f := range e.Facets() {
+			if manifests.Derived(kind) {
+				continue // derived from other kinds: counting them would count those twice
+			}
 			counts[[2]string{kind, f.Derive(now).String()}]++
 		}
 	}

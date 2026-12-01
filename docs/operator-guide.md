@@ -1133,7 +1133,7 @@ Metrics:
 | `scp_github_requests_total` | `source`, `code` | GitHub responses by status |
 | `scp_github_rate_remaining_ratio` | `source` | smallest fraction of the rate limit left |
 | `scp_snapshot_age_seconds` | | time since the served data last changed |
-| `scp_items` | `kind`, `freshness` | repositories by data kind and freshness |
+| `scp_items` | `kind`, `freshness` | repositories by data kind and freshness (the kinds the jobs read; what is derived from them is not counted again) |
 | `scp_build_info` | `version`, `commit`, `goversion` | the running build |
 | `scp_cluster_leader` | | 1 on the instance that leads the cluster, 0 on the others (only with `cluster.addresses`) |
 | `scp_assistant_requests_total` | `outcome` | assistant questions: `answered`, `refused` (access, validation, busy), `budget`, `aborted` (the viewer left) or the provider's error (`auth`, `rate_limited`, `overloaded`, `bad_request`, `tools_unsupported`, `network`, `provider`) |

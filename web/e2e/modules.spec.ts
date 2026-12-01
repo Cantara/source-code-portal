@@ -98,6 +98,26 @@ test("a product shown as a card per module, chosen and kept across a reload", as
   await expect(page.getByRole("region", { name: "Modules of tool" })).toBeVisible()
 })
 
+test("a link the repository's scp.yaml declares shows on the tree, the module card and the module page", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies({ name: "scp-card" })
+  await context.clearCookies({ name: "scp-module-cards" })
+  await page.goto("/")
+  // The tree's line: tool-site runs the command line, which no build file shows.
+  await expect(page.getByRole("region", { name: "Modules of tool" })).toContainText("declared")
+  await page.getByRole("group", { name: "Show Other as" }).getByRole("button", { name: "A card per module" }).click()
+  const site = page.getByRole("region", { name: "Module cards of tool" }).getByRole("listitem").filter({ hasText: "tool-site" })
+  await expect(site).toContainText("uses 1 module · declared")
+  await page.getByRole("button", { name: "One card" }).click()
+
+  await page.goto("/repos/acme/tool/modules/crates/cli")
+  const place = page.getByRole("region", { name: "In the repository" })
+  await expect(place.getByRole("listitem").filter({ hasText: "tool-site" })).toContainText("· declared")
+  await clean(page)
+})
+
 test("a reader's card style in Settings draws every card that way, and the portal's default comes back", async ({
   page,
   context,

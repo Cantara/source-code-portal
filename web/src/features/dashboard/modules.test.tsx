@@ -149,6 +149,13 @@ describe("module cards", () => {
     expect(linksLine(rust)).toBe("no links")
     const shared = card(node("server", { links: [{ to: "client", kind: "contract", via: "openapi.yaml" }] }), { uses: 1 })
     expect(linksLine(shared)).toBe("uses 1 module · contract")
+    const client = card(
+      node("clients/go", { role: "bridge-client", links: [{ to: "rawdata-bridge", kind: "declared", via: "scp.yaml" }] }),
+      {
+        uses: 1,
+      },
+    )
+    expect(linksLine(client)).toBe("uses 1 module · declared")
   })
 
   it("links a module at the repository's root to the repository, as the tree does", async () => {

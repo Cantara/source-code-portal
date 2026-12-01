@@ -125,8 +125,11 @@ func ModuleView(s *snapshot.Snapshot, e *snapshot.RepoEntry, p string, now time.
 		out.Members = append(out.Members, ref(m))
 	}
 	for _, o := range ms.Nodes {
-		if slices.ContainsFunc(o.Links, func(l Link) bool { return l.To == p }) {
-			out.UsedIn = append(out.UsedIn, ref(o.Path))
+		if i := slices.IndexFunc(o.Links, func(l Link) bool { return l.To == p }); i >= 0 {
+			r := ref(o.Path)
+			k := oapi.ModuleRefKind(o.Links[i].Kind)
+			r.Kind = &k
+			out.UsedIn = append(out.UsedIn, r)
 		}
 	}
 	names := map[pkg]bool{}

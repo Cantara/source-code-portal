@@ -137,6 +137,9 @@ backend, a Go tool and a web app side by side) is shown with its modules. The po
     the module that holds it, and a module whose generator configuration (`openapitools.json`, `buf.gen.yaml`, `codegen.yml`)
     names it is linked to it.
 - **The task runner** at the root: Nx, Turborepo, Lerna, `just`, Task, mise or `make`.
+- **What the build files cannot say**, the repository says in its own `scp.yaml` (below): a module's role, and the modules of the
+  repository it uses that no build file names, such as a client in Go, Python, Rust or TypeScript that starts a Java bridge and talks
+  to it over its standard streams. The portal shows such a link as *declared*.
 
 Where readers see them:
 
@@ -231,6 +234,24 @@ tags: [java, identity]            # lower-case letters, digits and -, at most 20
 links:                            # at most 20; title 1 to 80 characters, url https
   - { title: Runbook, url: "https://runbook.example.org/core" }
 ```
+
+`modules:` says what the build files cannot (at most 50 entries). A key is a module's directory or a glob over directories (`*`, `?`
+and `**`), matched as the readers match members, so it means the same for a Cargo crate, a Maven module or a Swift app:
+
+```yaml
+modules:
+  clients/*:                       # every module below clients/
+    role: bridge-client            # samples | deploy | docs | test | bench | tools | bridge-client
+    uses: [rawdata-bridge]         # modules of this repository, by directory or name; at most 20
+  demo: { role: samples }
+```
+
+- `role` replaces the role the directory gives. A module with a role is shown with it and not counted as a module, except a
+  `bridge-client`: a module of its own that runs another module of the repository.
+- `uses` links the module to the ones named, as kind *declared*: on the card's tree, the module cards, the repository's *Modules*
+  panel and the module's page (*Uses*, *Used in*). A name several modules share is refused; name the module by its directory.
+- It never makes a module: a key or a used module that names none is listed on the repository page as a problem
+  (`module-declared`), and the other entries still apply. Links to other repositories come from the build files alone.
 
 The descriptor changes what the page displays; group membership and access come from the portal's configuration. A field with a wrong
 value is ignored and listed on the repository page as a problem with its location in the file, so a mistake never hides the rest. Files

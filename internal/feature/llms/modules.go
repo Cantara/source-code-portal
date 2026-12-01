@@ -87,7 +87,7 @@ func roleWord(m Module) string {
 		return "BOM"
 	}
 	return map[string]string{"samples": "sample", "deploy": "deployment", "docs": "documentation", "test": "test kit", "bench": "benchmark",
-		"tools": "tool"}[m.Role]
+		"tools": "tool", "bridge-client": "bridge client"}[m.Role]
 }
 
 // modulesSection is the repository page's section on its modules; empty when it has fewer than two.

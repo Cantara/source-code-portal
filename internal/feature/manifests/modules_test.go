@@ -382,7 +382,8 @@ func TestModuleAPI(t *testing.T) {
 		t.Errorf("usedBy (-want +got):\n%s", diff)
 	}
 	core, _ := ModuleView(s, mono, "core", time.Now())
-	if !cmp.Equal(core.UsedIn, []oapi.ModuleRef{{Path: "agg/deep", Label: "deep"}}) {
+	build := oapi.ModuleRefKindBuild
+	if !cmp.Equal(core.UsedIn, []oapi.ModuleRef{{Path: "agg/deep", Label: "deep", Kind: &build}}) {
 		t.Errorf("core is used in %+v", core.UsedIn)
 	}
 	for _, p := range []string{"agg", "", "nope"} {

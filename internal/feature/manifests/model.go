@@ -82,8 +82,14 @@ const (
 	graphIndex   snapshot.Index[graph]      = "manifests"
 )
 
-// ModulesOf returns the tree of modules of e with its freshness.
-func ModulesOf(e *snapshot.RepoEntry) (Modules, snapshot.Freshness) { return modulesFacet.Get(e) }
+// ModulesOf returns the tree of modules of e with its freshness, with what the repository's scp.yaml declares of them applied
+// (SetHints): every reader of the modules sees the same tree, merged once when the tree or the hints are published.
+func ModulesOf(e *snapshot.RepoEntry) (Modules, snapshot.Freshness) {
+	if hs, _ := hintsFacet.Get(e); len(hs) > 0 {
+		return declaredFacet.Get(e)
+	}
+	return modulesFacet.Get(e)
+}
 
 // Of returns the manifests of e, by path, with their freshness.
 func Of(e *snapshot.RepoEntry) ([]Manifest, snapshot.Freshness) { return facet.Get(e) }
@@ -106,7 +112,7 @@ func Graph() snapshot.Indexer {
 		for _, k := range keys {
 			ms, _ := Of(s.Repos[k])
 			for _, m := range ms {
-				if r := roleOf(dirOf(m.Path), m.Name); r == "samples" || r == "docs" || r == "deploy" {
+				if r := roleIn(s.Repos[k], dirOf(m.Path), m.Name); r == "samples" || r == "docs" || r == "deploy" {
 					continue // a sample's name is no package others use
 				}
 				if p := (pkg{m.Ecosystem, m.Name}); m.Name != "" && !slices.Contains(g.providers[p], k) {
@@ -196,7 +202,7 @@ func Repo(_ *snapshot.Snapshot, e *snapshot.RepoEntry, r *oapi.Repo) {
 	}
 	ms, _ := Of(e)
 	for _, m := range ms {
-		if m.Language != "" && roleOf(dirOf(m.Path), m.Name) == "" {
+		if m.Language != "" && !aside(roleIn(e, dirOf(m.Path), m.Name)) {
 			r.Language = m.Language
 			return
 		}

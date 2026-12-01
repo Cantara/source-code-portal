@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -67,7 +68,8 @@ colour: blue
 }
 
 func FuzzParseDescriptor(f *testing.F) {
-	for _, s := range []string{"schema: 1\ntitle: x\n", "a: &a [*a]\n", "schema: 1\nlinks: [{title: t, url: 'https://x'}]\n"} {
+	for _, s := range []string{"schema: 1\ntitle: x\n", "a: &a [*a]\n", "schema: 1\nlinks: [{title: t, url: 'https://x'}]\n",
+		"schema: 1\nmodules:\n  clients/*: {role: bridge-client, uses: [bridge]}\n"} {
 		f.Add([]byte(s))
 	}
 	f.Fuzz(func(t *testing.T, b []byte) {
@@ -75,8 +77,13 @@ func FuzzParseDescriptor(f *testing.F) {
 		if !d.Present && len(d.Problems) != 1 {
 			t.Fatalf("a rejected document has %d problems", len(d.Problems))
 		}
-		if len(d.Owners) > maxListItems || len(d.Tags) > maxListItems || len(d.Links) > maxListItems {
+		if len(d.Owners) > maxListItems || len(d.Tags) > maxListItems || len(d.Links) > maxListItems || len(d.Modules) > maxModuleHints {
 			t.Fatal("list over its cap")
+		}
+		for _, h := range d.Modules {
+			if h.Pattern == "" || len(h.Uses) > maxListItems || strings.Contains("/"+h.Pattern+"/", "/../") {
+				t.Fatalf("a module hint out of its bounds: %+v", h)
+			}
 		}
 	})
 }
@@ -117,5 +124,69 @@ func TestDescriptorJob(t *testing.T) {
 	p.Flush()
 	if d, _ := DescriptorOf(p.Current().Repos["acme/a"]); !d.Present || d.Title != "Root" || d.File != "scp.yaml" {
 		t.Errorf("published descriptor = %+v", d)
+	}
+}
+
+func TestParseModuleHints(t *testing.T) {
+	doc := `schema: 1
+modules:
+  clients/*:
+    role: bridge-client
+    uses: [rawdata-bridge, rawdata-bridge]
+  site: {role: docs}
+  /abs: {role: docs}
+  ../up: {role: docs}
+  tools/x: {role: wizard}
+  tools/y: {owner: me}
+  tools/z: docs
+  tools/w: {}
+  tools/v: {uses: []}
+  tools/u: {uses: ["/etc"]}
+`
+	d := ParseDescriptor([]byte(doc))
+	want := []ModuleHint{{Pattern: "clients/*", Role: "bridge-client", Uses: []string{"rawdata-bridge"}}, {Pattern: "site", Role: "docs"}}
+	if !slices.EqualFunc(d.Modules, want, func(a, b ModuleHint) bool {
+		return a.Pattern == b.Pattern && a.Role == b.Role && slices.Equal(a.Uses, b.Uses)
+	}) {
+		t.Errorf("modules = %+v, want %+v", d.Modules, want)
+	}
+	// Each bad entry is a problem of its own; its neighbours are kept.
+	if got := codes(d); !slices.Equal(got, []string{"field.invalid/modules/~1abs", "field.invalid/modules/..~1up",
+		"field.invalid/modules/tools~1x", "field.invalid/modules/tools~1y", "field.invalid/modules/tools~1z",
+		"field.invalid/modules/tools~1w", "field.invalid/modules/tools~1v", "field.invalid/modules/tools~1u"}) {
+		t.Errorf("problems = %v", got)
+	}
+	if d := ParseDescriptor([]byte("schema: 1\nmodules: [a]\n")); len(d.Modules) != 0 || !slices.Equal(codes(d), []string{"field.invalid/modules"}) {
+		t.Errorf("modules as a list: %+v", d)
+	}
+	var many strings.Builder
+	many.WriteString("schema: 1\nmodules:\n")
+	for i := range maxModuleHints + 5 {
+		fmt.Fprintf(&many, "  m%d: {role: docs}\n", i)
+	}
+	if d := ParseDescriptor([]byte(many.String())); len(d.Modules) != maxModuleHints || len(d.Problems) != 1 {
+		t.Errorf("past %d entries: %d kept, problems %v", maxModuleHints, len(d.Modules), codes(d))
+	}
+}
+
+func TestDescriptorReadAgainByANewParser(t *testing.T) {
+	l := &lister{repos: map[string][]snapshot.Repo{"acme": {pub(1, "a")}}, files: map[string]string{
+		"scp.yaml": "schema: 1\nmodules:\n  clients/*: {uses: [bridge]}\n",
+	}}
+	spec := newCatalog(t, l).DescriptorSpec()
+	job := sync.Job{Key: DescriptorKind + "/acme/a", Source: "gh", Repo: "acme/a"}
+	res, err := spec.Run(t.Context(), job)
+	if err != nil || res.State != snapshot.StateOK {
+		t.Fatal(res, err)
+	}
+	// What an older parser kept for the same file: no modules, no version. Read again, once.
+	job.Prev = store.Item{Repo: "acme/a", State: res.State, ContentSHA: res.ContentSHA, Payload: []byte(`{"present":true,"file":"scp.yaml"}`)}
+	again, err := spec.Run(t.Context(), job)
+	if err != nil || again.Unchanged || !strings.Contains(string(again.Payload), `"pattern":"clients/*"`) {
+		t.Fatalf("an older parser's result = %+v, %v; want the file read again", again, err)
+	}
+	job.Prev.Payload = again.Payload
+	if third, _ := spec.Run(t.Context(), job); !third.Unchanged {
+		t.Error("read again with the parser it was read with")
 	}
 }

@@ -1845,10 +1845,10 @@ export interface components {
       /** @enum {string} */
       kind: "module" | "aggregator" | "bom"
       /**
-       * @description From its directory or a test kit's name; absent when none. A module with a role is not counted
+       * @description From its directory or a test kit's name, or as the repository's scp.yaml declares it (modules:); absent when none. A module with a role is not counted, but a bridge-client (a client that runs another module of the repository) is
        * @enum {string}
        */
-      role?: "samples" | "deploy" | "docs" | "test" | "bench" | "tools"
+      role?: "samples" | "deploy" | "docs" | "test" | "bench" | "tools" | "bridge-client"
       ecosystems: string[]
       language: string
       buildTool: string
@@ -1875,16 +1875,21 @@ export interface components {
       /** @description The path of a module of the same repository; for a pair's half (a Tauri app's src-tauri, a napi-rs package's native crate), the directory joined into the module */
       to: string
       /**
-       * @description build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from
+       * @description build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from; declared: the repository's scp.yaml says this module uses the other (modules: uses), which no build file shows
        * @enum {string}
        */
-      kind: "build" | "bridge" | "contract"
-      /** @description What links them: a dependency's name, the bridge, or the contract's file */
+      kind: "build" | "bridge" | "contract" | "declared"
+      /** @description What links them: a dependency's name, the bridge, the contract's file, or scp.yaml */
       via: string
     }
     ModuleRef: {
       path: string
       label: string
+      /**
+       * @description In usedIn: how the other module links to this one; absent elsewhere
+       * @enum {string}
+       */
+      kind?: "build" | "bridge" | "contract" | "declared"
     }
     ModuleCards: {
       group: string

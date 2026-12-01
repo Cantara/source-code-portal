@@ -253,6 +253,16 @@
       "code": "module-partial",
       "label": "Read in part",
       "penalties": []
+    },
+    {
+      "about": "The repository's scp.yaml (modules:) names a module, by path, glob or name, that no build file makes, or a name several modules share.",
+      "action": {
+        "label": "Name the module by its directory in scp.yaml",
+        "path": ""
+      },
+      "code": "module-declared",
+      "label": "Declared module not found",
+      "penalties": []
     }
   ],
   "severities": [

@@ -20,9 +20,13 @@ type Repo = Schemas["ModuleCardRepo"]
 
 /** linksLine is what a module's card says of its links: "uses 2 modules · used by 3 · UniFFI", or that it has none. */
 export function linksLine(c: Card): string {
-  // A bridge is told by its tool (UniFFI, Tauri); a shared contract by the word, not its file.
+  // A bridge is told by its tool (UniFFI, Tauri); a shared contract and a link scp.yaml declares by the word.
   const via = [
-    ...new Set(c.module.links.filter((l) => l.kind !== "build").map((l) => (l.kind === "contract" ? "contract" : l.via))),
+    ...new Set(
+      c.module.links
+        .filter((l) => l.kind !== "build")
+        .map((l) => (l.kind === "contract" || l.kind === "declared" ? l.kind : l.via)),
+    ),
   ]
   const parts = [
     c.uses > 0 && `uses ${plural(c.uses, "module", "modules")}`,

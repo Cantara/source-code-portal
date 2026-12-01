@@ -19,6 +19,9 @@ const DescriptorKind = "catalog.descriptor"
 
 const descriptorTTL = 24 * time.Hour // pushes notify the job
 
+// descriptorParser is the parser's version: a file read by an older one is read again though its SHA is unchanged (2: modules:).
+const descriptorParser = 2
+
 // descriptorNames are the accepted file names in one location.
 var descriptorNames = [...]string{"scp.yaml", "scp.yml"} //nolint:gochecknoglobals // constant table
 
@@ -50,7 +53,7 @@ func (c *Catalog) runDescriptor(ctx context.Context, j sync.Job) (sync.Result, e
 		d = Descriptor{File: file, Problems: []snapshot.Problem{{Code: "descriptor.too_large",
 			Message: fmt.Sprintf("the file is larger than %d bytes", maxDescriptorBytes)}}}
 		return descriptorResult(snapshot.StateTooLarge, entry.SHA, d, j.Prev)
-	case j.Prev.State == snapshot.StateOK && j.Prev.ContentSHA == entry.SHA:
+	case j.Prev.State == snapshot.StateOK && j.Prev.ContentSHA == entry.SHA && parserOf(j.Prev.Payload) == descriptorParser:
 		return sync.Result{Unchanged: true}, nil
 	}
 	b, err := src.gh.Blob(ctx, owner, name, entry.SHA)
@@ -58,7 +61,7 @@ func (c *Catalog) runDescriptor(ctx context.Context, j sync.Job) (sync.Result, e
 		return sync.Result{}, err
 	}
 	d = ParseDescriptor(b)
-	d.File = file
+	d.File, d.Parser = file, descriptorParser
 	return descriptorResult(snapshot.StateOK, entry.SHA, d, j.Prev)
 }
 
@@ -121,4 +124,13 @@ func publishDescriptor(b *snapshot.Builder, it store.Item, fresh snapshot.Freshn
 		d = Descriptor{}
 	}
 	b.UpdateRepo(it.Repo, func(e *snapshot.RepoEntry) { descriptorFacet.Set(e, d, fresh) })
+}
+
+// parserOf is the parser version a stored descriptor was read with; 0 before versions were kept.
+func parserOf(payload []byte) int {
+	var d struct {
+		Parser int `json:"parser"`
+	}
+	_ = json.Unmarshal(payload, &d)
+	return d.Parser
 }

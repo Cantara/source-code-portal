@@ -100,7 +100,7 @@ func TestServeForPlaywright(t *testing.T) {
 	gh.SetFile(core, "docs/setup.md", "# Setup\n\n## Install\n\nRun it.\n\n## Configure\n\n<script>alert(1)</script>\n")
 	gh.SetFile(sso, "README.md", "# SSO\n")
 	// tool is a repository of several modules (design/manifests.md): a Cargo workspace, a Maven aggregator nested three deep
-	// with a folder name that needs escaping, and a TypeScript site.
+	// with a folder name that needs escaping, and a TypeScript site its scp.yaml declares uses the command line.
 	for f, c := range map[string]string{
 		"Cargo.toml":                            "[workspace]\nmembers = [\"crates/*\"]\n",
 		"crates/core/Cargo.toml":                "[package]\nname = \"tool-core\"\nversion = \"0.3.0\"\n",
@@ -115,6 +115,8 @@ func TestServeForPlaywright(t *testing.T) {
 		"site/tsconfig.json":                    "{}",
 		"crates/core/openapi.json":              "{}",
 		"justfile":                              "build:\n",
+		// What no build file shows: the site runs the command line (MR8b).
+		"scp.yaml": "schema: 1\nmodules:\n  site:\n    uses: [tool-cli]\n",
 	} {
 		gh.SetFile(tool, f, c)
 	}

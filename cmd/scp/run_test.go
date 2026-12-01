@@ -431,6 +431,12 @@ catalog:
 			t.Errorf("metrics lack %s", want)
 		}
 	}
+	// What is derived from other kinds (the hints scp.yaml declares, the tree merged with them) is no data kind of its own.
+	for _, derived := range []string{`kind="module-hints"`, `kind="modules-declared"`} {
+		if strings.Contains(exposition, derived) {
+			t.Errorf("metrics count the derived %s", derived)
+		}
+	}
 	var st struct {
 		Ready   bool
 		Sources []struct {

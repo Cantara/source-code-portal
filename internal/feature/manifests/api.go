@@ -34,7 +34,7 @@ func view(s *snapshot.Snapshot, e *snapshot.RepoEntry, now time.Time) oapi.Manif
 	self := e.Repo.Key()
 	ms, fresh := Of(e)
 	out := oapi.Manifests{Manifests: make([]oapi.Manifest, 0, len(ms)), Freshness: oapi.FreshnessOf(fresh, now),
-		Technology: technology(ms), Uses: []oapi.RepoLink{}, UsedBy: []oapi.RepoLink{}}
+		Technology: technology(e, ms), Uses: []oapi.RepoLink{}, UsedBy: []oapi.RepoLink{}}
 	uses := map[snapshot.RepoKey][]string{}
 	mods, _ := ModulesOf(e)
 	for _, m := range ms {
@@ -99,10 +99,10 @@ func link(s *snapshot.Snapshot, k snapshot.RepoKey, via []string) oapi.RepoLink 
 }
 
 // technology sums up the languages, build tools and toolchain versions of the manifests, in order of first appearance.
-func technology(ms []Manifest) oapi.Technology {
+func technology(e *snapshot.RepoEntry, ms []Manifest) oapi.Technology {
 	t := oapi.Technology{Languages: []string{}, BuildTools: []string{}, Toolchains: []oapi.ToolchainVersions{}}
 	for _, m := range ms {
-		if roleOf(dirOf(m.Path), m.Name) != "" {
+		if aside(roleIn(e, dirOf(m.Path), m.Name)) {
 			continue // samples, docs, tests and the like are not what the repository is made of
 		}
 		if m.Language != "" && !slices.Contains(t.Languages, m.Language) {

@@ -6,6 +6,11 @@ subjects.
 
 ## Unreleased
 
+- **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
+  module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
+  it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or
+  name that matches no module is a problem on the repository page (`module-declared`). It works the same for every reader's modules.
+  Nothing new is read from GitHub; each existing `scp.yaml` is read once more after the upgrade.
 - **A card style.** A product card is drawn in one of four styles: *Full* (as before), *Modules* (the module tree first), *Distilled*
   (people against automation, a tile per repository, the findings as chips) and *Compact* (a few lines). An administrator sets the
   portal's style, and any part over it, in the design mode or in scp.yaml (`card:` on the `products` element); a reader picks their own
