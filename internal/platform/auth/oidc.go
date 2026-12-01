@@ -272,7 +272,7 @@ func (a *Auth) tokenSignIn(w http.ResponseWriter, r *http.Request) {
 		signInError(w, r, "token")
 		return
 	}
-	if err := a.start(w, session{Subject: "token:" + t.Name, Name: t.Name, Token: t.Name}); err != nil {
+	if err := a.start(w, t.session()); err != nil {
 		signInError(w, r, "token")
 		return
 	}

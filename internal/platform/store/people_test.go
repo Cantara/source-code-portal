@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -23,7 +24,7 @@ func TestPeopleSurviveARestart(t *testing.T) {
 	if err := db.PutPersonToken(ctx, tok); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.SetAccess(ctx, Access{Person: "iss#ann", Source: "ghe", Owner: "acme", Repos: []int64{7, 3, 7}}, at); err != nil {
+	if err := db.SetAccess(ctx, Access{Person: "iss#ann", Source: "ghe", Owner: "acme", Sealed: tok.Sealed, Repos: []int64{7, 3, 7}}, at); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.SetAccess(ctx, Access{Person: "iss#bo", Source: "ghe", Owner: "acme", Repos: []int64{9}}, at); err == nil {
@@ -50,13 +51,13 @@ func TestPeopleSurviveARestart(t *testing.T) {
 		t.Errorf("access %+v", access)
 	}
 
-	if err := db.SetTokenState(ctx, "iss#ann", "ghe", "acme", "unauthorized"); err != nil {
+	if err := db.SetTokenState(ctx, "iss#ann", "ghe", "acme", tok.Sealed, "unauthorized"); err != nil {
 		t.Fatal(err)
 	}
 	if _, tokens, access, _ := db.People(ctx); len(access) != 0 || tokens[0].State != "unauthorized" || !tokens[0].ListedAt.IsZero() {
 		t.Errorf("after a refusal: tokens %+v, access %+v", tokens, access)
 	}
-	if err := db.SetAccess(ctx, Access{Person: "iss#ann", Source: "ghe", Owner: "acme", Repos: []int64{3}}, at); err != nil {
+	if err := db.SetAccess(ctx, Access{Person: "iss#ann", Source: "ghe", Owner: "acme", Sealed: tok.Sealed, Repos: []int64{3}}, at); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.PutPersonToken(ctx, tok); err != nil {
@@ -72,4 +73,33 @@ func TestPeopleSurviveARestart(t *testing.T) {
 		t.Errorf("after removal: %+v %+v", tokens, access)
 	}
 	_ = db.Close()
+}
+
+// A listing that ends after the person linked another token speaks for the old one: neither its list nor its refusal reaches the
+// new token's row, which a restart would load.
+func TestAnOldTokensListingNeverReachesItsSuccessor(t *testing.T) {
+	db, _ := openTemp(t)
+	ctx := t.Context()
+	at := time.Unix(1_800_000_000, 0)
+	old := PersonToken{Person: "iss#ann", Source: "ghe", Owner: "acme", Sealed: []byte{1}, CreatedAt: at, State: "ok"}
+	if err := db.PutPerson(ctx, Person{ID: "iss#ann", FirstAt: at, LastAt: at}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.PutPersonToken(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	renewed := old
+	renewed.Sealed = []byte{2}
+	if err := db.PutPersonToken(ctx, renewed); err != nil { // linked while the old token was being listed
+		t.Fatal(err)
+	}
+	if err := db.SetAccess(ctx, Access{Person: "iss#ann", Source: "ghe", Owner: "acme", Sealed: old.Sealed, Repos: []int64{7}}, at); !errors.Is(err, ErrNoPersonToken) {
+		t.Errorf("the old token's list: %v", err)
+	}
+	if err := db.SetTokenState(ctx, "iss#ann", "ghe", "acme", old.Sealed, "unauthorized"); !errors.Is(err, ErrNoPersonToken) {
+		t.Errorf("the old token's refusal: %v", err)
+	}
+	if _, tokens, access, _ := db.People(ctx); len(tokens) != 1 || tokens[0].State != "ok" || !tokens[0].ListedAt.IsZero() || len(access) != 0 {
+		t.Errorf("the new token's row took the old one's outcome: tokens %+v, access %+v", tokens, access)
+	}
 }

@@ -18,7 +18,9 @@ only.** A person who already runs `scp serve` with a token file is unaffected.
   derived (HKDF) from a 32-byte vault key, with the row's id, source and kind as additional data, so a value moved to another row
   does not open. The vault key lives in the operating system's keychain (macOS Keychain, the Secret Service on Linux, the Credential
   Manager on Windows); where there is none (a server without a desktop) it is a file `vault.key` (0600) in the directory and the wizard
-  says so. The token is never written to a log, a status page, a snapshot or an API answer.
+  says so. A key in the keychain leaves the empty mark `vault.keychain`; with the mark, a keychain that answers with an error
+  (locked, no desktop bus) stops the run with that error instead of making a new key that would leave every credential unreadable
+  (`vault.OpenKey`). The token is never written to a log, a status page, a snapshot or an API answer.
 - **Signing in to GitHub**, in the wizard:
   1. *The host*: `github.com` (the default), a GitHub Enterprise Server (`https://host`, REST at `https://host/api/v3/`), or a
      GHE.com tenant (`https://<name>.ghe.com`, REST at `https://api.<name>.ghe.com/`).

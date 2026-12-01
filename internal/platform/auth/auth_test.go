@@ -286,6 +286,16 @@ func TestTokens(t *testing.T) {
 	if _, body := p.get(t, "/"); body != "/ token ci  staff" {
 		t.Errorf("token session: %q", body)
 	}
+	// A token's session is the token's secret's: the same name with the secret replaced (a leaked token rotated, the file replaced
+	// and the portal restarted) ends it, and the same secret keeps it.
+	p.auth, _ = New(Options{SessionKey: key(), SessionTTL: time.Hour, PublicURL: p.URL, Tokens: []Token{{Name: "ci", Secret: []byte(secret), Admin: true}}})
+	if _, body := p.get(t, "/"); body != "/ token ci  " {
+		t.Errorf("the same secret's session: %q", body)
+	}
+	p.auth, _ = New(Options{SessionKey: key(), SessionTTL: time.Hour, PublicURL: p.URL, Tokens: []Token{{Name: "ci", Secret: []byte(strings.Repeat("r", 40)), Admin: true}}})
+	if _, body := p.get(t, "/"); body != "/    " {
+		t.Errorf("a rotated token's session: %q", body)
+	}
 	// The token is looked up on every request: without it the session ends.
 	p.auth, _ = New(Options{SessionKey: key(), SessionTTL: time.Hour, PublicURL: p.URL})
 	if _, body := p.get(t, "/"); body != "/    " {

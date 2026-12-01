@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -83,6 +84,12 @@ type token struct {
 	digest [sha256.Size]byte
 }
 
+// session is the session a sign-in with t opens: it names the token and holds its secret's digest (sealed, never readable outside the
+// server), so replacing the token's secret ends every session it opened.
+func (t token) session() session {
+	return session{Subject: "token:" + t.Name, Name: t.Name, Token: t.Name, TokenSum: hex.EncodeToString(t.digest[:])}
+}
+
 // session is what the session cookie holds.
 type session struct {
 	Issuer   string   `json:"iss,omitempty"`
@@ -92,6 +99,7 @@ type session struct {
 	Name     string   `json:"name,omitempty"`
 	Groups   []string `json:"groups,omitempty"`
 	Token    string   `json:"tok,omitempty"`   // a token's sign-in: the token is looked up on every request, so removing it ends the session
+	TokenSum string   `json:"tsum,omitempty"`  // the token's secret's digest at sign-in: replacing the secret ends the session
 	Began    int64    `json:"began,omitempty"` // when the person signed in: a renewed session keeps it, and ends sessionMax after it
 	Issued   int64    `json:"iat"`
 	Expires  int64    `json:"exp"`
@@ -180,7 +188,7 @@ func (a *Auth) Identify(w http.ResponseWriter, r *http.Request) (httpapi.Identit
 	id := s.identity()
 	if s.Token != "" {
 		t, ok := a.named(s.Token)
-		if !ok {
+		if !ok || subtle.ConstantTimeCompare([]byte(t.session().TokenSum), []byte(s.TokenSum)) != 1 {
 			a.clear(w, a.session)
 			return httpapi.Identity{}, false, nil
 		}

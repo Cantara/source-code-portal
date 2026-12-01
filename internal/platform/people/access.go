@@ -65,7 +65,8 @@ func (p *People) listDue(ctx context.Context) time.Duration {
 	p.mu.Lock()
 	for id, pp := range p.people {
 		for sl, t := range pp.tokens {
-			if t.State != "ok" {
+			// A token of a source the configuration no longer names stays stored, unlisted: there is no source to ask with.
+			if _, configured := p.sources[sl.source]; !configured || t.State != "ok" {
 				continue
 			}
 			at := t.ListedAt.Add(p.o.Refresh)
@@ -150,7 +151,7 @@ func (p *People) list(ctx context.Context, d due) (again bool) {
 	}
 	slices.Sort(ids)
 	now := p.o.Now()
-	if err := p.o.Store.SetAccess(ctx, store.Access{Person: d.person, Source: d.slot.source, Owner: d.slot.owner, Repos: ids}, now); err != nil {
+	if err := p.o.Store.SetAccess(ctx, store.Access{Person: d.person, Source: d.slot.source, Owner: d.slot.owner, Sealed: d.token.Sealed, Repos: ids}, now); err != nil {
 		if !errors.Is(err, store.ErrNoPersonToken) && ctx.Err() == nil { // a token removed meanwhile keeps nothing
 			p.o.Log.Error("a person's repositories could not be kept", "err", err)
 		}
@@ -174,7 +175,8 @@ func (p *People) list(ctx context.Context, d due) (again bool) {
 
 // refused records that GitHub refused a token (state) and drops what it read.
 func (p *People) refused(ctx context.Context, d due, state string) {
-	if err := p.o.Store.SetTokenState(ctx, d.person, d.slot.source, d.slot.owner, state); err != nil && ctx.Err() == nil {
+	if err := p.o.Store.SetTokenState(ctx, d.person, d.slot.source, d.slot.owner, d.token.Sealed, state); err != nil && ctx.Err() == nil &&
+		!errors.Is(err, store.ErrNoPersonToken) { // a token replaced meanwhile keeps its own state
 		p.o.Log.Error("a refused token could not be recorded", "err", err)
 	}
 	p.mu.Lock()

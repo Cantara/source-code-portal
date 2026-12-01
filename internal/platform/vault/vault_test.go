@@ -214,6 +214,33 @@ func TestOpenKey(t *testing.T) {
 			t.Errorf("second open: %q %v", where, err)
 		}
 	})
+	t.Run("a keychain that held the key and cannot be read once is an error, not a new key", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "scp")
+		ring := &fakeRing{}
+		k1, _, err := OpenKey(dir, ring)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Remove(filepath.Join(dir, "vault.keychain")); err != nil { // a key put in the keychain before the marker was kept
+			t.Fatal(err)
+		}
+		if _, _, err := OpenKey(dir, ring); err != nil {
+			t.Fatal(err)
+		}
+		ring.getErr = errors.New("the keychain is locked") // a run over SSH, or a session without its desktop bus
+		if k, where, err := OpenKey(dir, ring); err == nil {
+			t.Errorf("a new key was made (%q) while the keychain held the old one", where)
+		} else if k != nil {
+			t.Errorf("a key was returned with the error: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(dir, "vault.key")); err == nil {
+			t.Error("a key file was written while the keychain held the key")
+		}
+		ring.getErr = nil
+		if k2, where, err := OpenKey(dir, ring); err != nil || where != InKeychain || !bytes.Equal(k1, k2) {
+			t.Errorf("the keychain readable again: %q %v", where, err)
+		}
+	})
 	t.Run("a keychain that refuses to store falls back to the file", func(t *testing.T) {
 		_, where, err := OpenKey(t.TempDir(), &fakeRing{setErr: errors.New("locked")})
 		if err != nil || where != InFile {
