@@ -25,6 +25,10 @@ budget, retries and pauses.
 - Content SHAs are the persisted validators; ETags stay in the GitHub client's memory (github.md): they are bound to a rotating token.
 - A permanent error is recorded on the item, which is next due after 24 h: the item row carries all retry state. A new release
   (`Engine.Release`, the version and build; `meta.release` holds the one that last ran) runs every failed item again at the warm start.
+- A job whose stored output depends on its own version (the manifests' parser, the docs' pipeline and policy, the descriptor's
+  parser) says so with `Spec.Current`: an OK item an older version made is due at the warm start, at backfill priority (so new work
+  and pushes go first and the rate floors pace it), instead of at the time stored with it. An upgrade that changes a parser shows
+  within the rate floors, not a TTL later.
 - Time is `time.Now()`/`time.Timer`; tests use `testing/synctest`: virtual time comes from the bubble.
 
 ## Shapes (minimal Go types/interfaces and table sketches)
@@ -79,6 +83,7 @@ type Spec struct {
 	On      []Event                                                        // events that make this kind due for the repository or source
 	Settle  time.Duration                                                  // the least gap between runs an event causes; 0: none
 	Run     func(ctx context.Context, j Job) (Result, error)
+	Current func(it store.Item) bool                                       // nil: always; false: an older version made it, due at the start
 	Publish func(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) // warm start and live
 }
 type Budget interface{ Remaining(source, owner string) (frac float64, reset time.Time) } // satisfied by *github.Client

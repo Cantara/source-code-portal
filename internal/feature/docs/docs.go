@@ -105,6 +105,13 @@ type payload struct {
 	Docs     []record `json:"docs"`
 }
 
+// current reports whether a stored item was rendered by this pipeline and policy: one an older release rendered is rendered again at
+// the start (an upgrade).
+func current(it store.Item) bool {
+	p := decode(it.Payload)
+	return it.State != snapshot.StateOK || p.Pipeline == pipelineVersion && p.Policy == safehtml.PolicyVersion
+}
+
 func decode(b []byte) payload {
 	var p payload
 	if len(b) == 0 || json.Unmarshal(b, &p) != nil || p.Schema != payloadSchema {
@@ -115,7 +122,8 @@ func decode(b []byte) payload {
 
 // Spec is the per-repository refresh job.
 func (d *Docs) Spec() sync.Spec {
-	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: []sync.Event{sync.EventPush}, Run: d.run, Publish: d.publish}
+	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: []sync.Event{sync.EventPush}, Run: d.run, Publish: d.publish,
+		Current: current}
 }
 
 // file is one document to keep.

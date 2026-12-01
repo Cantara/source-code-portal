@@ -89,6 +89,9 @@ func (e *Engine) newEntry(s *Spec, key, source string, repo snapshot.RepoKey, it
 			en.due = limit // the TTL was shortened since the schedule was stored
 		}
 	}
+	if s.Current != nil && !s.Current(it) { // an older version of the job made it (an upgrade): read again now, behind new work
+		en.due, en.backoff, en.prio = now, false, PrioBackfill
+	}
 	return en
 }
 

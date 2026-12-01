@@ -629,6 +629,36 @@ func TestWarmStartHonoursAShorterTTL(t *testing.T) {
 	})
 }
 
+// An item an older version of its job made (a parser or a pipeline changed in an upgrade) is due at the warm start, not at the time
+// stored with it; an item the job as it is made keeps its schedule.
+func TestWarmStartRunsWhatAnOlderJobMade(t *testing.T) {
+	dir := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		c := &counter{result: Result{Payload: []byte("v1")}}
+		r := newRig(t, dir, nil, 1, sourceSpec(c, time.Hour))
+		r.run()
+		time.Sleep(time.Second)
+		r.stop()
+	})
+	for _, tc := range []struct {
+		current string
+		runs    int32
+	}{{"v1", 0}, {"v2", 1}} {
+		synctest.Test(t, func(t *testing.T) {
+			c := &counter{result: Result{Payload: []byte(tc.current)}}
+			spec := sourceSpec(c, time.Hour)
+			spec.Current = func(it store.Item) bool { return string(it.Payload) == tc.current }
+			r := newRig(t, dir, nil, 1, spec)
+			r.run()
+			time.Sleep(time.Second)
+			if c.n.Load() != tc.runs {
+				t.Errorf("stored v1, the job makes %s: ran %d times at the start, want %d", tc.current, c.n.Load(), tc.runs)
+			}
+			r.stop()
+		})
+	}
+}
+
 func TestNotifySource(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		c := &counter{}

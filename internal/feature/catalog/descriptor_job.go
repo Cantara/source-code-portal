@@ -29,7 +29,10 @@ var descriptorNames = [...]string{"scp.yaml", "scp.yml"} //nolint:gochecknogloba
 // fetched only when its SHA changed.
 func (c *Catalog) DescriptorSpec() sync.Spec {
 	return sync.Spec{Kind: DescriptorKind, Prio: sync.PrioScheduled, TTL: descriptorTTL, On: []sync.Event{sync.EventPush},
-		Run: c.runDescriptor, Publish: publishDescriptor}
+		Run: c.runDescriptor, Publish: publishDescriptor,
+		Current: func(it store.Item) bool {
+			return it.State != snapshot.StateOK || parserOf(it.Payload) == descriptorParser
+		}}
 }
 
 func (c *Catalog) runDescriptor(ctx context.Context, j sync.Job) (sync.Result, error) {
