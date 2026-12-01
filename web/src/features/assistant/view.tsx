@@ -150,9 +150,12 @@ export function AskView() {
           ),
         )}
       </ol>
-      {/* Told once, when the answer is whole: a live transcript would read out every word as it arrives. */}
+      {/* Told once, when the answer is whole: a live transcript would read out every word as it arrives. The last turn only: a
+          failed or stopped answer says why, and an earlier answer is never read out again (a refusal has its own alert). */}
       <p role="status" className="sr-only">
-        {busy ? "" : (shown.findLast((m) => m.role === "assistant" && !m.failed)?.content ?? "")}
+        {busy || refused !== undefined || shown.at(-1)?.role !== "assistant"
+          ? ""
+          : (shown.at(-1)?.failed ?? shown.at(-1)?.content)}
       </p>
       {refused !== undefined && (
         <div className="mt-3">

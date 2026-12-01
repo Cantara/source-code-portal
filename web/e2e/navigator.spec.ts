@@ -88,6 +88,11 @@ test("?sha= selects a commit beyond the first page, or says it is not kept", asy
   await expect(page.getByRole("complementary", { name: "Commit details" })).toBeVisible()
   await expect(page.getByRole("navigation", { name: "Pages", exact: true }).locator("[aria-current=page]")).toHaveText("5") // 451 of 100 a page
 
+  // An address copied when the commit was on another page (the history has grown since) still opens it.
+  await page.goto(`/repos/acme/tool/commits?page=3&sha=${old}`)
+  await expect(row).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("navigation", { name: "Pages", exact: true }).locator("[aria-current=page]")).toHaveText("5")
+
   await page.goto("/repos/acme/tool/commits?sha=deadbeef")
   await expect(page.getByText(/is not in the stored history/)).toBeVisible()
   await expect(page.getByRole("link", { name: "Open it on GitHub" })).toHaveAttribute("href", /\/commit\/deadbeef$/)

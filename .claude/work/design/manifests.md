@@ -76,7 +76,7 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   `manifests.Cards` (each module that counts, in the tree's order, with how many modules of the repository it links to and how many
   link to it), `packages.InDir` and `commits.RepoActivity` (the repository's activity through the lens `work`)). Nothing is read from
   GitHub: a commit is not tied to a module (that would mean its paths, then code), so every card of a repository carries the
-  repository's activity, and the page says so. The web side: `ModulesSwitch` and `ProductModules` in `features/dashboard/products.tsx`,
+  repository's activity, and the page says so. The web side: `ModulesSwitch` and `ProductCard` (with `modules`) in `features/dashboard/products.tsx`,
   the cards in `modules.tsx`; the choice per product in the cookie `scp-module-cards` (ids, the newest 50, the newest choice last), read
   by the server, which prefetches the cards of the products the dashboard still shows with modules so the first render has them. A
   module at the repository's root links to the repository (as the tree does) and names its path `(root)`; the links line names a

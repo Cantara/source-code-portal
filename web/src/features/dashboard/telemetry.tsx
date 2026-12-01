@@ -186,7 +186,8 @@ function pullsSignal(data: Schemas["Dashboard"], now: number): Signal {
     ],
     tone: "text-primary",
     drop: "@max-2xl:hidden",
-    href: "/pulls",
+    // The list the tile counts: people's pull requests when the work that counts leaves automation out.
+    href: has(data.work, "automation") ? "/pulls" : "/pulls?by=people",
   }
 }
 

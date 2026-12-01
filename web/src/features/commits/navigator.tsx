@@ -146,6 +146,13 @@ function Navigator({
     else window.history.replaceState(null, "", url)
   }
 
+  // A selection the page asked by number does not hold (the history grew since the address was copied): the address drops the page,
+  // so the API's `at` finds the page that holds it, or says it is not stored. The next request carries `at`, so this runs once.
+  const stale = data !== undefined && !isPlaceholderData && sha !== undefined && r.at === undefined && found < 0
+  useEffect(() => {
+    if (stale) window.history.replaceState(null, "", path + search({ ...st, page: undefined }, defaultSize))
+  }, [stale, path, st, defaultSize])
+
   // The selection keys move from: the last one chosen, until the URL has caught up with it.
   const moving = useRef<number | undefined>(undefined)
   useEffect(() => {

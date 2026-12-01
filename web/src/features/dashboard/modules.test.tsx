@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import type { Schemas } from "@/lib/api/client"
 import { activity, fresh, http, noPulls, product, server } from "@/test/server"
 import { moduleCardsOf } from "@/lib/preferences"
+import { Elements } from "./elements"
 import { Products } from "./products"
 import { linksLine } from "./modules"
 
@@ -141,6 +142,42 @@ describe("module cards", () => {
     expect(await screen.findByRole("link", { name: "rawdata-client-api" })).toBeInTheDocument()
     expect(screen.getAllByRole("group", { name: /^Show (Rawdata|Plain) as$/ })).toHaveLength(1)
     expect(screen.getByRole("link", { name: "Plain" })).toBeInTheDocument()
+  })
+
+  it("keeps every products element's choice: two elements share one list of module cards", async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get("/groups/{group}/modules", ({ params, response }) => response(200).json({ ...cards, group: params.group })),
+    )
+    const other = { ...group, id: "other", name: "Other" }
+    const data = { groups: [group, other], repoCount: 2, hiddenForks: 0, work: ["hand", "ai"] } as unknown as Schemas["Dashboard"]
+    wrap(
+      <Elements
+        layout={[
+          { kind: "products", groups: ["rawdata"] },
+          { kind: "products", groups: ["other"] },
+        ]}
+        data={data}
+        moduleCards={[]}
+      />,
+    )
+    const [first, second] = screen.getAllByRole("button", { name: "A card per module" })
+    if (!first || !second) throw new Error("two switches")
+    await user.click(first)
+    await user.click(second)
+    const kept = decodeURIComponent(document.cookie.match(/scp-module-cards=([^;]*)/)?.[1] ?? "")
+    expect(moduleCardsOf(kept)).toEqual(["rawdata", "other"])
+  })
+
+  it("keeps the focus on the switch as the card turns into module cards and back", async () => {
+    const user = userEvent.setup()
+    server.use(http.get("/groups/{group}/modules", ({ response }) => response(200).json(cards)))
+    wrap(<Products groups={[group]} repoCount={1} hiddenForks={0} view="cards" work={["hand", "ai"]} now={Date.parse(at)} />)
+    screen.getByRole("button", { name: "A card per module" }).focus()
+    await user.keyboard("{Enter}")
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "A card per module" }))
+    await user.keyboard("{Enter}")
+    expect(document.activeElement?.closest("[role=group]")).toHaveAccessibleName("Show Rawdata as")
   })
 
   it("says how a module links: the modules it uses, the ones using it and the bridges", () => {

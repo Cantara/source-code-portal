@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { http as raw, HttpResponse } from "msw"
 import type { ReactNode } from "react"
@@ -148,6 +148,32 @@ describe("AskView", () => {
     await user.type(await screen.findByLabelText("Your question"), "Q{Enter}")
     expect(await screen.findByRole("alert")).toHaveTextContent("The assistant is busy.")
     expect(screen.getByLabelText("Your question")).toHaveValue("Q")
+  })
+
+  it("tells screen readers the last answer only: a failure is said, an earlier answer never again", async () => {
+    let n = 0
+    server.use(
+      http.get("/assistant", ({ response }) => response(200).json(on)),
+      raw.post(
+        "*/api/v1/assistant/chat",
+        () =>
+          new HttpResponse(
+            body(
+              n++ === 0
+                ? sse(["text", { text: "A1" }], ["done", { usage: { inputTokens: 1, outputTokens: 1 } }])
+                : sse(["error", { code: "overloaded", message: "The assistant is busy." }]),
+            ),
+            { headers: { "Content-Type": "text/event-stream" } },
+          ),
+      ),
+    )
+    show(<AskView />)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText("Your question"), "Q1{Enter}")
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("A1"))
+    await user.type(screen.getByLabelText("Your question"), "Q2{Enter}")
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("The assistant is busy."))
+    expect(screen.getByRole("status")).not.toHaveTextContent("A1")
   })
 
   it("asks an anonymous viewer to sign in", async () => {

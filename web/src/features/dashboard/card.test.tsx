@@ -144,6 +144,12 @@ describe("the product card's style", () => {
     expect(within(card).getByRole("link", { name: "1 finding of Dedupd" })).toHaveAttribute("href", "/groups/dedupd")
   })
 
+  it("counts the findings past the list in the header when the footer is hidden", () => {
+    const many = { ...dedupd, health: { ...product, score: 86, level: "good" as const, findingCount: 5 } }
+    const card = draw({ parts: { exceptions: "list", footer: "hidden" } }, undefined, many)
+    expect(within(card).getByRole("link", { name: "4 more findings of Dedupd" })).toHaveAttribute("href", "/groups/dedupd")
+  })
+
   it("tells screen readers what the member tiles show", () => {
     const card = draw({ style: "distilled" })
     expect(within(card).getByText(/^Repositories: /)).toHaveClass("sr-only")
