@@ -77,7 +77,7 @@ func declaredCount(ms manifests.Modules) int {
 
 func TestLoad1000(t *testing.T) {
 	if race {
-		t.Skip("the load check measures time: it runs without the race detector (make test)")
+		t.Skip("the load check measures time: it runs without the race detector (make measure)")
 	}
 	gh := githubtest.New(t)
 	gh.AddToken("ghp_load")

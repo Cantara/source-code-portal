@@ -40,7 +40,7 @@ import). Hand-editing files and a volume shared between instances stop working: 
 
 - Unit: documents are revisioned, kept across a reopening without a close, refused on a stale revision; a broken document falls back
   with its problem and can be overwritten; no store is read-only; the import takes files once and never overwrites a stored document.
-- `scripts/crash-rehearsal.sh` (in `make rehearse`, part of `make check`): a real instance is killed with SIGKILL the moment an
+- `scripts/crash-rehearsal.sh` (in `make rehearse`, part of `make measure`): a real instance is killed with SIGKILL the moment an
   administrator's layout and announcement saves are acknowledged, GitHub is gone and the imported file removed, and the restarted
   process serves the catalogue and both saves from the store alone.
 - `scripts/upgrade-rehearsal.sh` (same target): the newest release's store migrates, the copy is taken, the older build quarantines

@@ -1,5 +1,5 @@
-# CI runs only quick checks (every job is cut off at 10 minutes). The browser tests (`make e2e`) and the size and time checks of the
-# index and the 1,000-repository load (`make test`) run locally in `make check` before the pull request (P-85).
+# CI runs only quick checks (every job is cut off at 10 minutes). The browser tests (`make e2e`) run locally in `make check` before
+# the pull request (P-85); the size and time checks of the index and the 1,000-repository load are `make measure`, now and then (P-151).
 # The "gate" job sums up the others. Actions are pinned by commit SHA (Renovate updates SHA and comment together);
 # the token is read-only.
 name: ci
