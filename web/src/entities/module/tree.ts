@@ -42,6 +42,7 @@ const roleNotes: Record<string, string> = {
   test: "test kit",
   bench: "load test",
   tools: "tool",
+  "bridge-client": "bridge client",
 }
 
 /** noteOf is what a module's row says beside its name: its role or kind, else its language and build tool. */
@@ -52,8 +53,8 @@ export function noteOf(m: Module): string {
   return [m.language, m.buildTool].filter(Boolean).join(" · ")
 }
 
-/** counted reports whether a module counts: a module (not an aggregator or BOM) without a role. */
-export const counted = (m: Module) => m.kind === "module" && !m.role
+/** counted reports whether a module counts: a module (not an aggregator or BOM) without a role, or a bridge client (MR8b). */
+export const counted = (m: Module) => m.kind === "module" && (!m.role || m.role === "bridge-client")
 
 /** summary is "78 · Rust, Python" for modules: how many, then their languages, the most common first. */
 export function summary(ms: Module[], prefix = ""): string {
@@ -200,8 +201,8 @@ export function build(nodes: Module[], links: Links, limit = true): Node[] | nul
 
 /**
  * bridges are the lines under a tree: the links between languages (UniFFI, a Tauri or napi-rs pair's own half, maturin,
- * wasm-pack), the contracts a module generates from, and a dependency between modules of different languages; one line per module
- * and what links it.
+ * wasm-pack), the contracts a module generates from, the links the repository's scp.yaml declares, and a dependency between modules
+ * of different languages; one line per module and what links it.
  */
 export function bridges(nodes: Module[]): Bridge[] {
   const at = new Map(nodes.map((m) => [m.path, m]))
@@ -216,7 +217,8 @@ export function bridges(nodes: Module[]): Bridge[] {
     const label = (p: string) => at.get(p)?.label || (m.path && p.startsWith(`${m.path}/`) ? p.slice(m.path.length + 1) : p)
     const byVia = new Map<string, string[]>()
     for (const l of shown) {
-      const via = l.kind === "build" ? "" : l.via
+      // A link the repository's scp.yaml declares says so; a bridge names its tool, a contract its file.
+      const via = l.kind === "build" ? "" : l.kind === "declared" ? "declared" : l.via
       byVia.set(via, [...(byVia.get(via) ?? []), label(l.to)])
     }
     for (const [via, to] of byVia) out.push({ from: m.label || m.path, to, via })

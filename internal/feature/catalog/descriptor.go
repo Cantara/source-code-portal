@@ -14,6 +14,7 @@ import (
 	"go.yaml.in/yaml/v4"
 
 	"github.com/cantara/source-code-portal/internal/lib/untrusted"
+	"github.com/cantara/source-code-portal/internal/platform/httpapi/oapi"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 )
 
@@ -21,6 +22,8 @@ const (
 	maxDescriptorBytes = 64 << 10
 	maxDescriptorDepth = 32
 	maxListItems       = 20
+	maxModuleHints     = 50  // entries of modules:
+	maxHintText        = 200 // characters of a path, glob or module name
 )
 
 var (
@@ -30,15 +33,27 @@ var (
 
 // Descriptor is the repository's own scp.yaml. It affects display only.
 type Descriptor struct {
-	Present     bool               `json:"present"`
-	File        string             `json:"file,omitempty"` // ".github/scp.yaml" etc.
-	Title       string             `json:"title,omitempty"`
-	Description string             `json:"description,omitempty"`
-	Lifecycle   string             `json:"lifecycle,omitempty"` // "" | experimental | production | deprecated
-	Owners      []string           `json:"owners,omitempty"`
-	Tags        []string           `json:"tags,omitempty"`
-	Links       []Link             `json:"links,omitempty"`
-	Problems    []snapshot.Problem `json:"problems,omitempty"`
+	Present     bool     `json:"present"`
+	File        string   `json:"file,omitempty"` // ".github/scp.yaml" etc.
+	Title       string   `json:"title,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Lifecycle   string   `json:"lifecycle,omitempty"` // "" | experimental | production | deprecated
+	Owners      []string `json:"owners,omitempty"`
+	Tags        []string `json:"tags,omitempty"`
+	Links       []Link   `json:"links,omitempty"`
+	// Modules are what the repository says of its modules that no build file shows (MR8b, P-142): applied to the tree by
+	// manifests.ModulesOf, never read by this feature.
+	Modules  []ModuleHint       `json:"modules,omitempty"`
+	Problems []snapshot.Problem `json:"problems,omitempty"`
+	Parser   int                `json:"parser,omitempty"` // descriptorParser when read: an older one is read again
+}
+
+// ModuleHint is one entry of scp.yaml's modules: the modules a path or glob names, the role they have and the modules of the same
+// repository they use.
+type ModuleHint struct {
+	Pattern string   `json:"pattern"`
+	Role    string   `json:"role,omitempty"`
+	Uses    []string `json:"uses,omitempty"`
 }
 
 // Link is a titled https link.
@@ -137,6 +152,8 @@ func ParseDescriptor(b []byte) Descriptor {
 			d.Tags = stringList(n, key, tagPattern, "a tag must match "+tagPattern.String(), &d.Problems)
 		case "links":
 			d.Links = links(n, &d.Problems)
+		case "modules":
+			d.Modules = moduleHints(n, &d.Problems)
 		default:
 			d.Problems = append(d.Problems, snapshot.Problem{Pointer: "/" + pointerEscape(untrusted.Text(key, 40)), Code: "field.unknown",
 				Message: "unknown key, ignored"})
@@ -234,4 +251,85 @@ func links(n *yaml.Node, problems *[]snapshot.Problem) []Link {
 
 func pointerEscape(s string) string {
 	return strings.ReplaceAll(strings.ReplaceAll(s, "~", "~0"), "/", "~1")
+}
+
+// moduleHints reads modules: a mapping of a module's path or a glob to {role, uses}. An entry that is not one is dropped with a
+// problem; its neighbours are kept. Whether a pattern or a used module names a module is known only with the tree (manifests).
+func moduleHints(n *yaml.Node, problems *[]snapshot.Problem) []ModuleHint {
+	bad := func(at, msg string) {
+		*problems = append(*problems, snapshot.Problem{Pointer: at, Code: "field.invalid", Message: msg})
+	}
+	if n.Kind != yaml.MappingNode {
+		bad("/modules", "modules must map a module's path or a glob to {role, uses}")
+		return nil
+	}
+	var out []ModuleHint
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		k, v := n.Content[i], n.Content[i+1]
+		at := "/modules/" + pointerEscape(untrusted.Text(k.Value, 60))
+		if len(out) >= maxModuleHints {
+			bad(at, fmt.Sprintf("at most %d entries; the rest are ignored", maxModuleHints))
+			return out
+		}
+		pattern, ok := modulePath(k)
+		if !ok {
+			bad(at, "a key is a module's path or a glob relative to the repository's root, like clients/*")
+			continue
+		}
+		h, msg := moduleHint(v)
+		if msg != "" {
+			bad(at, msg)
+			continue
+		}
+		h.Pattern = pattern
+		out = append(out, h)
+	}
+	return out
+}
+
+// moduleHint reads one entry's value: role, uses or both.
+func moduleHint(v *yaml.Node) (ModuleHint, string) {
+	const shape = "an entry is {role: one of samples, deploy, docs, test, bench, tools, bridge-client; uses: [modules of this repository]}"
+	if v.Kind != yaml.MappingNode || len(v.Content) == 0 {
+		return ModuleHint{}, shape
+	}
+	var h ModuleHint
+	for j := 0; j+1 < len(v.Content); j += 2 {
+		switch key, val := v.Content[j].Value, v.Content[j+1]; key {
+		case "role":
+			if val.Kind != yaml.ScalarNode || !oapi.ModuleRole(val.Value).Valid() {
+				return ModuleHint{}, "role must be one of samples, deploy, docs, test, bench, tools, bridge-client"
+			}
+			h.Role = val.Value
+		case "uses":
+			if val.Kind != yaml.SequenceNode || len(val.Content) == 0 || len(val.Content) > maxListItems {
+				return ModuleHint{}, fmt.Sprintf("uses must be a list of 1 to %d modules of this repository", maxListItems)
+			}
+			for _, u := range val.Content {
+				p, ok := modulePath(u)
+				if !ok {
+					return ModuleHint{}, "a used module is its path or its name, like rawdata-bridge"
+				}
+				if !slices.Contains(h.Uses, p) {
+					h.Uses = append(h.Uses, p)
+				}
+			}
+		default:
+			return ModuleHint{}, shape
+		}
+	}
+	return h, ""
+}
+
+// modulePath reads a module's path, glob or name: one plain line, relative, without "..".
+func modulePath(n *yaml.Node) (string, bool) {
+	if n.Kind != yaml.ScalarNode {
+		return "", false
+	}
+	v := strings.Trim(n.Value, "/")
+	clean := untrusted.Text(v, maxHintText+1)
+	if v == "" || clean != v || len(v) > maxHintText || strings.HasPrefix(n.Value, "/") || slices.Contains(strings.Split(v, "/"), "..") {
+		return "", false
+	}
+	return v, true
 }

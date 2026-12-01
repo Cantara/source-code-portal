@@ -299,7 +299,7 @@ func (s *server) registerJobs(cfg config.Config, d deps, rd readers, cat *catalo
 		}
 		return snapshot.Repo{}, false
 	}
-	specs := []sync.Spec{cat.Spec(), commits.New(rd.fetchers).Spec(), documents.Spec(), cat.DescriptorSpec(),
+	specs := []sync.Spec{cat.Spec(), commits.New(rd.fetchers).Spec(), documents.Spec(), withModuleHints(cat.DescriptorSpec()),
 		releases.New(rd.releaseFetchers).Spec(), manifests.New(rd.manifestTrees).Spec(), newPackages(cfg.Packages, rd.packageTrees, d, catalogued).Spec()}
 	if cfg.Features.Pulls {
 		specs = append(specs, pulls.New(rd.openPulls, pulls.Options{Repo: catalogued}).Spec())

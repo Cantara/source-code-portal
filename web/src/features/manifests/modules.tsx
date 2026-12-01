@@ -183,7 +183,7 @@ export function ModuleView({ owner, name, path }: { owner: string; name: string;
                   label="Uses"
                   refs={m.links
                     .filter((l) => nodes.some((x) => x.path === l.to))
-                    .map((l) => ({ path: l.to, label: labelOf(l.to) }))}
+                    .map((l) => ({ path: l.to, label: labelOf(l.to), kind: l.kind }))}
                   href={(p) => modulePath(o, n, p)}
                 />
                 <Refs label="Used in" refs={data.usedIn} href={(p) => modulePath(o, n, p)} />
@@ -262,6 +262,12 @@ function Refs({ label, refs, href }: { label: string; refs: Schemas["ModuleRef"]
               <Link href={href(r.path)} className="break-all hover:underline">
                 {r.label}
               </Link>
+              {r.kind === "declared" && (
+                <span className="text-muted-foreground" title="The repository's scp.yaml declares it; no build file shows it">
+                  {" "}
+                  · declared
+                </span>
+              )}
             </li>
           ))}
         </ul>

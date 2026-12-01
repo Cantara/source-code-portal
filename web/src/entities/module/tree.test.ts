@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Schemas } from "@/lib/api/client"
-import { bridges, build, type Links, type Node } from "./tree"
+import { bridges, build, counted, noteOf, type Links, type Node } from "./tree"
 
 type Module = Schemas["Module"]
 
@@ -119,5 +119,22 @@ describe("the card's tree", () => {
       { from: "control-plane", to: ["src-tauri"], via: "Tauri" },
       { from: "web", to: ["api-server"], via: "openapi.json" },
     ])
+  })
+
+  it("draws the links scp.yaml declares as declared, and a bridge client as a module that counts", () => {
+    const ns = [
+      mod("rawdata-bridge", { language: "Java", buildTool: "Maven" }),
+      ...["go", "rust"].map((l) =>
+        mod(`clients/${l}`, { role: "bridge-client", links: [{ to: "rawdata-bridge", kind: "declared", via: "scp.yaml" }] }),
+      ),
+    ]
+    expect(bridges(ns)).toEqual([
+      { from: "go", to: ["rawdata-bridge"], via: "declared" },
+      { from: "rust", to: ["rawdata-bridge"], via: "declared" },
+    ])
+    const client = ns[1] as Module
+    expect(counted(client)).toBe(true)
+    expect(noteOf(client)).toBe("bridge client")
+    expect(counted(mod("tests/it", { role: "test" }))).toBe(false)
   })
 })

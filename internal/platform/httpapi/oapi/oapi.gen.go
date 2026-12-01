@@ -871,18 +871,21 @@ func (e ModuleKind) Valid() bool {
 
 // Defines values for ModuleRole.
 const (
-	ModuleRoleBench   ModuleRole = "bench"
-	ModuleRoleDeploy  ModuleRole = "deploy"
-	ModuleRoleDocs    ModuleRole = "docs"
-	ModuleRoleSamples ModuleRole = "samples"
-	ModuleRoleTest    ModuleRole = "test"
-	ModuleRoleTools   ModuleRole = "tools"
+	ModuleRoleBench        ModuleRole = "bench"
+	ModuleRoleBridgeClient ModuleRole = "bridge-client"
+	ModuleRoleDeploy       ModuleRole = "deploy"
+	ModuleRoleDocs         ModuleRole = "docs"
+	ModuleRoleSamples      ModuleRole = "samples"
+	ModuleRoleTest         ModuleRole = "test"
+	ModuleRoleTools        ModuleRole = "tools"
 )
 
 // Valid indicates whether the value is a known member of the ModuleRole enum.
 func (e ModuleRole) Valid() bool {
 	switch e {
 	case ModuleRoleBench:
+		return true
+	case ModuleRoleBridgeClient:
 		return true
 	case ModuleRoleDeploy:
 		return true
@@ -901,19 +904,46 @@ func (e ModuleRole) Valid() bool {
 
 // Defines values for ModuleLinkKind.
 const (
-	Bridge   ModuleLinkKind = "bridge"
-	Build    ModuleLinkKind = "build"
-	Contract ModuleLinkKind = "contract"
+	ModuleLinkKindBridge   ModuleLinkKind = "bridge"
+	ModuleLinkKindBuild    ModuleLinkKind = "build"
+	ModuleLinkKindContract ModuleLinkKind = "contract"
+	ModuleLinkKindDeclared ModuleLinkKind = "declared"
 )
 
 // Valid indicates whether the value is a known member of the ModuleLinkKind enum.
 func (e ModuleLinkKind) Valid() bool {
 	switch e {
-	case Bridge:
+	case ModuleLinkKindBridge:
 		return true
-	case Build:
+	case ModuleLinkKindBuild:
 		return true
-	case Contract:
+	case ModuleLinkKindContract:
+		return true
+	case ModuleLinkKindDeclared:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleRefKind.
+const (
+	ModuleRefKindBridge   ModuleRefKind = "bridge"
+	ModuleRefKindBuild    ModuleRefKind = "build"
+	ModuleRefKindContract ModuleRefKind = "contract"
+	ModuleRefKindDeclared ModuleRefKind = "declared"
+)
+
+// Valid indicates whether the value is a known member of the ModuleRefKind enum.
+func (e ModuleRefKind) Valid() bool {
+	switch e {
+	case ModuleRefKindBridge:
+		return true
+	case ModuleRefKindBuild:
+		return true
+	case ModuleRefKindContract:
+		return true
+	case ModuleRefKindDeclared:
 		return true
 	default:
 		return false
@@ -2432,7 +2462,7 @@ type Module struct {
 	// Readme Its directory holds a README.md
 	Readme bool `json:"readme"`
 
-	// Role From its directory or a test kit's name; absent when none. A module with a role is not counted
+	// Role From its directory or a test kit's name, or as the repository's scp.yaml declares it (modules:); absent when none. A module with a role is not counted, but a bridge-client (a client that runs another module of the repository) is
 	Role       *ModuleRole       `json:"role,omitempty"`
 	Toolchains []ModuleToolchain `json:"toolchains"`
 	Version    string            `json:"version"`
@@ -2441,7 +2471,7 @@ type Module struct {
 // ModuleKind defines model for Module.Kind.
 type ModuleKind string
 
-// ModuleRole From its directory or a test kit's name; absent when none. A module with a role is not counted
+// ModuleRole From its directory or a test kit's name, or as the repository's scp.yaml declares it (modules:); absent when none. A module with a role is not counted, but a bridge-client (a client that runs another module of the repository) is
 type ModuleRole string
 
 // ModuleCard defines model for ModuleCard.
@@ -2510,24 +2540,29 @@ type ModuleDetail struct {
 
 // ModuleLink defines model for ModuleLink.
 type ModuleLink struct {
-	// Kind build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from
+	// Kind build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from; declared: the repository's scp.yaml says this module uses the other (modules: uses), which no build file shows
 	Kind ModuleLinkKind `json:"kind"`
 
 	// To The path of a module of the same repository; for a pair's half (a Tauri app's src-tauri, a napi-rs package's native crate), the directory joined into the module
 	To string `json:"to"`
 
-	// Via What links them: a dependency's name, the bridge, or the contract's file
+	// Via What links them: a dependency's name, the bridge, the contract's file, or scp.yaml
 	Via string `json:"via"`
 }
 
-// ModuleLinkKind build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from
+// ModuleLinkKind build: a dependency; bridge: between languages (UniFFI, Tauri, napi-rs, maturin, wasm-pack); contract: an API contract the other module holds and this one generates from; declared: the repository's scp.yaml says this module uses the other (modules: uses), which no build file shows
 type ModuleLinkKind string
 
 // ModuleRef defines model for ModuleRef.
 type ModuleRef struct {
-	Label string `json:"label"`
-	Path  string `json:"path"`
+	// Kind In usedIn: how the other module links to this one; absent elsewhere
+	Kind  *ModuleRefKind `json:"kind,omitempty"`
+	Label string         `json:"label"`
+	Path  string         `json:"path"`
 }
+
+// ModuleRefKind In usedIn: how the other module links to this one; absent elsewhere
+type ModuleRefKind string
 
 // ModuleToolchain defines model for ModuleToolchain.
 type ModuleToolchain struct {

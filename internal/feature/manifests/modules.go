@@ -101,7 +101,11 @@ func (ms Modules) Node(p string) (Module, bool) {
 	return ms.Nodes[i], true
 }
 
-func counted(m Module) bool { return m.Kind == KindModule && m.Role == "" }
+// counted reports whether a module counts: a module (not an aggregator or BOM) without a role, or a bridge client, which is a module
+// of its own that runs another.
+func counted(m Module) bool {
+	return m.Kind == KindModule && (m.Role == "" || m.Role == RoleBridgeClient)
+}
 
 // families name the build files that may be a member of a file that lists members, by the lister's base name.
 var families = map[string][]string{ //nolint:gochecknoglobals // fixed table

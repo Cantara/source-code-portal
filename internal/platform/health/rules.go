@@ -219,4 +219,6 @@ var modules = []Kind{ //nolint:gochecknoglobals // fixed table
 		Action: Action{"Move vendored or generated build files into a vendor or testdata folder", ""}},
 	{Code: "module-partial", Label: "Read in part", About: "The repository has more build files than one read takes; the rest are read in the next minutes.",
 		Action: Action{"Wait for the next read", ""}},
+	{Code: "module-declared", Label: "Declared module not found", About: "The repository's scp.yaml (modules:) names a module, by path, glob or name, that no build file makes, or a name several modules share.",
+		Action: Action{"Name the module by its directory in scp.yaml", ""}},
 }

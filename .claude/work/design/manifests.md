@@ -1,5 +1,5 @@
 # Package manifests and modules
-Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137; native and the rest: MR7, P-138; a card per module: MR8, P-140). Binding order: ../plan.md > this note.
+Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages and the links between them: MR3, P-134; Gradle, sbt and .NET: MR4, P-135; Apple: MR5, P-136; Ruby, PHP, Dart, Elixir and Deno: MR6, P-137; native and the rest: MR7, P-138; a card per module: MR8, P-140; what the repository declares: MR8b, P-142). Binding order: ../plan.md > this note.
 
 ## Scope
 - `internal/feature/manifests` (feature): per repository, the build files read as untrusted input, the technology they state
@@ -78,6 +78,15 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   by the server, which prefetches the cards of the products the dashboard still shows with modules so the first render has them. A
   module at the repository's root links to the repository (as the tree does) and names its path `(root)`; the links line names a
   bridge by its tool and a shared contract by the word `contract`, never its file.
+- What the repository declares (MR8b, P-142): its own `scp.yaml`'s `modules:` (`catalog.ParseDescriptor`, `ModuleHint`: a path or
+  glob, a `role`, `uses`; 50 entries, 20 uses, 200 characters a value) is handed to manifests each time the descriptor is published
+  (`cmd/scp/hints.go`, `withModuleHints`, `manifests.SetHints`, the facet `module-hints`) and applied as the tree is read
+  (`ModulesOf`, `declared` in `hints.go`): every reader sees the same tree. A role replaces the path's (`roleIn` also places the
+  build files for the dependency index, the language and the technology); a used module (its path, else the one module of that
+  name or label) is a link of kind `declared`, via `scp.yaml`; a pattern or name that matches no module, or a name several share,
+  is the problem `module-declared`. `bridge-client` counts as a module (`counted`). The descriptor's parser version
+  (`descriptorParser`) makes each existing scp.yaml read once more; nothing else is asked of GitHub. A module page's `usedIn` carries
+  each link's kind, so *declared* shows there.
 - Declared dependencies only: no lockfiles, no registry lookups, no build tools run. The manifest says what the repository asks for.
 - One recursive tree call on `HEAD` finds the files (`github.FilesWhere`: the build files and the files read for their presence only, with ETag, so an unchanged tree costs nothing); a blob is fetched
   only when its SHA changed or the parser version moved. The tree streams and only the files of the searched directories are kept, so
