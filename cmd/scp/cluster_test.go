@@ -185,12 +185,15 @@ catalog:
 	}
 	waitFor("both instances loaded", func() bool { return loaded(leader) && loaded(follower) })
 
-	// Each GitHub call once: the cold start of two instances is the ledger of one.
+	// Each GitHub answer once: the cold start of two instances is the ledger of one. A follower that asked would ask with an empty ETag
+	// cache of its own, so a call it repeated shows as a second answer with a body. A 304 is a job revalidating what another job of
+	// the same instance read (the docs, manifests and packages jobs each read the recursive tree), and how many of those fall before
+	// this point depends on timing, so they may repeat.
 	ledger := gh.Ledger()
 	seen := map[string]int{}
 	for _, l := range ledger {
 		// A GraphQL call names its repository in its body, not its path: each repository's stats query reads the same here.
-		if !strings.HasPrefix(l, "POST /graphql ") {
+		if !strings.HasPrefix(l, "POST /graphql ") && !strings.HasSuffix(l, " 304") {
 			seen[l]++
 		}
 	}
