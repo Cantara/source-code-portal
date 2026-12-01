@@ -4,7 +4,13 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
-## Unreleased
+## 2.3.0
+
+Modules: a repository that holds several projects is read as a tree of modules in some 30 build systems, drawn on the product's
+card, in a Modules panel and on a page per module, or as a card per module; a product card in one of four styles. And the fixes of
+a full code review of the Go server and the web UI, two of them critical for privacy. No configuration key is required, the store's
+schema does not change, and nothing new is asked of GitHub. After the upgrade every repository's build files and documents are read
+once more (new parser versions), and sessions signed in with a bearer token sign in again once.
 
 - Internal: `make check` no longer runs the 1,000-repository load, the index-size check or the rehearsals; they are `make measure`,
   run before a release and after a change to the store, the snapshot or the search index. The gate takes about half the time (2 min 50 s locally, from about 5½).
