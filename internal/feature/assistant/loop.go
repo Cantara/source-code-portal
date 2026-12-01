@@ -104,7 +104,7 @@ func (a *Assistant) answer(w http.ResponseWriter, r *http.Request, history []llm
 	})
 
 	u, code, err := a.run(ctx, s, history)
-	if errors.Is(context.Cause(ctx), errTooLong) && r.Context().Err() == nil { // the provider stalled: told as the network failing
+	if err != nil && errors.Is(context.Cause(ctx), errTooLong) && r.Context().Err() == nil { // the provider stalled: told as the network failing
 		code, err = a.fail(llm.CodeNetwork)
 	}
 	if code == "" {
