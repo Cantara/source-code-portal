@@ -402,7 +402,7 @@ is kept in the reader's browser, never on the server. Settings also hold the pro
 people against automation as a bar, or one line), the people and the last change, the repositories changed last (in a line or as a
 list), a tile per repository, the modules (each monorepo's tree, or a line each), the findings (a list or chips) and what the members
 share. Four styles choose them: *Full* (every part, the default), *Modules* (the module tree first, no recent repositories or
-findings, their count in the footer), *Distilled* (people against automation, the repositories as tiles, the findings as chips) and *Compact* (a few lines). Findings a card does not draw are always counted: chips end with *+N*, a hidden list leaves *N findings* in the footer. The card style is the dashboard's: on */present* the products are tiles, and `card` is refused there. In the
+findings, their count in the footer), *Distilled* (people against automation, the repositories as tiles, the findings as chips) and *Compact* (a few lines). Every style counts the findings it does not draw: chips end with *+N*, a hidden list leaves *N findings* in the footer (parts set to hide both the findings and the footer hide the count too). The card style is the dashboard's: on */present* the products are tiles, and `card` is refused there. In the
 design mode an administrator picks the style for the products element and may draw any part otherwise (*Parts of the card*); in
 Settings a reader picks a style of their own, which replaces the portal's until they choose *As the portal's default* again. In
 scp.yaml: `{kind: products, card: {style: modules, parts: {recent: list}}}`.
