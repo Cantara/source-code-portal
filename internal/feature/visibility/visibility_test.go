@@ -1,6 +1,7 @@
 package visibility
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -229,7 +230,7 @@ func TestAdminReadsPreviewsAndSaves(t *testing.T) {
 	s := Open(t.Context(), openStore(t), Empty(), func() { changed++ }, quiet)
 	v := view(t, s)
 	mux := http.NewServeMux()
-	for _, r := range s.Routes("https://scp.example", func() *snapshot.Snapshot { return v }, quiet) {
+	for _, r := range s.Routes("https://scp.example", func() *snapshot.Snapshot { return v }, nil, quiet) {
 		mux.Handle(r.Pattern, r.Handler)
 	}
 	if rec := call(mux, http.MethodGet, AdminPath, "", false); rec.Code == http.StatusOK {
@@ -291,6 +292,42 @@ func TestAdminReadsPreviewsAndSaves(t *testing.T) {
 	}
 	if s.Doc().Repos["acme/w"].Audience != NoOne {
 		t.Error("the save is in force")
+	}
+}
+
+// An admin with a list of their own (scp enterprise) is shown only the repositories they read, and the choices on them; a save keeps
+// the choices another admin made on the others as they are.
+func TestAnAdminSeesOnlyWhatTheyRead(t *testing.T) {
+	s := Open(t.Context(), openStore(t), Empty(), nil, quiet)
+	v := view(t, s)
+	save(t, s, `{"repos":{"acme/secret":{"audience":"no-one"},"acme/x":{"audience":"signed-in"}}}`)
+	reads := func(context.Context) func(snapshot.RepoKey) bool {
+		return func(k snapshot.RepoKey) bool { return k == "acme/x" || k == "acme/z" }
+	}
+	mux := http.NewServeMux()
+	for _, r := range s.Routes("https://scp.example", func() *snapshot.Snapshot { return v }, reads, quiet) {
+		mux.Handle(r.Pattern, r.Handler)
+	}
+	rec := call(mux, http.MethodGet, AdminPath, "", true)
+	var body adminBody
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("read: %d %s", rec.Code, rec.Body)
+	}
+	for _, name := range []string{"acme/secret", "acme/y", "acme/w"} {
+		if strings.Contains(rec.Body.String(), name) {
+			t.Errorf("the admin reads %s: %s", name, rec.Body)
+		}
+	}
+	if len(body.Tree) != 2 || len(body.Tree[0].Repos) != 1 || len(body.Ungrouped) != 0 || body.Counts != (Counts{Everyone: 1, SignedIn: 1}) {
+		t.Errorf("the list: %s", rec.Body)
+	}
+	origin := []string{"Cookie", "s=1", "Origin", "https://scp.example"}
+	if rec := call(mux, http.MethodPut, AdminPath, `{"repos":{"acme/z":{"audience":"signed-in"},"acme/y":{"audience":"no-one"}},"revision":"`+body.Revision+`"}`, true, origin...); rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body)
+	}
+	// acme/y, which the admin does not read, was typed into the save: it is not stored.
+	if d := s.Doc().Repos; d["acme/secret"].Audience != NoOne || d["acme/z"].Audience != SignedIn || len(d) != 2 {
+		t.Errorf("the save dropped or kept the wrong choices: %+v", d)
 	}
 }
 

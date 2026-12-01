@@ -297,6 +297,34 @@ func TestClientAsksConditionally(t *testing.T) {
 	}
 }
 
+// A parent POM is part of a package's name too: a private repository's parent chain is read only from the repositories its
+// build files name and the configured ones, never from Maven Central, and neither is anything when packages.public is off.
+func TestAParentPOMIsNeverAskedOfAPublicRegistryForAPrivateRepository(t *testing.T) {
+	files := repo{"pom.xml": `<project><parent><groupId>com.secret</groupId><artifactId>secret-parent</artifactId><version>3</version></parent>
+		<artifactId>secret-svc</artifactId></project>`}
+	for name, c := range map[string]struct {
+		public bool
+		repo   snapshot.Repo
+	}{
+		"private":         {true, snapshot.Repo{Visibility: "private"}},
+		"internal":        {true, snapshot.Repo{Visibility: "internal"}},
+		"public, not set": {false, snapshot.Repo{Visibility: "public"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			reg := newRegistry(t) // Maven Central is its /maven2/
+			p := New(map[string]GitHub{"gh": files}, Options{Providers: []Provider{Maven{Central: reg.URL + "/maven2/"}},
+				Client: NewClient(reg.Client().Transport, nil, nil), Public: c.public,
+				Repo: func(snapshot.RepoKey) (snapshot.Repo, bool) { return c.repo, true }})
+			run(t, p, store.Item{})
+			for _, asked := range reg.ledger() {
+				if strings.HasPrefix(asked, "/maven2/") {
+					t.Errorf("Maven Central was asked: %s", asked)
+				}
+			}
+		})
+	}
+}
+
 func TestAPrivateRepositoryNeverNamesItsPackagesToAPublicRegistry(t *testing.T) {
 	reg := newRegistry(t) // the public registries are its /maven2/ and /npm/
 	reg.set("/releases/org/example/secret/maven-metadata.xml", `<metadata><versioning><release>2.0</release></versioning></metadata>`)

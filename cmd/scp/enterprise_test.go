@@ -353,6 +353,21 @@ func TestEnterpriseTwoPeople(t *testing.T) {
 	waitFor(bo, "/api/v1/repos/acme/xk-bo", "xk-bo change")
 	waitFor(ada, "/api/v1/repos/acme/inner", "inner change")
 
+	// Every signed-in person sees private repositories through their own list, so each is a private viewer, admin or not: no
+	// analytics tracker on their pages, an audit line for their reads.
+	if _, b := call(t, bo, http.MethodGet, public+"/api/v1/me", ""); !strings.Contains(b, `"private":true`) || strings.Contains(b, `"admin":true`) {
+		t.Errorf("Bo, signed in, is not a private viewer: %s", b)
+	}
+	// An admin chooses who sees what among the repositories their own tokens read, never the others' (design/enterprise.md:
+	// decided in one place).
+	if code, b := call(t, ada, http.MethodGet, public+"/api/v1/admin/visibility", ""); code != http.StatusOK || strings.Contains(b, "xk-bo") ||
+		!strings.Contains(b, "zq-ada") {
+		t.Errorf("Ada's Who sees what: %d %.400s", code, b)
+	}
+	if code, b := call(t, ada, http.MethodPost, public+"/api/v1/admin/visibility/preview", `{"groups":{},"repos":{},"rules":[],"revision":""}`, same...); code != http.StatusOK || strings.Contains(b, "xk-bo") {
+		t.Errorf("Ada's preview of who sees what: %d %.400s", code, b)
+	}
+
 	// A repository archived on GitHub is retired in its reader's view, as in every mode: marked so, listed in the archive with its
 	// group, and not among the group's repositories.
 	if _, b := call(t, ada, http.MethodGet, public+"/api/v1/repos/acme/zq-ada", ""); !strings.Contains(b, `"archived":true`) {

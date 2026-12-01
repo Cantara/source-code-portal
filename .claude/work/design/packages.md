@@ -66,7 +66,7 @@ container image (GHCR, Docker Hub) is a later provider of the same interface.
 ## Where a package is looked up
 
 1. The registries the build file names, in its order: Maven's `distributionManagement` (inherited through the parent chain: each
-   parent POM fetched from the repositories the child lists, then Maven Central, at most 5 levels; a released parent never changes,
+   parent POM fetched from the repositories the child lists, the configured ones, then Maven Central for a public repository (P-52), at most 5 levels; a released parent never changes,
    so it is kept by its coordinates and never fetched again), npm's `publishConfig.registry` and `.npmrc` scopes, Cargo's
    `publish = ["<registry>"]`.
 2. The configured registries of that ecosystem (`packages.registries[]`), in their order.
