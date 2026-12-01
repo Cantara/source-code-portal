@@ -115,6 +115,9 @@ them with `sha256sum -c scp_<version>_checksums.txt --ignore-missing`, unpack.
 - **Upgrade**: read the release notes between the two versions (`gh release view <tag> -R Cantara/source-code-portal`) and the new
   version's operator guide for renamed or new keys; `config check` with the new image; then change the image tag (or replace the
   binary and the bundle together) and restart. The cache carries over or is rebuilt from GitHub. Published tags never move.
+  Upgrading to 2.3.0: no key is required and the store's schema is unchanged, but every repository's build files and documents
+  are read once more (new parser versions, so a busier rate limit for a while), and sessions signed in with a bearer token
+  (`auth.tokens`) sign in again once.
 - **Rotate the webhook secret**: the new one in `webhook.secret_file`, the old one in `webhook.previous_secret_file`, restart, change
   it on GitHub, then drop the old one. Replacing `session-key` signs everyone out. Removing a token from `auth.tokens` revokes it.
 
@@ -131,6 +134,7 @@ them with `sha256sum -c scp_<version>_checksums.txt --ignore-missing`, unpack.
 | A repository is missing | with an App: selected on the installation (*Admin*, *GitHub*, *Sources* says per account whether the App has the selected repositories or all); public (or `include_private` with access), not a fork, not in `exclude`, in a listed account; `scp config groups`; not set to *No one* (or *Signed in*, for the public) in *Admin*, *Who sees what* |
 | Pushes show only after minutes | the webhook: GitHub's delivery log (`401`: the secret differs: the App's own `app.webhook_secret_file` or `webhook.secret_file`), `scp_webhook_deliveries_total` by result; without one the portal lists every 5 minutes (releases every 30 minutes); a portal GitHub cannot reach can set `webhook.catch_up: true` with an App source to read the App's delivery log |
 | Pages say *Delayed* | `scp_github_rate_remaining_ratio`; with a token, move to a GitHub App |
+| Data arrives slowly after a cold start or a large upgrade, `scp_sync_jobs_total{result="floor"}` rises | by design: each job leaves a share of the limit untouched (40% a first read, 15% a refresh, 2% a push) and stops at it, running again at the reset; a cold start spreads over hours. Nothing to fix unless pushes stop showing |
 | Sign-in fails | `/signin?error=`, the provider's redirect URI, `auth.oidc.groups_claim`, the session key the same on every instance |
 | The assistant errs | *Test the provider* on *Admin*; `scp_assistant_requests_total` by outcome; the log's `assistant provider` lines |
 
