@@ -83,6 +83,21 @@ describe("the card's tree", () => {
     expect(t[1]).toMatchObject({ kind: "heading", label: "samples", href: "/r#modules-samples", note: "aggregator · 2" })
   })
 
+  it("draws modules listed from a sibling directory under their lister, without a folder", () => {
+    const t = tree([
+      mod("core"),
+      mod("build", { kind: "aggregator" }),
+      mod("modules/alpha", { parent: "build" }),
+      mod("modules/beta", { parent: "build" }),
+      mod("modules/gamma", { parent: "build" }),
+    ])
+    const labels: string[] = []
+    const walk = (ns: Node[]) => ns.forEach((n) => (labels.push(n.label), walk(n.children)))
+    walk(t)
+    expect(labels).not.toContain("s/")
+    expect(labels).toEqual(expect.arrayContaining(["alpha", "beta", "gamma"]))
+  })
+
   it("links every module node to its module page, and the root module to the repository", () => {
     const t = tree([mod("", { label: "root" }), mod("crates/a"), mod("crates/b"), mod("x/y")])
     const hrefs: string[] = []
@@ -103,7 +118,19 @@ describe("the card's tree", () => {
       mod("crates/client", { links: [{ to: "crates/api", kind: "build", via: "api" }] }),
       mod("crates/api"),
     ]
-    expect(bridges(ns)).toEqual([{ from: "macos-app", to: ["client", "api"], via: "UniFFI" }])
+    expect(bridges(ns)).toEqual([{ path: "macos-app", from: "macos-app", to: ["client", "api"], via: "UniFFI" }])
+  })
+
+  it("tells the links of two modules with one label apart by path", () => {
+    const ns = [
+      mod("server/api", { label: "api", language: "Kotlin", links: [{ to: "shared", kind: "build", via: "" }] }),
+      mod("client/api", { label: "api", language: "Java", links: [{ to: "native", kind: "bridge", via: "UniFFI" }] }),
+      mod("shared", { language: "Java" }),
+      mod("native"),
+    ]
+    const got = bridges(ns)
+    expect(got.filter((b) => b.path === "server/api")).toEqual([{ path: "server/api", from: "api", to: ["shared"], via: "" }])
+    expect(new Set(got.map((b) => `${b.path} ${b.via}`)).size).toBe(got.length)
   })
 
   it("names a pair's half by its folder and a contract by its file", () => {
@@ -116,8 +143,8 @@ describe("the card's tree", () => {
       mod("crates/api-server"),
     ]
     expect(bridges(ns)).toEqual([
-      { from: "control-plane", to: ["src-tauri"], via: "Tauri" },
-      { from: "web", to: ["api-server"], via: "openapi.json" },
+      { path: "ui/control-plane", from: "control-plane", to: ["src-tauri"], via: "Tauri" },
+      { path: "web", from: "web", to: ["api-server"], via: "openapi.json" },
     ])
   })
 
@@ -129,8 +156,8 @@ describe("the card's tree", () => {
       ),
     ]
     expect(bridges(ns)).toEqual([
-      { from: "go", to: ["rawdata-bridge"], via: "declared" },
-      { from: "rust", to: ["rawdata-bridge"], via: "declared" },
+      { path: "clients/go", from: "go", to: ["rawdata-bridge"], via: "declared" },
+      { path: "clients/rust", from: "rust", to: ["rawdata-bridge"], via: "declared" },
     ])
     const client = ns[1] as Module
     expect(counted(client)).toBe(true)

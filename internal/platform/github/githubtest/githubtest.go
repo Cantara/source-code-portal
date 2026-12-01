@@ -51,6 +51,7 @@ type Server struct {
 	branches map[int64]map[string][]Commit // by repository id: branch name -> its own commits, newest first
 	tags     map[int64]map[string]string   // by repository id: tag name -> commit SHA
 	files    map[int64]map[string]string   // by repository id: path -> content
+	links    map[int64]map[string]bool     // by repository id: the paths that are symbolic links (their content is the target)
 	releases map[int64][]*gh.RepositoryRelease
 	langs    map[int64]map[string]int // by repository id: language -> bytes
 	pulls    map[int64][]Pull         // by repository id
@@ -79,7 +80,7 @@ func New(t testing.TB) *Server {
 	}
 	s := &Server{AppID: 42, key: key, tokens: map[string]string{}, reach: map[string]map[int64]bool{}, expiry: map[string]time.Time{}, asked: map[string][]string{}, users: map[string]bool{}, installs: map[int64]string{}, grants: map[string]grant{}, selected: map[string]map[int64]bool{}, t: t, issued: map[string]string{},
 		orgs: map[string][]*gh.Repository{}, commits: map[int64][]Commit{}, branches: map[int64]map[string][]Commit{},
-		tags: map[int64]map[string]string{}, files: map[int64]map[string]string{},
+		tags: map[int64]map[string]string{}, files: map[int64]map[string]string{}, links: map[int64]map[string]bool{},
 		releases: map[int64][]*gh.RepositoryRelease{}, langs: map[int64]map[string]int{}, pulls: map[int64][]Pull{}, issues: map[int64][]Issue{}, nextID: 1000, used: map[string]int{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /app/installations", s.listInstallations)

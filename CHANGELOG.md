@@ -28,6 +28,16 @@ subjects.
   - A GitHub App's commit login is kept, so an App with a person-like git name counts as automation and an agent configured by its App login is an agent.
   - A release with no date (a Swift or Go tag) no longer gives an "Unreleased … 292 years ago" finding.
   - A licence GitHub cannot name shows as "other" everywhere, as the badge already did, and the dashboard card names the licence by its short name.
+- **What the readers read.**
+  - A Maven dependency with exclusions is no longer recorded as the excluded artifact.
+  - A Kotlin module applied by a camelCase catalog alias is read as Kotlin.
+  - An unknown Gradle configuration no longer marks a module "Read as text".
+  - A Gradle or sbt build that depends on a Maven library of the fleet is listed as its user.
+  - Packages are found as deep as the modules (12 directories).
+  - Front matter with Windows line endings is read.
+  - A symlinked README or document is no longer rendered as its target's path.
+  - The module tree draws no invented folder for modules listed from a sibling directory.
+  - A module page shows only its own links between languages.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

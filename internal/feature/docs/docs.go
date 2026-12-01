@@ -284,7 +284,7 @@ func list(ctx context.Context, gh GitHub, owner, name string) ([]file, map[strin
 	var docs []file
 	for _, e := range docsDir {
 		ext := strings.ToLower(path.Ext(e.Path))
-		if p := root + "/" + e.Path; e.Type == "blob" && (ext == ".md" || ext == ".markdown") && (len(out) == 0 || out[0].path != p) {
+		if p := root + "/" + e.Path; e.Type == "blob" && !e.Link() && (ext == ".md" || ext == ".markdown") && (len(out) == 0 || out[0].path != p) {
 			docs = append(docs, file{path: p, entry: e})
 		}
 	}
@@ -313,7 +313,7 @@ func moduleReadmes(ctx context.Context, gh GitHub, owner, name string) ([]file, 
 	}
 	var out []file
 	for _, e := range entries {
-		if dir := path.Dir(e.Path); dir != "." && path.Base(e.Path) == "README.md" && built[dir] {
+		if dir := path.Dir(e.Path); dir != "." && path.Base(e.Path) == "README.md" && built[dir] && !e.Link() {
 			out = append(out, file{path: e.Path, entry: e, module: true})
 		}
 	}
@@ -351,7 +351,7 @@ func resolveImages(ctx context.Context, gh GitHub, owner, name string, tree map[
 		for j, img := range docs[i].Images {
 			e, ok := tree[img.Path]
 			docs[i].Images[j].BlobSHA = ""
-			if ok && img.Path != "" && e.Type == "blob" && e.Size <= maxImageBytes {
+			if ok && img.Path != "" && e.Type == "blob" && !e.Link() && e.Size <= maxImageBytes {
 				docs[i].Images[j].BlobSHA = e.SHA
 			}
 		}
@@ -359,11 +359,12 @@ func resolveImages(ctx context.Context, gh GitHub, owner, name string, tree map[
 	return nil
 }
 
-// readme picks the README among the direct entries of one tree: README.md first, then by name.
+// readme picks the README among the direct entries of one tree: README.md first, then by name. A symbolic link is no README: its
+// blob is the path it points to.
 func readme(entries []github.TreeEntry) (github.TreeEntry, bool) {
 	var found []github.TreeEntry
 	for _, e := range entries {
-		if e.Type == "blob" && !strings.Contains(e.Path, "/") && readmeName.MatchString(e.Path) {
+		if e.Type == "blob" && !e.Link() && !strings.Contains(e.Path, "/") && readmeName.MatchString(e.Path) {
 			found = append(found, e)
 		}
 	}

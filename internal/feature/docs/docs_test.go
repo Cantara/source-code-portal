@@ -21,8 +21,17 @@ import (
 // repo is a fake repository: files by path, blob SHA = the content itself, prefixed.
 type repo struct {
 	files map[string]string
+	links map[string]bool // the paths that are symbolic links: their content is the target's path
 	err   error
 	blobs int
+}
+
+// mode is a file's git mode in the fake's trees.
+func (r *repo) mode(p string) string {
+	if r.links[p] {
+		return "120000"
+	}
+	return "100644"
 }
 
 func (r *repo) Tree(_ context.Context, _, _, ref string, recursive bool) ([]github.TreeEntry, error) {
@@ -53,7 +62,7 @@ func (r *repo) Tree(_ context.Context, _, _, ref string, recursive bool) ([]gith
 			}
 			continue
 		}
-		out = append(out, github.TreeEntry{Path: rest, Type: "blob", SHA: "blob:" + r.files[p], Size: int64(len(r.files[p]))})
+		out = append(out, github.TreeEntry{Path: rest, Type: "blob", SHA: "blob:" + r.files[p], Size: int64(len(r.files[p])), Mode: r.mode(p)})
 	}
 	return out, nil
 }
@@ -65,7 +74,7 @@ func (r *repo) FilesWhere(_ context.Context, _, _ string, keep, file func(string
 	var out []github.TreeEntry
 	for p, c := range r.files {
 		if dir := path.Dir(p); (dir == "." || keep(dir)) && file(p) {
-			out = append(out, github.TreeEntry{Path: p, Type: "blob", SHA: "blob:" + c, Size: int64(len(c))})
+			out = append(out, github.TreeEntry{Path: p, Type: "blob", SHA: "blob:" + c, Size: int64(len(c)), Mode: r.mode(p)})
 		}
 	}
 	return out, nil
@@ -93,6 +102,33 @@ func paths(p payload) string {
 		out = append(out, r.Path)
 	}
 	return strings.Join(out, ",")
+}
+
+// A symbolic link is no document: a README that links to docs/README.md gives way to it, a docs/index.md that links to the README is
+// left out, and a module's README that links to the root's is not its module's README.
+func TestSymlinksAreNoDocuments(t *testing.T) {
+	r := &repo{files: map[string]string{
+		"README.md":          "docs/README.md",
+		"docs/README.md":     "# The real one\n\nIts text.\n",
+		"docs/index.md":      "../README.md",
+		"docs/guide.md":      "# Guide\n",
+		"lib/pom.xml":        "<project/>",
+		"lib/README.md":      "../README.md",
+		"tools/package.json": "{}",
+		"tools/README.md":    "# Tools\n",
+	}, links: map[string]bool{"README.md": true, "docs/index.md": true, "lib/README.md": true}}
+	res, p := run(t, New(map[string]GitHub{"gh": r}, safehtml.New()), store.Item{})
+	if res.State != snapshot.StateOK {
+		t.Fatal(res.State)
+	}
+	for _, d := range p.Docs {
+		if strings.Contains(d.HTML, "README.md</p>") || d.Path == "docs/index.md" || d.Path == "lib/README.md" {
+			t.Errorf("a symbolic link was read as a document: %s %s", d.Path, d.HTML)
+		}
+	}
+	if len(p.Docs) == 0 || !p.Docs[0].README || !strings.Contains(p.Docs[0].HTML, "Its text.") {
+		t.Errorf("the README is not the file the link points to: %s", paths(p))
+	}
 }
 
 func TestJob(t *testing.T) {

@@ -222,3 +222,41 @@ func TestDotnet(t *testing.T) {
 		})
 	}
 }
+
+// A dependency's exclusions are not the dependency (manifests-1); a camelCase catalog alias of a plugin resolves as Gradle's generated
+// accessor does (manifests-2); a statement of a configuration the reader does not know is ignored, not unresolved (P-135, manifests-3).
+func TestReadersKeepWhatIsWritten(t *testing.T) {
+	ms, _ := read(t, map[string]string{
+		"pom.xml": `<project><groupId>org.acme</groupId><artifactId>app</artifactId><version>1</version><dependencies>
+<dependency><groupId>org.apache.hadoop</groupId><artifactId>hadoop-client</artifactId><version>3.3.6</version>
+<exclusions><exclusion><groupId>log4j</groupId><artifactId>log4j</artifactId></exclusion></exclusions></dependency>
+</dependencies></project>`,
+		"kt/settings.gradle.kts": `rootProject.name = "kt"` + "\n",
+		"kt/gradle/libs.versions.toml": `[libraries]
+guavaCore = "com.google.guava:guava:33.0.0-jre"
+[plugins]
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version = "2.1.0" }
+`,
+		"kt/build.gradle.kts": `plugins {
+    alias(libs.plugins.kotlinJvm)
+}
+dependencies {
+    implementation(libs.guavaCore)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0") {
+        exclude(group = "org.jetbrains.kotlin")
+    }
+}
+`,
+	})
+	if got := depLines(ms["pom.xml"]); !slices.Equal(got, []string{"org.apache.hadoop:hadoop-client 3.3.6 runtime"}) {
+		t.Errorf("the POM's dependencies: %q", got)
+	}
+	kt := ms["kt/build.gradle.kts"]
+	if kt.Language != "Kotlin" {
+		t.Errorf("a camelCase plugin alias: language %q, plugins %q", kt.Language, kt.Plugins)
+	}
+	if kt.Unresolved != 0 {
+		t.Errorf("unknown configurations counted unresolved: %d (%q)", kt.Unresolved, depLines(kt))
+	}
+}

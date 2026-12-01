@@ -605,3 +605,23 @@ func TestFloorRefusesBeforeSending(t *testing.T) {
 		t.Errorf("GraphQL refused for the core limit: %v", err)
 	}
 }
+
+// A tree's entries carry their git mode, so a symbolic link (a blob of mode 120000 whose content is its target's path) is told apart.
+func TestTreeTellsSymlinks(t *testing.T) {
+	srv := githubtest.New(t)
+	id := srv.AddRepo("acme", gh.Repository{Name: new("x")})
+	srv.SetCommits(id, githubtest.Commit{SHA: strings.Repeat("a", 40), Message: "first", AuthorName: "Bo", Date: time.Now()})
+	srv.SetFile(id, "docs/README.md", "# Docs")
+	srv.SetSymlink(id, "README.md", "docs/README.md")
+	got, err := tokenSource(t, srv, "acme").Files(t.Context(), "acme", "x", func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]bool{}
+	for _, e := range got {
+		links[e.Path] = e.Link()
+	}
+	if !links["README.md"] || links["docs/README.md"] {
+		t.Errorf("links = %v", links)
+	}
+}

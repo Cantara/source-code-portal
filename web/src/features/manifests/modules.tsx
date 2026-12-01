@@ -189,7 +189,7 @@ export function ModuleView({ owner, name, path }: { owner: string; name: string;
                 <Refs label="Used in" refs={data.usedIn} href={(p) => modulePath(o, n, p)} />
               </dl>
               <div className="mt-2">
-                <Bridges bridges={bridges(nodes).filter((b) => b.from === label)} />
+                <Bridges bridges={bridges(nodes).filter((b) => b.path === path)} />
               </div>
             </Card>
             {(data.usedBy.length > 0 || data.package) && (

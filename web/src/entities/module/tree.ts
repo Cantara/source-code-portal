@@ -28,8 +28,9 @@ export interface Node {
   children: Node[]
 }
 
-/** Bridge is a line under the tree: a module and the modules of another language (or a pair) it links to. */
+/** Bridge is a line under the tree: a module (its path, and its label as drawn) and the modules of another language (or a pair) it links to. */
 export interface Bridge {
+  path: string
   from: string
   to: string[]
   via: string
@@ -131,6 +132,7 @@ export function build(nodes: Module[], links: Links, limit = true): Node[] | nul
   const level0 = (parent: string, ms: Module[], level: number): Node[] => {
     const prefix = parent === "" ? "" : `${parent}/`
     const folderOf = (m: Module) => {
+      if (!m.path.startsWith(prefix)) return "" // listed from outside its parent's directory: drawn as itself
       const rest = m.path.slice(prefix.length).split("/")
       return rest.length > 1 ? (rest[0] ?? "") : ""
     }
@@ -221,7 +223,7 @@ export function bridges(nodes: Module[]): Bridge[] {
       const via = l.kind === "build" ? "" : l.kind === "declared" ? "declared" : l.via
       byVia.set(via, [...(byVia.get(via) ?? []), label(l.to)])
     }
-    for (const [via, to] of byVia) out.push({ from: m.label || m.path, to, via })
+    for (const [via, to] of byVia) out.push({ path: m.path, from: m.label || m.path, to, via })
   }
   return out
 }

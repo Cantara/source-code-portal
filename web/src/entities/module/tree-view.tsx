@@ -50,7 +50,7 @@ export function Bridges({ bridges }: { bridges: Bridge[] }) {
   return (
     <ul aria-label="Links between languages" className="flex flex-col gap-0.5 text-xs text-muted-foreground">
       {bridges.map((b) => (
-        <li key={b.from} className="flex min-w-0 items-center gap-1.5">
+        <li key={`${b.path} ${b.via}`} className="flex min-w-0 items-center gap-1.5">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5 flex-none fill-none stroke-current stroke-2">
             <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
             <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />

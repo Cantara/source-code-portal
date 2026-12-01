@@ -242,8 +242,7 @@ func gradleDependency(m *Manifest, d *deps, st, dir, root string) {
 	}
 	scope, ok := gradleScopes[r[1]]
 	if !ok {
-		m.Unresolved++ // a configuration of its own, or a statement that is no dependency
-		return
+		return // a configuration of its own, or a statement that is no dependency: ignored (P-135)
 	}
 	arg := strings.TrimSpace(r[3])
 	if r[2] == "(" {

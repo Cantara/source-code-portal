@@ -351,3 +351,14 @@ func TestAPrivateRepositoryNeverNamesItsPackagesToAPublicRegistry(t *testing.T) 
 		})
 	}
 }
+
+// Build files are looked for as deep as the modules are read (12 directories), so a module's page and card show the package it
+// publishes however deep it sits; vendored code and hidden directories stay out.
+func TestBuildFilesAsDeepAsTheModules(t *testing.T) {
+	for dir, want := range map[string]bool{"libs/java/platform/core/api": true, "a/b/c/d/e/f/g/h/i/j/k/l": true,
+		"a/b/c/d/e/f/g/h/i/j/k/l/m": false, "libs/vendor/x": false, "a/.hidden/b": false} {
+		if got := searched(dir); got != want {
+			t.Errorf("searched(%q) = %v, want %v", dir, got, want)
+		}
+	}
+}

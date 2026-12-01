@@ -431,8 +431,12 @@ type TreeEntry struct {
 	Path string // relative to the tree
 	Type string // blob | tree | commit
 	SHA  string
-	Size int64 // blobs only
+	Size int64  // blobs only
+	Mode string // git's file mode: 100644, 100755, 120000 (a symbolic link, whose blob is its target's path), 040000, 160000
 }
+
+// Link reports whether the entry is a symbolic link: its blob holds the path it points to, not a file's content.
+func (e TreeEntry) Link() bool { return e.Mode == "120000" }
 
 // Tree returns the entries of one tree; recursive includes every entry below it, with paths relative to it. ref is a tree SHA or a
 // branch name; "HEAD" is the default branch. The answer streams (readTree); a recursive tree GitHub truncated holds what it sent,

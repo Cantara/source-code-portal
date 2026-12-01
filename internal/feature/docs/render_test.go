@@ -130,7 +130,16 @@ func TestRenderBounds(t *testing.T) {
 }
 
 // lockDigest pins the pipeline output for renderCorpus. When it changes, bump pipelineVersion and set the new digest.
-const lockDigest = "1b9302ec844abbeac77ee3704a587569cde980a0f4410e70a27624349e7f0eb6"
+const lockDigest = "3a513a429ba213de5251f39683421f2da34cb2c402b519d0b89494d21d9e6b86"
+
+// Front matter in a file with Windows line endings is front matter: its title, order and hidden are read and none of it is drawn.
+func TestFrontMatterWithCRLF(t *testing.T) {
+	src := strings.ReplaceAll("---\ntitle: Setup\nhidden: true\norder: 2\n---\n# Install\n\nBody text.\n", "\n", "\r\n")
+	got := (&pipeline{policy: safehtml.New()}).render("docs/setup.md", []byte(src), testLinks("docs"))
+	if html := got.HTML.String(); got.Title != "Setup" || !got.Hidden || got.Order != 2 || strings.Contains(html, "<hr") || strings.Contains(html, "title:") {
+		t.Errorf("title %q, hidden %v, order %d, html %s", got.Title, got.Hidden, got.Order, html)
+	}
+}
 
 func TestPipelineLock(t *testing.T) {
 	r := &pipeline{policy: safehtml.New()}

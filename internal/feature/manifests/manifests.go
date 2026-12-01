@@ -40,7 +40,7 @@ const (
 	payloadSchema = 1
 	// parserVersion moves when any parser's output or the modules' rules change; stored manifests made by another version are
 	// parsed again.
-	parserVersion = 4
+	parserVersion = 5
 )
 
 // beside are the files read only for their presence: lock files and compiler settings beside a build file, the README of a module

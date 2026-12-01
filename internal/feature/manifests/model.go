@@ -96,7 +96,7 @@ func Of(e *snapshot.RepoEntry) ([]Manifest, snapshot.Freshness) { return facet.G
 
 // providers returns the repositories with a manifest that declares the package name in ecosystem, sorted.
 func providers(s *snapshot.Snapshot, ecosystem, name string) []snapshot.RepoKey {
-	return graphIndex.Get(s).providers[pkg{ecosystem, name}]
+	return graphIndex.Get(s).providers[pkg{family(ecosystem), name}] // Gradle and sbt name Maven coordinates
 }
 
 // usedBy returns the repositories that declare a dependency on a package key provides, sorted.
@@ -115,7 +115,7 @@ func Graph() snapshot.Indexer {
 				if r := roleIn(s.Repos[k], dirOf(m.Path), m.Name); r == "samples" || r == "docs" || r == "deploy" {
 					continue // a sample's name is no package others use
 				}
-				if p := (pkg{m.Ecosystem, m.Name}); m.Name != "" && !slices.Contains(g.providers[p], k) {
+				if p := (pkg{family(m.Ecosystem), m.Name}); m.Name != "" && !slices.Contains(g.providers[p], k) {
 					g.providers[p] = append(g.providers[p], k)
 				}
 			}
@@ -125,7 +125,7 @@ func Graph() snapshot.Indexer {
 			ms, _ := Of(s.Repos[k])
 			for _, m := range ms {
 				for _, d := range m.Dependencies {
-					for _, p := range g.providers[pkg{m.Ecosystem, d.Name}] {
+					for _, p := range g.providers[pkg{family(m.Ecosystem), d.Name}] {
 						if p != k {
 							if users[p] == nil {
 								users[p] = map[snapshot.RepoKey]bool{}

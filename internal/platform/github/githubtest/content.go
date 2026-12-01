@@ -75,6 +75,20 @@ func (s *Server) SetFile(id int64, path, content string) {
 	s.files[id][path] = content
 }
 
+// SetSymlink writes a symbolic link at path to target on the default branch: GitHub lists it as a blob of mode 120000 whose content
+// is the target's path.
+func (s *Server) SetSymlink(id int64, path, target string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.files[id] == nil {
+		s.files[id] = map[string]string{}
+	}
+	if s.links[id] == nil {
+		s.links[id] = map[string]bool{}
+	}
+	s.files[id][path], s.links[id][path] = target, true
+}
+
 // SetTreeLimit makes a recursive tree of more than n entries come truncated, its first n entries only, as GitHub truncates one past
 // 100,000 entries or 7 MB; 0 lifts the limit.
 func (s *Server) SetTreeLimit(n int) {
@@ -367,8 +381,11 @@ func (s *Server) tree(id int64, dir string) *gh.Tree {
 			}
 			continue
 		}
-		content := s.files[id][p]
-		entries = append(entries, &gh.TreeEntry{Path: new(rest), Type: new("blob"), Mode: new("100644"), SHA: new(blobSHA(content)),
+		content, mode := s.files[id][p], "100644"
+		if s.links[id][p] {
+			mode = "120000"
+		}
+		entries = append(entries, &gh.TreeEntry{Path: new(rest), Type: new("blob"), Mode: new(mode), SHA: new(blobSHA(content)),
 			Size: new(len(content))})
 	}
 	h := sha256.New()
