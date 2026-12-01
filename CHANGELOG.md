@@ -10,6 +10,11 @@ subjects.
   part of its packages' names), nor anything when `packages.public` is off. In the enterprise mode every signed-in person counts as a
   private viewer, so no analytics tracker runs on their pages and their reads leave the audit line; and an administrator's *Who sees
   what* lists only the repositories their own GitHub access reads.
+- **Credentials kept straight.** A token's sign-in session ends when the token's secret is replaced (the sessions signed in with a
+  token before this release end once at the upgrade: sign in with the token again). In the enterprise mode a token
+  of a source taken out of the configuration no longer stops the portal at start, and a listing that ends after a person linked a
+  new token no longer writes onto the new one. The personal edition no longer makes a new vault key, losing its stored credentials,
+  when the keychain that holds the key cannot be read once (locked, a run over SSH): it stops and says so.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

@@ -87,7 +87,7 @@ none of the operator duties below except the network layout.
   `config check` warn while private repositories are served, OIDC is on, `admin_emails` is set and the key is off.
 - **Secrets from files.** The App key, webhook secret, session key, token secrets, registry credentials and LLM key are read from files (a secrets manager's
   mount). Rotate the webhook secret with `webhook.previous_secret_file`. Rotate the App key, session key and tokens by replacing the
-  file and restarting; a new session key signs everyone out.
+  file and restarting; a new session key signs everyone out, and a token's new secret ends every session the old one opened.
 - **The network layout.** Clients reach the public listener only through your TLS proxy. If a proxy authenticates viewers, it must
   remove `X-Forwarded-User` and `X-Forwarded-Groups` from client requests, and `server.trusted_proxies` must name only that proxy's
   address or network (`serve` warns about ranges wider than /24 or /64). The admin listener (`:9091`: metrics, status, profiling)

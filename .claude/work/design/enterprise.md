@@ -194,7 +194,9 @@ reads the broker, not GitHub (the people's listings are the GitHub calls); every
 (`client(ctx, owner, name)`, so `REST` names the repository too). A source without a fresh listing, or a repository without a holder,
 is the new error kind `Waiting` (`no_person`). The source keeps a client and rate book per holder, named by `holderKey` from the sealed
 token; after each round of listings `People` hands each source the keys of the tokens still linked and not refused (`Source.Forget`),
-so a removed or replaced token's client goes too (P-126). A source without a holder is `Waiting`: the engine neither pauses the source nor backs off (`classWaiting`), keeps what it held,
+so a removed or replaced token's client goes too (P-126). A token stored for a source the configuration no longer names stays stored
+and is not listed until the source is back; a listing's outcome is written to the store only onto the token it listed (the store's
+updates name the sealed token), so a listing that ends after the person linked a new token leaves the new one's row as it is (P-144). A source without a holder is `Waiting`: the engine neither pauses the source nor backs off (`classWaiting`), keeps what it held,
 and runs the job again at an event or within 5 minutes. Each listing tells the engine (`EventSourceChanged`), so the catalogue follows
 the people. A repository no linked person lists any longer leaves after the catalogue's two misses.
 

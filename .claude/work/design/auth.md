@@ -47,6 +47,8 @@ on every request from the config, so a change to the lists applies at once. A wr
 - `auth.tokens[]`: `{name, secret_file, groups, admin}`. The secret is at least 32 characters; requests compare SHA-256 digests in
   constant time. The viewer is `{user: "token:<name>", groups}`.
 - `POST /auth/token` (form field `token`) exchanges a token for a session, for a person without a provider (krantho's token mode).
+- A token's session names the token and holds its secret's digest, sealed: the token is looked up on every request, so removing
+  it or replacing its secret ends every session it opened (`token.session`, P-144).
 - Tokens are for the API, Markdown and badges; the page proxy also accepts them, so an agent can read the pages.
 
 ## CSRF

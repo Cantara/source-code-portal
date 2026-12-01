@@ -108,6 +108,7 @@ Everything is in one directory, `scp` under your user configuration directory (`
 | `scp.db` | The store: what the portal learned, and your credential **sealed** (AES-256-GCM). Deleting it costs a resync and the credential: run `scp personal` again. |
 | `session.key`, `owner.token` | Local secrets that sign you in to the portal. |
 | `vault.key` | Only where the computer has no keychain: the key that seals the credential. |
+| `vault.keychain` | An empty mark that the key is in the keychain: a keychain that cannot be read (locked, a run over SSH) is then an error to fix, never a new key that would lose the credential. |
 | `layout/` | The layouts and announcements you edit in the portal. |
 
 The key that seals the credential lives in the operating system's keychain (macOS Keychain, the Secret Service on Linux, the Windows

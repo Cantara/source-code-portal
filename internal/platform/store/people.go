@@ -33,6 +33,7 @@ type PersonToken struct {
 // Access is what one person's token for one owner lists: the repositories' GitHub ids.
 type Access struct {
 	Person, Source, Owner string
+	Sealed                []byte // the token the list is of: the list of a token since replaced is not kept
 	Repos                 []int64
 }
 
@@ -68,30 +69,37 @@ func (s *DB) PutPersonToken(ctx context.Context, t PersonToken) error {
 }
 
 // SetTokenState records why GitHub refused a person's token (state), or ok; a refused token's access is dropped with it, so the
-// person reads nothing of it until it is listed again. Synced to disk before it returns.
-func (s *DB) SetTokenState(ctx context.Context, person, source, owner, state string) error {
+// person reads nothing of it until it is listed again. It speaks for the token sealed: a token since replaced is not touched
+// (ErrNoPersonToken). Synced to disk before it returns.
+func (s *DB) SetTokenState(ctx context.Context, person, source, owner string, sealed []byte, state string) error {
 	return s.durablyTx(ctx, func(tx *sql.Tx) error {
 		listed := "listed_at"
 		if state != "ok" {
 			listed = "NULL"
+		}
+		res, err := tx.ExecContext(ctx, "UPDATE person_token SET state = ?, listed_at = "+listed+" WHERE person = ? AND source = ? AND owner = ? AND sealed = ?",
+			state, person, source, owner, sealed)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return errors.Join(err, ErrNoPersonToken)
+		}
+		if state != "ok" {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM person_access WHERE person = ? AND source = ? AND owner = ?", person, source, owner); err != nil {
 				return err
 			}
-		}
-		if _, err := tx.ExecContext(ctx, "UPDATE person_token SET state = ?, listed_at = "+listed+" WHERE person = ? AND source = ? AND owner = ?",
-			state, person, source, owner); err != nil {
-			return err
 		}
 		return nil
 	})
 }
 
 // SetAccess replaces what a person's token lists with a.Repos, read at listedAt, in one transaction; synced to disk before it returns.
-// A token the store no longer holds keeps nothing.
+// A token the store no longer holds, or holds replaced by another, keeps nothing (ErrNoPersonToken).
 func (s *DB) SetAccess(ctx context.Context, a Access, listedAt time.Time) error {
 	return s.durablyTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "UPDATE person_token SET state = 'ok', listed_at = ? WHERE person = ? AND source = ? AND owner = ?",
-			listedAt.Unix(), a.Person, a.Source, a.Owner)
+		res, err := tx.ExecContext(ctx, "UPDATE person_token SET state = 'ok', listed_at = ? WHERE person = ? AND source = ? AND owner = ? AND sealed = ?",
+			listedAt.Unix(), a.Person, a.Source, a.Owner, a.Sealed)
 		if err != nil {
 			return err
 		}

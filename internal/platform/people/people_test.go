@@ -304,6 +304,34 @@ func TestAccessLists(t *testing.T) {
 
 func sorted(ids ...int64) []int64 { slices.Sort(ids); return ids }
 
+// A token of a source the configuration no longer names (scp.yaml changed, the portal restarted) is kept in the store but not
+// listed: listing it would have no source to ask with. Put the source back and it is listed again.
+func TestATokenOfASourceNoLongerConfiguredIsNotListed(t *testing.T) {
+	f := newFixture(t)
+	ctx := t.Context()
+	open := func(sources ...Source) *People {
+		t.Helper()
+		p, err := Open(ctx, Options{Store: f.db, Key: f.key, Issuer: "iss", Sources: sources, Refresh: 15 * time.Minute, MaxAge: time.Hour,
+			Now: time.Now, Log: slog.New(slog.DiscardHandler)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	p := open(f.src)
+	if _, err := p.Link(ctx, ann, "ghe", "acme", "github_pat_ann"); err != nil {
+		t.Fatal(err)
+	}
+	other := f.src
+	other.ID = "elsewhere"
+	open(other).listDue(ctx) // panicked: a nil listing function for the source it no longer has
+	p = open(f.src)
+	p.listDue(ctx)
+	if _, set := p.Allowed(ann.Subject); len(set) == 0 {
+		t.Error("the source put back does not list the token again")
+	}
+}
+
 // Allowed answers from memory while nothing changed, and anew after a listing even at the same instant; the sources forget the
 // credential of a token once it is removed.
 func TestAllowanceAndForgetting(t *testing.T) {
