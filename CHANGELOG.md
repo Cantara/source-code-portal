@@ -4,7 +4,10 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
-## Unreleased
+## 2.3.1
+
+A fix for the upgrade to 2.3.0: what an older parser made is read again at the start, so the modules show at once. No key, schema or
+permission changes.
 
 - **An upgrade reads again at once what an older parser made.** After 2.3.0 a repository's modules showed only when its manifests job
   next came round, up to 6 hours later, because the stored schedule held across the restart. Now an item made by an older version of
