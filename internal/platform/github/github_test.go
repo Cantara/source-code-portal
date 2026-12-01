@@ -440,7 +440,7 @@ func TestWalkStopsWithTheJob(t *testing.T) {
 			s.token.rate.left = s.token.rate.limit / 10
 			s.token.rate.mu.Unlock()
 		}, func(err error) bool { var r floor.Reached; return errors.As(err, &r) }},
-		{"the job's end", func(_ *Source, cancel context.CancelFunc) { cancel() }, func(err error) bool { return err != nil }},
+		{"the job's end", func(_ *Source, cancel context.CancelFunc) { cancel() }, func(err error) bool { return errors.Is(err, context.Canceled) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := githubtest.New(t)

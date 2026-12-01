@@ -19,8 +19,9 @@ const (
 // Files returns the blobs of the default branch in the directories keep admits: the root always, another directory when keep
 // admits its path (keep sees every directory's whole path, so it rules on its parents too). It reads the recursive tree as a
 // stream and keeps only those entries, so a repository of any size costs the memory of what is kept. A tree GitHub truncated (past
-// 100,000 entries or 7 MB) is read again directory by directory, shallow ones first, at most maxWalk calls: what the walk did not
-// reach is left out, never a failure.
+// 100,000 entries or 7 MB) is read again directory by directory, shallow ones first, at most maxWalk calls: a directory GitHub answers
+// with an error of its own and what the walk did not reach are left out; the job's end, its rate floor, the rate limit or the
+// credential ends the walk with that error, never a partial list.
 func (s *Source) Files(ctx context.Context, owner, name string, keep func(dir string) bool) ([]TreeEntry, error) {
 	return s.FilesWhere(ctx, owner, name, keep, nil)
 }
