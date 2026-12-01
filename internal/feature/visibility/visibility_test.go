@@ -322,9 +322,10 @@ func TestAnAdminSeesOnlyWhatTheyRead(t *testing.T) {
 		t.Errorf("the list: %s", rec.Body)
 	}
 	origin := []string{"Cookie", "s=1", "Origin", "https://scp.example"}
-	if rec := call(mux, http.MethodPut, AdminPath, `{"repos":{"acme/z":{"audience":"signed-in"}},"revision":"`+body.Revision+`"}`, true, origin...); rec.Code != http.StatusOK {
+	if rec := call(mux, http.MethodPut, AdminPath, `{"repos":{"acme/z":{"audience":"signed-in"},"acme/y":{"audience":"no-one"}},"revision":"`+body.Revision+`"}`, true, origin...); rec.Code != http.StatusOK {
 		t.Fatalf("save: %d %s", rec.Code, rec.Body)
 	}
+	// acme/y, which the admin does not read, was typed into the save: it is not stored.
 	if d := s.Doc().Repos; d["acme/secret"].Audience != NoOne || d["acme/z"].Audience != SignedIn || len(d) != 2 {
 		t.Errorf("the save dropped or kept the wrong choices: %+v", d)
 	}

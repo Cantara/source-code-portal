@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"maps"
 	"net/http"
 	"slices"
 
@@ -114,14 +113,17 @@ func only(d Doc, ok func(snapshot.RepoKey) bool) Doc {
 	return out
 }
 
-// withHidden is the saved draft d with the choices of cur on the repositories the admin does not see, kept as they are.
+// withHidden is the saved draft d with the choices of cur on the repositories the admin does not see, kept as they are: the draft's
+// own choices on those (an address they cannot read, typed in) are dropped.
 func withHidden(d, cur Doc, ok func(snapshot.RepoKey) bool) Doc {
 	if ok == nil {
 		return d
 	}
-	repos := maps.Clone(d.Repos)
-	if repos == nil {
-		repos = map[string]Setting{}
+	repos := map[string]Setting{}
+	for k, st := range d.Repos {
+		if ok(snapshot.RepoKey(k)) {
+			repos[k] = st
+		}
 	}
 	for k, st := range cur.Repos {
 		if !ok(snapshot.RepoKey(k)) {
