@@ -31,6 +31,10 @@ var pointer = strings.NewReplacer("~", "~0", "/", "~1") //nolint:gochecknoglobal
 // declaredFacet is the tree with the hints applied, merged when either is published so a read costs nothing (ModulesOf).
 const declaredFacet snapshot.Facet[Modules] = "modules-declared"
 
+// Derived reports whether a facet is derived from others (the hints the descriptor holds, the tree merged with them), not data a
+// job reads: the metrics of data kinds leave them out, so nothing is counted twice.
+func Derived(kind string) bool { return kind == string(hintsFacet) || kind == string(declaredFacet) }
+
 // SetHints keeps the repository's hints on its entry, applied to its modules (ModulesOf); none clears them.
 func SetHints(e *snapshot.RepoEntry, hs []Hint, fresh snapshot.Freshness) {
 	hintsFacet.Set(e, hs, fresh)
