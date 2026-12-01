@@ -70,7 +70,7 @@ func TestIndexSize(t *testing.T) {
 		t.Skip("the size check builds a large index")
 	}
 	if race {
-		t.Skip("the size check measures time: it runs without the race detector (make test)")
+		t.Skip("the size check measures time: it runs without the race detector (make measure)")
 	}
 	const repos = 1000
 	fs := corpus(repos)
