@@ -50,6 +50,13 @@ subjects.
   - The design mode and Who sees what save with the revision their draft started from, so another admin's save in between is refused, not overwritten.
   - `/present` never reloads while its design mode is open.
   - Telling a screen *On a wall* or *Not a wall* in the tap bar wins over the address's `?profile=`.
+- **The dashboard, the navigator and the assistant.**
+  - The telemetry's Pull requests tile opens the list it counts: people's, when the work that counts leaves automation out.
+  - Two products elements no longer drop each other's *A card per module* choices.
+  - A card with its footer hidden counts the findings past its list in the header.
+  - The *One card* / *A card per module* switch keeps the keyboard focus.
+  - A navigator address copied with `?page=N&sha=X` opens the commit's page once the history has grown.
+  - `/ask` tells screen readers a failed or stopped answer, and never repeats an earlier one.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

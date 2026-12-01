@@ -9,7 +9,7 @@ import type { Notice } from "@/entities/announcement/announcement"
 import { Announcements } from "./announcements"
 import { FleetMap } from "./fleet-map"
 import { LatestCommits } from "./latest"
-import { Products } from "./products"
+import { Products, useModuleCards } from "./products"
 import { SidePanel, type Section } from "./side"
 import { Telemetry } from "./telemetry"
 import { pick, type Element, type Kind, type ProductsView } from "./layout"
@@ -51,6 +51,7 @@ export function Elements({
 }) {
   const now = useNow()
   const features = useFeatures()
+  const modules = useModuleCards(moduleCards)
   const on = (el: Element) => (el.kind !== "pulls" || features.pulls) && (el.kind !== "issues" || features.issues)
   const draw = (el: Element, i: number, section?: Section) => {
     switch (el.kind) {
@@ -68,7 +69,7 @@ export function Elements({
             view={view ?? el.view ?? "cards"}
             work={data.work}
             now={now}
-            moduleCards={moduleCards}
+            shared={modules}
             card={el.card}
             cardStyle={cardStyle}
           />

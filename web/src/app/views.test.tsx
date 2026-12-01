@@ -303,6 +303,8 @@ describe("pages", () => {
     expect(telemetry.getByText("Commits with AI").nextElementSibling).toHaveTextContent("3")
     expect(telemetry.getByText("in the last 30 days, with AI or by an agent (Claude, Copilot)")).toBeInTheDocument()
     expect(telemetry.getByText("Active repositories").nextElementSibling).toHaveTextContent("2")
+    // The pull requests' tile opens the list it counts: people's, under a lens without automation.
+    expect(telemetry.getByRole("link", { name: /Pull requests/ })).toHaveAttribute("href", "/pulls?by=people")
     // The latest commits mark the one made with an AI, naming it.
     expect(screen.getByText("with Claude Opus 5")).toBeInTheDocument()
   })

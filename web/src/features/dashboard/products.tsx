@@ -134,26 +134,6 @@ function ModulesSwitch({ group, on, set }: { group: Group; on: boolean; set: (on
   )
 }
 
-/** ProductModules is a product drawn as a card per module, across the grid's width, with the switch back to one card. */
-function ProductModules({ group, work, set }: { group: Group; work: Work; set: (on: boolean) => void }) {
-  return (
-    <li className="panel panel-live col-span-full flex min-w-0 flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base leading-tight font-semibold">
-          <Link href={groupPath(group.id)} className="hover:text-primary hover:underline">
-            {group.name}
-          </Link>{" "}
-          <span className="text-sm font-normal text-muted-foreground">
-            {plural(group.repoCount, "repository", "repositories")} · {plural(group.modules, "module", "modules")}
-          </span>
-        </h3>
-        <ModulesSwitch group={group} on set={set} />
-      </div>
-      <ModuleCards group={group.id} work={work} />
-    </li>
-  )
-}
-
 /** Work is the card's commits in the 30 days: counts by kind with weekly bars, people against automation as a bar, or one line. */
 function WorkPart({ a, w, as }: { a: Schemas["Activity"]; w: Work; as: Parts["work"] }) {
   if (as === "hidden") return null
@@ -333,14 +313,14 @@ function ExceptionsPart({ group, as }: { group: Group; as: Parts["exceptions"] }
 
 /**
  * findingsNote is what the footer says of the findings the card does not draw: those past the list, or all of them when the style
- * hides them, so a product with findings never looks clean. Chips end with their own count; with the footer hidden too, the header
- * says it.
+ * hides them, so a product with findings never looks clean. Chips end with their own count; with the footer hidden, the header
+ * says it. The bare phrase: the footer adds its own separator.
  */
 function findingsNote(group: Group, as: Parts["exceptions"]): string {
   const n = group.health?.findingCount ?? 0
-  if (as === "hidden") return n > 0 ? `${plural(n, "finding", "findings")} · ` : ""
+  if (as === "hidden") return n > 0 ? plural(n, "finding", "findings") : ""
   const more = n - Math.min(group.health?.findings.length ?? 0, cardFindings)
-  return as === "list" && more > 0 ? `${plural(more, "more finding", "more findings")} · ` : ""
+  return as === "list" && more > 0 ? plural(more, "more finding", "more findings") : ""
 }
 
 /**
@@ -353,34 +333,54 @@ function ProductCard({
   work: w,
   now,
   parts,
+  modules = false,
   set,
 }: {
   group: Group
   work: Work
   now: number
   parts: Parts
+  /** drawn as a card per module, across the grid's width: the same card, so its switch keeps the focus */
+  modules?: boolean
   set: (on: boolean) => void
 }) {
-  const a = group.activity
   const h = group.health
+  // With the footer hidden, the header counts the findings the card does not draw.
+  const uncounted = parts.footer === "hidden" ? findingsNote(group, parts.exceptions) : ""
   return (
-    <li className="panel panel-live flex min-w-0 flex-col gap-3 p-4">
+    <li className={cn("panel panel-live flex min-w-0 flex-col gap-3 p-4", modules && "col-span-full")}>
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-base leading-tight font-semibold">
           <Link href={groupPath(group.id)} className="hover:text-primary hover:underline">
             {group.name}
           </Link>
+          {modules && (
+            <span className="text-sm font-normal text-muted-foreground">
+              {" "}
+              {plural(group.repoCount, "repository", "repositories")} · {plural(group.modules, "module", "modules")}
+            </span>
+          )}
         </h3>
         <div className="flex flex-none items-center gap-2">
-          <ModulesSwitch group={group} on={false} set={set} />
-          {h && h.findingCount > 0 && parts.exceptions === "hidden" && parts.footer === "hidden" && (
+          <ModulesSwitch group={group} on={modules} set={set} />
+          {!modules && uncounted && (
             <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
-              {plural(h.findingCount, "finding", "findings")} <span className="sr-only">of {group.name}</span>
+              {uncounted} <span className="sr-only">of {group.name}</span>
             </Link>
           )}
-          {h && <HealthScore health={h} quiet pill={parts.header === "pill"} />}
+          {!modules && h && <HealthScore health={h} quiet pill={parts.header === "pill"} />}
         </div>
       </div>
+      {modules ? <ModuleCards group={group.id} work={w} /> : <CardBody group={group} w={w} now={now} parts={parts} />}
+    </li>
+  )
+}
+
+/** CardBody is a product card's parts below its header. */
+function CardBody({ group, w, now, parts }: { group: Group; w: Work; now: number; parts: Parts }) {
+  const a = group.activity
+  return (
+    <>
       <WorkPart a={a} w={w} as={parts.work} />
       {parts.people === "shown" && (
         <p className="text-sm">
@@ -413,7 +413,7 @@ function ProductCard({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Shared group={group} />
               <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
-                {findingsNote(group, parts.exceptions)}
+                {findingsNote(group, parts.exceptions) && `${findingsNote(group, parts.exceptions)} · `}
                 {plural(group.repoCount, "repository", "repositories")}
                 {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}{" "}
                 <span className="sr-only">of {group.name}</span>
@@ -422,7 +422,7 @@ function ProductCard({
           )}
         </div>
       )}
-    </li>
+    </>
   )
 }
 
@@ -589,6 +589,20 @@ function ProductTable({ groups, work }: { groups: Group[]; work: Work }) {
   )
 }
 
+/** ModuleChoice is the products the reader shows as a card per module, and the switch that changes the list and its cookie. */
+export type ModuleChoice = readonly [string[], (id: string) => (on: boolean) => void]
+
+/** useModuleCards holds the reader's module cards: one list for the page, so one products element never drops another's choice. */
+export function useModuleCards(initial: string[] = []): ModuleChoice {
+  const [asModules, setAsModules] = useState(initial)
+  const showModules = (id: string) => (on: boolean) => {
+    const next = (on ? [...asModules.filter((x) => x !== id), id] : asModules.filter((x) => x !== id)).slice(-maxModuleCards)
+    setAsModules(next)
+    remember(moduleCardsCookie, next.join(","))
+  }
+  return [asModules, showModules] as const
+}
+
 /**
  * Products are the groups as distilled cards or as one table, the reader's choice remembered in a cookie; a layout may draw them as
  * compact tiles until the reader chooses.
@@ -601,6 +615,7 @@ export function Products({
   work,
   now,
   moduleCards = [],
+  shared,
   card,
   cardStyle,
 }: {
@@ -612,6 +627,8 @@ export function Products({
   now: number
   /** the products the reader shows as a card per module (the cookie) */
   moduleCards?: string[]
+  /** the page's one list of them, when the page has several products elements (Elements) */
+  shared?: ModuleChoice
   /** how the layout draws a card */
   card?: Schemas["CardLayout"]
   /** the reader's card style (the cookie), which replaces the layout's */
@@ -619,12 +636,8 @@ export function Products({
 }) {
   const [view, setView] = useState(initial)
   const parts = partsOf(card, cardStyle)
-  const [asModules, setAsModules] = useState(moduleCards)
-  const showModules = (id: string) => (on: boolean) => {
-    const next = (on ? [...asModules.filter((x) => x !== id), id] : asModules.filter((x) => x !== id)).slice(-maxModuleCards)
-    setAsModules(next)
-    remember(moduleCardsCookie, next.join(","))
-  }
+  const own = useModuleCards(moduleCards)
+  const [asModules, showModules] = shared ?? own
   const { people } = useFeatures()
   const choose = (v: ProductsView) => {
     setView(v)
@@ -672,13 +685,17 @@ export function Products({
         <ProductTable groups={groups} work={work} />
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
-          {groups.map((g) =>
-            g.modules > 0 && asModules.includes(g.id) ? (
-              <ProductModules key={g.id} group={g} work={work} set={showModules(g.id)} />
-            ) : (
-              <ProductCard key={g.id} group={g} work={work} now={now} parts={parts} set={showModules(g.id)} />
-            ),
-          )}
+          {groups.map((g) => (
+            <ProductCard
+              key={g.id}
+              group={g}
+              work={work}
+              now={now}
+              parts={parts}
+              modules={g.modules > 0 && asModules.includes(g.id)}
+              set={showModules(g.id)}
+            />
+          ))}
         </ul>
       )}
     </section>
