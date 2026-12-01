@@ -35,6 +35,7 @@ func TestAssess(t *testing.T) {
 		{"released after the last commit", func(s *Signals) { s.LastCommit, s.Released = ago(130), ago(120) }, 100, Good, nil},
 		{"unreleased needs the commits", func(s *Signals) { s.Released, s.LastCommit = ago(120), time.Time{} }, 100, Good, nil},
 		{"no release", func(s *Signals) { s.Release = "" }, 100, Good, nil},
+		{"a release without a date", func(s *Signals) { s.Released, s.LastCommit = time.Time{}, ago(1) }, 100, Good, nil},
 		{"issues", func(s *Signals) { s.OpenIssues = 21 }, 90, Good, []string{"issues"}},
 		{"many issues", func(s *Signals) { s.OpenIssues = 51 }, 80, Good, []string{"issues"}},
 		{"everything", func(s *Signals) {

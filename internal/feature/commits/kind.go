@@ -27,21 +27,6 @@ func (k Origin) String() string {
 // AI reports whether the commit carries an AI's work: assisted or by an agent.
 func (k Origin) AI() bool { return k == OriginAssisted || k == OriginAgent }
 
-// agents are the coding agents that commit as themselves, by login (or name without one), lower case, with the assistant they are.
-var agents = map[string]string{ //nolint:gochecknoglobals // a fixed table
-	"claude":                       "Claude",
-	"claude[bot]":                  "Claude",
-	"copilot":                      "Copilot",
-	"copilot-swe-agent[bot]":       "Copilot",
-	"devin-ai-integration[bot]":    "Devin",
-	"google-labs-jules[bot]":       "Jules",
-	"chatgpt-codex-connector[bot]": "Codex",
-	"cursor[bot]":                  "Cursor",
-	"cursoragent":                  "Cursor",
-	"cursor-agent":                 "Cursor",
-	"openhands-agent":              "OpenHands",
-}
-
 // aiDomains are the e-mail domains of AI co-authors, counted only at their no-reply address (a person at openai.com is a person);
 // aiLocals the local parts at any domain (after a GitHub noreply's "<id>+"): an own agent at claude@ is an AI.
 var (
@@ -117,12 +102,16 @@ func (r *Rules) agent(c *Commit) string {
 			}
 		}
 	}
-	who := strings.ToLower(c.AuthorLogin)
+	who := c.AuthorLogin
 	if who == "" {
-		who = strings.ToLower(c.AuthorName)
+		who = c.AuthorName
 	}
-	return agents[who]
+	return actor.Agent(who)
 }
+
+// Agent is the assistant an author's login or name is as a coding agent, "" for none: a configured one, then a built-in one. The
+// pull requests and issues take it, so an agent's work is people's there too.
+func (r *Rules) Agent(author string) string { return r.agent(&Commit{AuthorLogin: author}) }
 
 // Classify returns the origin of c and the assistant it names: the AI co-author's or agent's name ("Claude Opus 5", "Copilot"), "" for
 // none. The order: a release plugin is automation; a known agent is an agent; a bot author is automation; an AI co-author or footer

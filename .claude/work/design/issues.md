@@ -46,7 +46,7 @@ Each issue gets one **state**, the first that holds:
 
 Its **kind** is GitHub's issue type when set, else read from its labels: `bug` (bug, defect, regression, crash), `feature`
 (enhancement, feature, improvement), `question` (question, support), else `other`. **Who opened it** is a person or automation by
-`internal/lib/actor` (Renovate's dependency dashboard is automation), and the reader's work lens counts automation's only when it holds
+`internal/lib/actor` (Renovate's dependency dashboard is automation; a coding agent is a person, as for pull requests), and the reader's work lens counts automation's only when it holds
 automation, as for pull requests. The lists sort by "waiting": people's before automation's, needing triage first, then
 unassigned, then assigned, the longest idle first.
 

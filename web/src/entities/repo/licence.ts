@@ -23,12 +23,16 @@ const short: Record<string, string> = {
   "BSL-1.0": "BSL1",
 }
 
-/** Licence is a repository's licence: its short name, its SPDX identifier and the address of its text; none without one. */
+/** Licence is a repository's licence: its short name, its SPDX identifier and the address of its text ("" without one); none without a licence. */
 export type Licence = { short: string; spdx: string; url: string }
 
-/** licence names spdx, the identifier GitHub detected; "" and NOASSERTION (a licence GitHub could not name) are none. */
+/**
+ * licence names spdx, the identifier GitHub detected, as the licence badge does: "" is none; NOASSERTION and OTHER (a licence file
+ * GitHub could not name) are "other", without an SPDX page.
+ */
 export function licence(spdx: string): Licence | undefined {
-  if (spdx === "" || spdx === "NOASSERTION") return undefined
+  if (spdx === "") return undefined
+  if (spdx === "NOASSERTION" || spdx === "OTHER") return { short: "other", spdx, url: "" }
   const base = spdx.replace(/-(only|or-later)$/, "")
   return { short: short[base] ?? spdx, spdx, url: `https://spdx.org/licenses/${encodeURIComponent(spdx)}.html` }
 }

@@ -27,7 +27,7 @@ Not counted: archived repositories and `lifecycle: deprecated` (on its way out; 
 | `failing` | 25 | SCP cannot read it: the repository or its commits failed 3 times in a row, or never succeeded |
 | `dormant` | 30 | no change for 2 years: archive it or revive it |
 | `quiet` | 10 | no change for 6 months |
-| `unreleased` | 20 | a release exists, a commit (any, automated too) landed after it and the release is older than 90 days |
+| `unreleased` | 20 | a release exists, a commit (any, automated too) landed after it and the release is older than 90 days (a release no registry dates, a Swift or Go tag, is never unreleased) |
 | `no-licence` | 20 | public and GitHub detects no licence |
 | `issues` | 10 / 20 | more than 20 / 50 open issues and pull requests |
 

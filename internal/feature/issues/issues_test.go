@@ -186,3 +186,27 @@ func TestKindOf(t *testing.T) {
 		t.Errorf("the first label naming a kind: %s", got)
 	}
 }
+
+// A coding agent's issues are people's work, as its commits are (P-40): a built-in agent (Copilot, whom GitHub marks a Bot) and one
+// the deployment configures are not automation; a dependency bot still is.
+func TestAnAgentsWorkIsPeoples(t *testing.T) {
+	set := Set{Total: 3, Issues: []Issue{{Number: 1, Author: "Copilot", Bot: true}, {Number: 2, Author: "renovate[bot]", Bot: true},
+		{Number: 3, Author: "acme-agent[bot]", Bot: true}}}
+	payload, err := json.Marshal(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := New(nil, Options{Agent: func(a string) bool { return a == "acme-agent[bot]" }}).Spec()
+	p := snapshot.NewPublisher(time.Hour, time.Hour, slog.New(slog.DiscardHandler))
+	defer p.Close()
+	p.Update(func(b *snapshot.Builder) {
+		b.ReplaceSource("gh", []*snapshot.RepoEntry{{Repo: snapshot.Repo{ID: snapshot.RepoID{Source: "gh", GitHubID: 1}, Owner: "acme", Name: "x"}}}, nil,
+			snapshot.SourceStatus{ID: "gh", Repos: 1})
+		spec.Publish(b, store.Item{Key: Kind + "/acme/x", Repo: "acme/x", State: snapshot.StateOK, Payload: payload}, snapshot.Freshness{State: snapshot.StateOK})
+	})
+	p.Flush()
+	got, _ := Of(p.Current().Repos["acme/x"])
+	if got == nil || got.Issues[0].Bot || !got.Issues[1].Bot || got.Issues[2].Bot {
+		t.Errorf("bots: %+v", got)
+	}
+}

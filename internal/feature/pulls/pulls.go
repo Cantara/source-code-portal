@@ -150,6 +150,10 @@ type Options struct {
 	// Repo is the catalogued repository at a key: an archived one is read once.
 	Repo func(snapshot.RepoKey) (snapshot.Repo, bool)
 	Now  func() time.Time
+	// Agent reports whether an author is a coding agent the deployment configured (commits.Rules.Agent); the built-in ones
+	// (actor.Agent) always are, also asked first on purpose so that Options without Agent (tests, a bare job) still know them. An
+	// agent's pull requests are people's work, as its commits are.
+	Agent func(author string) bool
 }
 
 // Pulls is the pull requests feature.
@@ -168,7 +172,7 @@ func New(sources map[string]Fetcher, o Options) *Pulls {
 
 // Spec is the per-repository pull requests job.
 func (p *Pulls) Spec() sync.Spec {
-	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: Events, Settle: eventGap, Run: p.run, Publish: publish}
+	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: Events, Settle: eventGap, Run: p.run, Publish: p.publish}
 }
 
 func (p *Pulls) run(ctx context.Context, j sync.Job) (sync.Result, error) {
@@ -306,7 +310,7 @@ func settle(r *Set, asked []int, now time.Time) time.Duration {
 	return max(r.PendingAt.Add(pendingSteps[r.Pending]).Sub(now), time.Minute)
 }
 
-func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
+func (p *Pulls) publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 	var r *Set
 	if it.State == snapshot.StateOK {
 		r = &Set{}
@@ -316,11 +320,16 @@ func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 	}
 	if r != nil { // automation told again at every publish, so a change of the rule reaches the stored ones at a warm start
 		for i := range r.Pulls {
-			p := &r.Pulls[i]
-			p.Bot = p.Bot || actor.Bot(p.Author) || actor.Branch(p.Head)
+			q := &r.Pulls[i]
+			q.Bot = !p.agent(q.Author) && (q.Bot || actor.Bot(q.Author) || actor.Branch(q.Head))
 		}
 	}
 	b.UpdateRepo(it.Repo, func(e *snapshot.RepoEntry) { facet.Set(e, r, fresh) })
+}
+
+// agent reports whether author is a coding agent, whose pull requests are people's work.
+func (p *Pulls) agent(author string) bool {
+	return actor.Agent(author) != "" || p.o.Agent != nil && p.o.Agent(author)
 }
 
 // cleanLogins cleans the logins of the people asked to review, as an author's is.

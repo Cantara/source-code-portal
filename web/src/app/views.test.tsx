@@ -292,7 +292,7 @@ describe("pages", () => {
     ).toBeInTheDocument()
     expect(card).toHaveTextContent("ada and Bo")
     expect(within(card).getByText("ada")).toHaveAttribute("title", "Ada Lovelace")
-    expect(card).toHaveTextContent("Apache-2.0 · Java · 1 of 2 released")
+    expect(card).toHaveTextContent("APL2 · Java · 1 of 2 released")
     expect(within(card).getByRole("link", { name: "whydah-core" })).toHaveAttribute("href", "/repos/acme/whydah-core")
     // The fleet map counts every member by its last change by a person.
     expect(screen.getByRole("region", { name: "Fleet" })).toHaveTextContent("2 active")

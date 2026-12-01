@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { useFeatures } from "@/lib/rules-context"
-import { useState, type ReactNode } from "react"
+import { Fragment, useState, type ReactNode } from "react"
 import type { Schemas } from "@/lib/api/client"
 import { cn } from "@/lib/cn"
 import { ago, count, plural } from "@/lib/format"
 import { addressPath, groupPath, repoPath } from "@/lib/paths"
 import { Author } from "@/entities/commit/author"
 import { levels } from "@/entities/health/health"
+import { licence } from "@/entities/repo/licence"
 import { FindingList, FindingMark, HealthScore } from "@/entities/health/findings"
 import { modulesLine, MonorepoTree } from "@/entities/module/card"
 import { EmptyState } from "@/shared/empty-state"
@@ -68,8 +69,22 @@ function Dot({ kind, on }: { kind: keyof typeof dots; on: boolean }) {
 /** Shared is what most members have in common, said once: the licence, the language and how many are released. */
 function Shared({ group }: { group: Group }) {
   const s = group.summary
-  const facts = [s.license, s.language, `${count(s.released)} of ${count(group.members.length)} released`].filter(Boolean)
-  return <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
+  const lic = licence(s.license ?? "")
+  const facts: ReactNode[] = [
+    lic && (lic.url ? lic.short : <span title="A licence file GitHub could not name">{lic.short}</span>),
+    s.language,
+    `${count(s.released)} of ${count(group.members.length)} released`,
+  ].filter(Boolean)
+  return (
+    <p className="text-xs text-muted-foreground">
+      {facts.map((f, i) => (
+        <Fragment key={i}>
+          {i > 0 && " · "}
+          {f}
+        </Fragment>
+      ))}
+    </p>
+  )
 }
 
 /** icons draw the two ways a product of modules is shown: one card, or a grid of cards. */

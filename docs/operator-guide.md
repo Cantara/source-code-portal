@@ -226,7 +226,7 @@ settings with secrets redacted. It exits 0 when the configuration is valid and 2
 | `ops.pprof` | `false` | serve `/debug/pprof/` on the admin listener |
 | `features.pulls` | `true` | the open pull requests (section 2.4.2); `false`: switched off, as if the portal had none (section 1) |
 | `features.issues` | `true` | the open issues (section 2.4.3); `false`: switched off (section 1) |
-| `commits.assistants[]` | `[]` | your own AI assistants beside the built-in ones: `name`, `authors` (logins or names: the agent's own commits), `co_authors` (a `Co-authored-by` name, address or local part: a person's commit with AI) (section 2.4.7) |
+| `commits.assistants[]` | `[]` | your own AI assistants beside the built-in ones: `name`, `authors` (logins or names: the agent's own commits, pull requests and issues, all people's work), `co_authors` (a `Co-authored-by` name, address or local part: a person's commit with AI) (section 2.4.7) |
 | `enterprise.enabled` | `false` | the settings GitHub Enterprise and Entra ID need (section 2.8); while `false` every other `enterprise` key is refused |
 | `enterprise.github[]` | `[]` | per source: `source` (a `github.sources[].id`), `web_url` (its web address, ending in `/`), `graphql_url` (optional; default beside `base_url`), `people` (`false`; `true`: read with its viewers' own tokens, `scp enterprise`), `login` (`managed`; with `people`: how a token's login is tied to the identity claim, `managed` or `exact`) |
 | `enterprise.token_key_file` | | with `people`: the key (at least 32 bytes) that seals the people's tokens in the store |
@@ -568,7 +568,7 @@ same rules with `commits.assistants`, and is then counted with AI and named on t
 commits:
   assistants:
     - name: Helper                      # the name the pages show
-      authors: [Helper]                 # an author's login or name: the commit is the agent's own
+      authors: [Helper]                 # an author's login or name: the commit, pull request or issue is the agent's own
       co_authors: [helper@example.com]  # a Co-authored-by name, address or local part: a person's commit with AI
     - name: Helper Cloud
       co_authors: ["helper-cloud[bot]", Helper Cloud]
