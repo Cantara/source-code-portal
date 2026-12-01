@@ -168,10 +168,15 @@ func TestModulesOfAppliesHints(t *testing.T) {
 	}
 }
 
-// A declared role sets a module's build file aside as the path's role does: a sample's name is no package, and not the language.
+// A declared role sets a module's build file aside as the path's role does (a sample's name is no package, and not the language), and
+// only a module's: an aggregator's directory keeps the role its path gives, as the tree shows it.
 func TestDeclaredRoleInTheIndexAndLanguage(t *testing.T) {
 	e := &snapshot.RepoEntry{}
-	SetHints(e, []Hint{{Pattern: "demo", Role: "samples"}, {Pattern: "clients/*", Role: RoleBridgeClient}}, snapshot.Freshness{})
+	modulesFacet.Set(e, Modules{Nodes: []Module{
+		{Path: "demo", Kind: KindModule}, {Path: "clients/go", Kind: KindModule}, {Path: "agg", Kind: KindAggregator},
+	}}, snapshot.Freshness{})
+	SetHints(e, []Hint{{Pattern: "demo", Role: "samples"}, {Pattern: "clients/*", Role: RoleBridgeClient}, {Pattern: "agg", Role: "samples"}},
+		snapshot.Freshness{})
 	if r := roleIn(e, "demo", "demo"); !aside(r) {
 		t.Errorf("demo: role %q is not set aside", r)
 	}
@@ -180,5 +185,39 @@ func TestDeclaredRoleInTheIndexAndLanguage(t *testing.T) {
 	}
 	if r := roleIn(e, "examples/x", "x"); r != "samples" {
 		t.Errorf("examples/x: role %q, want the path's samples", r)
+	}
+	if r := roleIn(e, "agg", "agg"); r != "" {
+		t.Errorf("agg: role %q, an aggregator takes no declared role", r)
+	}
+}
+
+// A link a build file shows is not declared again: the module is listed once, as the build file links it.
+func TestDeclaredNeverDuplicatesABuildLink(t *testing.T) {
+	ms := Modules{Nodes: []Module{
+		{Path: "a", Kind: KindModule, Links: []Link{{To: "b", Kind: "build", Via: "b"}}},
+		{Path: "b", Kind: KindModule},
+		{Path: "c", Kind: KindModule},
+	}}
+	got := declared(ms, []Hint{{Pattern: "a", Uses: []string{"b", "c"}}})
+	a, _ := got.Node("a")
+	want := []Link{{To: "b", Kind: "build", Via: "b"}, {To: "c", Kind: LinkDeclared, Via: "scp.yaml"}}
+	if !slices.Equal(a.Links, want) {
+		t.Errorf("links = %+v, want %+v", a.Links, want)
+	}
+}
+
+// The merged tree is kept when the tree or the hints are published, whichever comes last, so a read applies nothing.
+func TestModulesMergedOnPublish(t *testing.T) {
+	e := &snapshot.RepoEntry{}
+	SetHints(e, []Hint{{Pattern: "a", Uses: []string{"b"}}}, snapshot.Freshness{})
+	tree := Modules{Nodes: []Module{{Path: "a", Kind: KindModule}, {Path: "b", Kind: KindModule}}}
+	modulesFacet.Set(e, tree, snapshot.Freshness{})
+	applyHints(e) // as publish does after setting the tree
+	if ms, _ := ModulesOf(e); !slices.Equal(declaredLinks(ms), []string{"a -> b"}) {
+		t.Errorf("hints first, then the tree: %v", declaredLinks(ms))
+	}
+	SetHints(e, nil, snapshot.Freshness{})
+	if ms, _ := ModulesOf(e); len(declaredLinks(ms)) != 0 || len(ms.Nodes) != 2 {
+		t.Errorf("hints cleared: %+v", ms)
 	}
 }

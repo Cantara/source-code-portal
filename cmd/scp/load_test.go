@@ -45,6 +45,36 @@ func (m inMemory) RoundTrip(req *http.Request) (*http.Response, error) {
 // loadMonorepo is the repository of the load check that holds 300 modules.
 const loadMonorepo = 500
 
+// loadHints is the most modules: an scp.yaml may hold: 50 entries, each of a module that uses 20 others by name.
+func loadHints() string {
+	var b strings.Builder
+	b.WriteString("modules:\n")
+	for k := range 50 {
+		fmt.Fprintf(&b, "  crates/c%03d:\n    uses: [", k)
+		for u := range 20 {
+			if u > 0 {
+				b.WriteString(", ")
+			}
+			fmt.Fprintf(&b, "c%03d", 100+u)
+		}
+		b.WriteString("]\n")
+	}
+	return b.String()
+}
+
+// declaredCount is how many links the modules declare.
+func declaredCount(ms manifests.Modules) int {
+	n := 0
+	for _, m := range ms.Nodes {
+		for _, l := range m.Links {
+			if l.Kind == manifests.LinkDeclared {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 func TestLoad1000(t *testing.T) {
 	if race {
 		t.Skip("the load check measures time: it runs without the race detector (make test)")
@@ -79,7 +109,11 @@ func TestLoad1000(t *testing.T) {
 		}
 		if i%10 == 0 {
 			gh.SetFile(id, "docs/guide.md", "# Guide\n\nSteps.\n")
-			gh.SetFile(id, ".github/scp.yaml", "schema: 1\nlifecycle: production\n")
+			descriptor := "schema: 1\nlifecycle: production\n"
+			if i == loadMonorepo { // the most scp.yaml may declare: 50 entries of 20 used modules each over 300 modules (MR8b)
+				descriptor += loadHints()
+			}
+			gh.SetFile(id, ".github/scp.yaml", descriptor)
 		}
 	}
 	dir := t.TempDir()
@@ -307,8 +341,8 @@ func complete(s *snapshot.Snapshot) bool {
 				return false
 			}
 		}
-		if ms, _ := manifests.ModulesOf(e); e.Repo.Name == fmt.Sprintf("g0-svc-%03d", loadMonorepo) && ms.Count() != 300 {
-			return false // read whole: in two runs of its manifests job
+		if ms, _ := manifests.ModulesOf(e); e.Repo.Name == fmt.Sprintf("g0-svc-%03d", loadMonorepo) && (ms.Count() != 300 || declaredCount(ms) != 50*20) {
+			return false // read whole: in two runs of its manifests job, with every link its scp.yaml declares
 		}
 	}
 	return true

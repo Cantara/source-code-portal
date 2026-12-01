@@ -80,10 +80,12 @@ Status: as built (modules: MR1, P-132; what readers see: MR2, P-133; languages a
   bridge by its tool and a shared contract by the word `contract`, never its file.
 - What the repository declares (MR8b, P-142): its own `scp.yaml`'s `modules:` (`catalog.ParseDescriptor`, `ModuleHint`: a path or
   glob, a `role`, `uses`; 50 entries, 20 uses, 200 characters a value) is handed to manifests each time the descriptor is published
-  (`cmd/scp/hints.go`, `withModuleHints`, `manifests.SetHints`, the facet `module-hints`) and applied as the tree is read
-  (`ModulesOf`, `declared` in `hints.go`): every reader sees the same tree. A role replaces the path's (`roleIn` also places the
-  build files for the dependency index, the language and the technology); a used module (its path, else the one module of that
-  name or label) is a link of kind `declared`, via `scp.yaml`; a pattern or name that matches no module, or a name several share,
+  (`cmd/scp/hints.go`, `withModuleHints`, `manifests.SetHints`, the facet `module-hints`) and merged with the tree once, when either
+  is published (`applyHints`, `declared` in `hints.go`, the facet `modules-declared`), so `ModulesOf` only reads it and every reader
+  sees the same tree (the load check holds 50 entries of 20 uses over 300 modules). A role replaces the path's on a module, never on
+  an aggregator (`roleIn` places a module's build files the same way for the dependency index, the language and the technology); a
+  used module (its path, else the one module of that name or label) is a link of kind `declared`, via `scp.yaml`, unless a build
+  file already links the two (declared is what no build file shows); a pattern or name that matches no module, or a name several share,
   is the problem `module-declared`. `bridge-client` counts as a module (`counted`). The descriptor's parser version
   (`descriptorParser`) makes each existing scp.yaml read once more; nothing else is asked of GitHub. A module page's `usedIn` carries
   each link's kind, so *declared* shows there.

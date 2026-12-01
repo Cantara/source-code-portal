@@ -28,9 +28,22 @@ const hintsFacet snapshot.Facet[[]Hint] = "module-hints"
 // pointer escapes a pattern as one JSON pointer segment.
 var pointer = strings.NewReplacer("~", "~0", "/", "~1") //nolint:gochecknoglobals // fixed table
 
-// SetHints keeps the repository's hints on its entry, applied each time its modules are read (ModulesOf); none clears them.
+// declaredFacet is the tree with the hints applied, merged when either is published so a read costs nothing (ModulesOf).
+const declaredFacet snapshot.Facet[Modules] = "modules-declared"
+
+// SetHints keeps the repository's hints on its entry, applied to its modules (ModulesOf); none clears them.
 func SetHints(e *snapshot.RepoEntry, hs []Hint, fresh snapshot.Freshness) {
 	hintsFacet.Set(e, hs, fresh)
+	applyHints(e)
+}
+
+// applyHints merges the entry's tree and hints into declaredFacet; with no hints it keeps the tree as it is.
+func applyHints(e *snapshot.RepoEntry) {
+	ms, fresh := modulesFacet.Get(e)
+	if hs, _ := hintsFacet.Get(e); len(hs) > 0 && len(ms.Nodes) > 0 {
+		ms = declared(ms, hs)
+	}
+	declaredFacet.Set(e, ms, fresh)
 }
 
 // declared applies hints to a tree: a role replaces the one the path gave, a used module becomes a link of kind declared. A pattern
@@ -71,7 +84,8 @@ func declared(ms Modules, hs []Hint) Modules {
 			}
 			n.Links = slices.Clone(n.Links)
 			for _, p := range to {
-				if p != n.Path && !slices.ContainsFunc(n.Links, func(l Link) bool { return l.To == p && l.Kind == LinkDeclared }) {
+				// A link a build file already shows is no declared one: declared is what no build file shows.
+				if p != n.Path && !slices.ContainsFunc(n.Links, func(l Link) bool { return l.To == p }) {
 					n.Links = append(n.Links, Link{To: p, Kind: LinkDeclared, Via: "scp.yaml"})
 				}
 			}
@@ -106,13 +120,17 @@ func usedModule(nodes []Module, u string) (string, string) {
 }
 
 // roleIn is the role of the module a build file at dir with the name n makes in the repository e: the last role its scp.yaml declares
-// for dir, else the one its path gives (roleOf).
+// for dir when dir is a module of its tree (as declared applies roles), else the one its path gives (roleOf).
 func roleIn(e *snapshot.RepoEntry, dir, n string) string {
 	hs, _ := hintsFacet.Get(e)
 	role := ""
-	for _, h := range hs {
-		if h.Role != "" && globMatch(h.Pattern, dir) {
-			role = h.Role
+	if len(hs) > 0 {
+		if ms, _ := modulesFacet.Get(e); slices.ContainsFunc(ms.Nodes, func(m Module) bool { return m.Path == dir && m.Kind == KindModule }) {
+			for _, h := range hs {
+				if h.Role != "" && globMatch(h.Pattern, dir) {
+					role = h.Role
+				}
+			}
 		}
 	}
 	if role != "" {

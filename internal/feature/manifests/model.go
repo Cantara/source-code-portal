@@ -83,13 +83,12 @@ const (
 )
 
 // ModulesOf returns the tree of modules of e with its freshness, with what the repository's scp.yaml declares of them applied
-// (SetHints): every reader of the modules sees the same tree.
+// (SetHints): every reader of the modules sees the same tree, merged once when the tree or the hints are published.
 func ModulesOf(e *snapshot.RepoEntry) (Modules, snapshot.Freshness) {
-	ms, fresh := modulesFacet.Get(e)
-	if hs, _ := hintsFacet.Get(e); len(hs) > 0 && len(ms.Nodes) > 0 {
-		ms = declared(ms, hs)
+	if hs, _ := hintsFacet.Get(e); len(hs) > 0 {
+		return declaredFacet.Get(e)
 	}
-	return ms, fresh
+	return modulesFacet.Get(e)
 }
 
 // Of returns the manifests of e, by path, with their freshness.
