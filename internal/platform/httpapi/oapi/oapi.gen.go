@@ -128,6 +128,189 @@ func (e AssistantStatusAccess) Valid() bool {
 	}
 }
 
+// Defines values for CardPartsExceptions.
+const (
+	CardPartsExceptionsChips  CardPartsExceptions = "chips"
+	CardPartsExceptionsHidden CardPartsExceptions = "hidden"
+	CardPartsExceptionsList   CardPartsExceptions = "list"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsExceptions enum.
+func (e CardPartsExceptions) Valid() bool {
+	switch e {
+	case CardPartsExceptionsChips:
+		return true
+	case CardPartsExceptionsHidden:
+		return true
+	case CardPartsExceptionsList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsFooter.
+const (
+	CardPartsFooterHidden CardPartsFooter = "hidden"
+	CardPartsFooterShown  CardPartsFooter = "shown"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsFooter enum.
+func (e CardPartsFooter) Valid() bool {
+	switch e {
+	case CardPartsFooterHidden:
+		return true
+	case CardPartsFooterShown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsHeader.
+const (
+	Pill CardPartsHeader = "pill"
+	Ring CardPartsHeader = "ring"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsHeader enum.
+func (e CardPartsHeader) Valid() bool {
+	switch e {
+	case Pill:
+		return true
+	case Ring:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsMembers.
+const (
+	CardPartsMembersHidden CardPartsMembers = "hidden"
+	CardPartsMembersShown  CardPartsMembers = "shown"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsMembers enum.
+func (e CardPartsMembers) Valid() bool {
+	switch e {
+	case CardPartsMembersHidden:
+		return true
+	case CardPartsMembersShown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsModules.
+const (
+	CardPartsModulesHidden CardPartsModules = "hidden"
+	CardPartsModulesLine   CardPartsModules = "line"
+	CardPartsModulesTree   CardPartsModules = "tree"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsModules enum.
+func (e CardPartsModules) Valid() bool {
+	switch e {
+	case CardPartsModulesHidden:
+		return true
+	case CardPartsModulesLine:
+		return true
+	case CardPartsModulesTree:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsPeople.
+const (
+	CardPartsPeopleHidden CardPartsPeople = "hidden"
+	CardPartsPeopleShown  CardPartsPeople = "shown"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsPeople enum.
+func (e CardPartsPeople) Valid() bool {
+	switch e {
+	case CardPartsPeopleHidden:
+		return true
+	case CardPartsPeopleShown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsRecent.
+const (
+	CardPartsRecentHidden CardPartsRecent = "hidden"
+	CardPartsRecentInline CardPartsRecent = "inline"
+	CardPartsRecentList   CardPartsRecent = "list"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsRecent enum.
+func (e CardPartsRecent) Valid() bool {
+	switch e {
+	case CardPartsRecentHidden:
+		return true
+	case CardPartsRecentInline:
+		return true
+	case CardPartsRecentList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardPartsWork.
+const (
+	CardPartsWorkBars   CardPartsWork = "bars"
+	CardPartsWorkHidden CardPartsWork = "hidden"
+	CardPartsWorkLine   CardPartsWork = "line"
+	CardPartsWorkRatio  CardPartsWork = "ratio"
+)
+
+// Valid indicates whether the value is a known member of the CardPartsWork enum.
+func (e CardPartsWork) Valid() bool {
+	switch e {
+	case CardPartsWorkBars:
+		return true
+	case CardPartsWorkHidden:
+		return true
+	case CardPartsWorkLine:
+		return true
+	case CardPartsWorkRatio:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CardStyle.
+const (
+	CardStyleCompact   CardStyle = "compact"
+	CardStyleDistilled CardStyle = "distilled"
+	CardStyleFull      CardStyle = "full"
+	CardStyleModules   CardStyle = "modules"
+)
+
+// Valid indicates whether the value is a known member of the CardStyle enum.
+func (e CardStyle) Valid() bool {
+	switch e {
+	case CardStyleCompact:
+		return true
+	case CardStyleDistilled:
+		return true
+	case CardStyleFull:
+		return true
+	case CardStyleModules:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommitKind.
 const (
 	CommitKindAgent      CommitKind = "agent"
@@ -1296,6 +1479,69 @@ type AssistantStatus struct {
 // AssistantStatusAccess Who may ask
 type AssistantStatusAccess string
 
+// CardLayout How a product card is drawn until the reader chooses a style in Settings: a style, and the parts this portal draws otherwise. A reader's style replaces both.
+type CardLayout struct {
+	// Parts Each part of a product card and how it is drawn; absent: as the style draws it
+	Parts *CardParts `json:"parts,omitempty"`
+
+	// Style full: every part; modules: the module tree first; distilled: the people against automation, the members and the exceptions as chips; compact: a few lines
+	Style *CardStyle `json:"style,omitempty"`
+}
+
+// CardParts Each part of a product card and how it is drawn; absent: as the style draws it
+type CardParts struct {
+	// Exceptions The costliest findings, as a list or as chips
+	Exceptions *CardPartsExceptions `json:"exceptions,omitempty"`
+
+	// Footer What the members share and the counts
+	Footer *CardPartsFooter `json:"footer,omitempty"`
+
+	// Header The health score as a ring or a pill
+	Header *CardPartsHeader `json:"header,omitempty"`
+
+	// Members A tile per member, coloured by its last change
+	Members *CardPartsMembers `json:"members,omitempty"`
+
+	// Modules The monorepos: their trees, or a line each
+	Modules *CardPartsModules `json:"modules,omitempty"`
+
+	// People Who did the work and the last change
+	People *CardPartsPeople `json:"people,omitempty"`
+
+	// Recent The repositories changed last
+	Recent *CardPartsRecent `json:"recent,omitempty"`
+
+	// Work The commits: counts by kind with weekly bars, people against automation as a bar, or one line
+	Work *CardPartsWork `json:"work,omitempty"`
+}
+
+// CardPartsExceptions The costliest findings, as a list or as chips
+type CardPartsExceptions string
+
+// CardPartsFooter What the members share and the counts
+type CardPartsFooter string
+
+// CardPartsHeader The health score as a ring or a pill
+type CardPartsHeader string
+
+// CardPartsMembers A tile per member, coloured by its last change
+type CardPartsMembers string
+
+// CardPartsModules The monorepos: their trees, or a line each
+type CardPartsModules string
+
+// CardPartsPeople Who did the work and the last change
+type CardPartsPeople string
+
+// CardPartsRecent The repositories changed last
+type CardPartsRecent string
+
+// CardPartsWork The commits: counts by kind with weekly bars, people against automation as a bar, or one line
+type CardPartsWork string
+
+// CardStyle full: every part; modules: the module tree first; distilled: the people against automation, the members and the exceptions as chips; compact: a few lines
+type CardStyle string
+
 // Commit defines model for Commit.
 type Commit struct {
 	// Assistant The AI named by the commit, as named ("Claude Opus 5", "Copilot"); empty for none
@@ -2046,8 +2292,11 @@ type Label struct {
 // LabelKind defines model for Label.Kind.
 type LabelKind string
 
-// LayoutElement One block of a page. Each kind reads only its own fields: products and fleet-map take groups (absent: every group), products takes view, fleet-map takes color, latest-commits, pulls and issues take count, heading takes text and note (plain text).
+// LayoutElement One block of a page. Each kind reads only its own fields: products and fleet-map take groups (absent: every group), products takes view and card, fleet-map takes color, latest-commits, pulls and issues take count, heading takes text and note (plain text).
 type LayoutElement struct {
+	// Card How a product card is drawn until the reader chooses a style in Settings: a style, and the parts this portal draws otherwise. A reader's style replaces both.
+	Card *CardLayout `json:"card,omitempty"`
+
 	// Color What colours the fleet map's tiles: the last change's age (the default) or the health level
 	Color *LayoutElementColor `json:"color,omitempty"`
 

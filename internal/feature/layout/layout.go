@@ -99,6 +99,36 @@ func (l Layout) Validate() error {
 	return nil
 }
 
+// checkCard holds a product card's style and parts to their enums.
+func checkCard(c oapi.CardLayout) error {
+	if c.Style != nil && !c.Style.Valid() {
+		return fmt.Errorf("style: %q is not full, modules, distilled or compact", *c.Style)
+	}
+	if c.Parts == nil {
+		return nil
+	}
+	p := c.Parts
+	for _, part := range []struct {
+		name  string
+		set   bool
+		valid bool
+	}{
+		{"header", p.Header != nil, p.Header == nil || p.Header.Valid()},
+		{"work", p.Work != nil, p.Work == nil || p.Work.Valid()},
+		{"people", p.People != nil, p.People == nil || p.People.Valid()},
+		{"recent", p.Recent != nil, p.Recent == nil || p.Recent.Valid()},
+		{"members", p.Members != nil, p.Members == nil || p.Members.Valid()},
+		{"modules", p.Modules != nil, p.Modules == nil || p.Modules.Valid()},
+		{"exceptions", p.Exceptions != nil, p.Exceptions == nil || p.Exceptions.Valid()},
+		{"footer", p.Footer != nil, p.Footer == nil || p.Footer.Valid()},
+	} {
+		if part.set && !part.valid {
+			return fmt.Errorf("parts.%s: not one of its values", part.name)
+		}
+	}
+	return nil
+}
+
 func check(e *oapi.LayoutElement) error {
 	if !e.Kind.Valid() {
 		return fmt.Errorf("unknown kind %q", e.Kind)
@@ -108,7 +138,7 @@ func check(e *oapi.LayoutElement) error {
 	case oapi.LayoutElementKindFleetMap:
 		takes["groups"], takes["color"] = true, true
 	case oapi.LayoutElementKindProducts:
-		takes["groups"], takes["view"] = true, true
+		takes["groups"], takes["view"], takes["card"] = true, true, true
 	case oapi.LayoutElementKindLatestCommits, oapi.LayoutElementKindPulls, oapi.LayoutElementKindIssues:
 		takes["count"] = true
 	case oapi.LayoutElementKindHeading:
@@ -116,7 +146,7 @@ func check(e *oapi.LayoutElement) error {
 	case oapi.LayoutElementKindTelemetry, oapi.LayoutElementKindAnnouncements:
 	}
 	for field, set := range map[string]bool{"groups": e.Groups != nil, "view": e.View != nil, "count": e.Count != nil,
-		"text": e.Text != nil, "note": e.Note != nil, "color": e.Color != nil} {
+		"text": e.Text != nil, "note": e.Note != nil, "color": e.Color != nil, "card": e.Card != nil} {
 		if set && !takes[field] {
 			return fmt.Errorf("%s is not an option of this kind", field)
 		}
@@ -134,6 +164,11 @@ func check(e *oapi.LayoutElement) error {
 	}
 	if e.View != nil && !e.View.Valid() {
 		return fmt.Errorf("view: %q is not cards, table or tiles", *e.View)
+	}
+	if e.Card != nil {
+		if err := checkCard(*e.Card); err != nil {
+			return fmt.Errorf("card: %w", err)
+		}
 	}
 	if e.Color != nil && !e.Color.Valid() {
 		return fmt.Errorf("color: %q is neither activity nor health", *e.Color)

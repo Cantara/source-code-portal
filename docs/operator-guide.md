@@ -396,11 +396,20 @@ the exceptions; the members are on the product's page. A reader's choice of card
 People and agents work together, so the cards rank neither: each leads with the team's commits and says how many were by hand and how
 many with AI. **Settings** (in the header) lets every reader choose the work that counts, any of by hand, with AI and by automation
 (maintenance: the bots and sweeps); all three until they choose. The choice changes the numbers, the sparklines, who made the work, the last change, the fleet map and the latest commits; it
-is kept in the reader's browser, never on the server. Settings also hold the products view, the page sizes and the theme.
+is kept in the reader's browser, never on the server. Settings also hold the products view, the card style, the page sizes and the theme.
+
+**How a card is drawn.** A product card is made of parts: the score (a ring or a pill), the work (counts by kind with weekly bars,
+people against automation as a bar, or one line), the people and the last change, the repositories changed last (in a line or as a
+list), a tile per repository, the modules (each monorepo's tree, or a line each), the findings (a list or chips) and what the members
+share. Four styles choose them: *Full* (every part, the default), *Modules* (the module tree first, no recent repositories or
+findings), *Distilled* (people against automation, the repositories as tiles, the findings as chips) and *Compact* (a few lines). In the
+design mode an administrator picks the style for the products element and may draw any part otherwise (*Parts of the card*); in
+Settings a reader picks a style of their own, which replaces the portal's until they choose *As the portal's default* again. In
+scp.yaml: `{kind: products, card: {style: modules, parts: {recent: list}}}`.
 
 An administrator can arrange the page: *Design this page* on the dashboard opens the design mode, with the page's elements in a list
 to add, move (the arrows, or drag them), set up and remove, beside a live preview. The elements are the telemetry, the fleet map and the
-products (each for every product or for chosen ones, in your order), the pull requests (how many), the latest commits (how many) and a
+products (each for every product or for chosen ones, in your order, as cards with a card style, as a table or as tiles), the pull requests (how many), the latest commits (how many) and a
 heading with a line of text.
 *Save* keeps the layout for every viewer; *Back to the layout in scp.yaml* (or *to the built-in layout* when the file has none) removes
 the change. A page's layout can also be set in `layouts:` in scp.yaml (section 2.12).

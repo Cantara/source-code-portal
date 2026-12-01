@@ -6,20 +6,32 @@ import { useState, type ReactNode } from "react"
 import type { Schemas } from "@/lib/api/client"
 import { cn } from "@/lib/cn"
 import { ago, count, plural } from "@/lib/format"
-import { addressPath, groupPath } from "@/lib/paths"
+import { addressPath, groupPath, repoPath } from "@/lib/paths"
 import { Author } from "@/entities/commit/author"
 import { levels } from "@/entities/health/health"
-import { FindingList, HealthScore } from "@/entities/health/findings"
-import { MonorepoTree } from "@/entities/module/card"
+import { FindingList, FindingMark, HealthScore } from "@/entities/health/findings"
+import { modulesLine, MonorepoTree } from "@/entities/module/card"
 import { EmptyState } from "@/shared/empty-state"
 import { RelativeTime } from "@/shared/relative-time"
 import { Sparkline } from "@/shared/sparkline"
 import { ForksSwitch } from "@/shared/forks-switch"
-import { by, has, isEvery, moduleCardsCookie, qualifier, remember, viewCookie, type Work } from "@/lib/preferences"
+import {
+  by,
+  has,
+  isEvery,
+  moduleCardsCookie,
+  qualifier,
+  remember,
+  viewCookie,
+  type CardStyle,
+  type Work,
+} from "@/lib/preferences"
 import { assistants, counted, maintenance, noun, series, share, weekly } from "./work"
 import type { ProductsView } from "./layout"
 import { ProductTiles } from "./tiles"
 import { ModuleCards } from "./modules"
+import { MemberTiles } from "./fleet-map"
+import { partsOf, type Parts } from "./card"
 
 type Group = Schemas["DashboardGroup"]
 
@@ -59,23 +71,47 @@ function Shared({ group }: { group: Group }) {
   return <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
 }
 
-/** ModulesSwitch chooses how a product of modules is drawn: one card, or a card per module. Only a product with modules has it. */
+/** icons draw the two ways a product of modules is shown: one card, or a grid of cards. */
+const icons = {
+  one: <rect x="4" y="4" width="16" height="16" rx="2" />,
+  many: (
+    <>
+      <rect x="3" y="3" width="8" height="8" rx="1.5" />
+      <rect x="13" y="3" width="8" height="8" rx="1.5" />
+      <rect x="3" y="13" width="8" height="8" rx="1.5" />
+      <rect x="13" y="13" width="8" height="8" rx="1.5" />
+    </>
+  ),
+}
+
+/**
+ * ModulesSwitch chooses how a product of modules is drawn: one card, or a card per module, as two small icon buttons in the card's
+ * header (a row of their own cost a card a line). Only a product with modules has it.
+ */
 function ModulesSwitch({ group, on, set }: { group: Group; on: boolean; set: (on: boolean) => void }) {
   if (group.modules === 0) return null
   return (
-    <div role="group" aria-label={`Show ${group.name} as`} className="inline-flex rounded-md border border-border p-0.5 text-xs">
+    <div
+      role="group"
+      aria-label={`Show ${group.name} as`}
+      className="inline-flex flex-none rounded-md border border-border p-0.5"
+    >
       {[false, true].map((v) => (
         <button
           key={String(v)}
           type="button"
           aria-pressed={on === v}
+          aria-label={v ? "A card per module" : "One card"}
+          title={v ? "A card per module" : "One card"}
           onClick={() => set(v)}
           className={cn(
-            "rounded px-2 py-1 whitespace-nowrap",
-            on === v ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:text-foreground",
+            "grid size-7 place-items-center rounded",
+            on === v ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {v ? "A card per module" : "One card"}
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2">
+            {v ? icons.many : icons.one}
+          </svg>
         </button>
       ))}
     </div>
@@ -102,16 +138,194 @@ function ProductModules({ group, work, set }: { group: Group; work: Work; set: (
   )
 }
 
+/** Work is the card's commits in the 30 days: counts by kind with weekly bars, people against automation as a bar, or one line. */
+function WorkPart({ a, w, as }: { a: Schemas["Activity"]; w: Work; as: Parts["work"] }) {
+  if (as === "hidden") return null
+  if (as === "line")
+    return (
+      <p className="text-sm">
+        <span className="font-mono font-semibold tabular-nums">{count(counted(a, w))}</span> {noun(counted(a, w), w)} · 30 days
+        {a.lastAuthoredAt && (
+          <span className="text-xs text-muted-foreground">
+            {" "}
+            · last <RelativeTime at={a.lastAuthoredAt} />
+          </span>
+        )}
+      </p>
+    )
+  if (as === "ratio") {
+    const people = a.hand + a.ai
+    const all = people + maintenance(a)
+    const pct = all > 0 ? Math.round((people / all) * 100) : 0
+    return (
+      <div className="flex items-end gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <p className="text-xs">
+            {a.authorCount > 0 ? names(a) : <span className="text-muted-foreground">No one</span>}
+            <span className="text-muted-foreground">
+              {" "}
+              · {count(people)} by people, {count(maintenance(a))} by automation · 30 days
+            </span>
+          </p>
+          <span
+            role="img"
+            aria-label={`${pct}% of the commits in 30 days by people`}
+            className="flex h-1.5 overflow-hidden rounded-full bg-muted-foreground/40"
+          >
+            <span className={cn("bg-primary", widths[Math.round(pct / 5)])} />
+          </span>
+        </div>
+        <Trend a={a} w={w} />
+      </div>
+    )
+  }
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <p className="text-sm">
+        <span className="font-mono text-lg font-semibold tabular-nums">{count(counted(a, w))}</span> {noun(counted(a, w), w)}
+        <span className="block text-xs text-muted-foreground">
+          <Dot kind="hand" on={w.includes("hand") && a.hand > 0} />
+          {count(a.hand)} by hand · <Dot kind="ai" on={w.includes("ai") && a.ai > 0} />
+          {count(a.ai)} with AI{assistants(a)}
+        </span>
+        <span className="block text-xs text-muted-foreground">
+          <Dot kind="automation" on={w.includes("automation") && maintenance(a) > 0} />
+          {count(a.automation)} by automation{a.sweeps > 0 && `, ${count(a.sweeps)} in sweeps`} · 30 days
+        </span>
+      </p>
+      <Trend a={a} w={w} />
+    </div>
+  )
+}
+
+/** widths are the ratio bar's widths in steps of 5% (no inline style: the CSP forbids it). */
+const widths = [
+  "w-0",
+  "w-[5%]",
+  "w-[10%]",
+  "w-[15%]",
+  "w-[20%]",
+  "w-[25%]",
+  "w-[30%]",
+  "w-[35%]",
+  "w-[40%]",
+  "w-[45%]",
+  "w-[50%]",
+  "w-[55%]",
+  "w-[60%]",
+  "w-[65%]",
+  "w-[70%]",
+  "w-[75%]",
+  "w-[80%]",
+  "w-[85%]",
+  "w-[90%]",
+  "w-[95%]",
+  "w-full",
+]
+
+/** Recent is the repositories changed last by the work that counts: in one line, or as a list with their times. */
+function RecentPart({ a, w, now, as }: { a: Schemas["Activity"]; w: Work; now: number; as: Parts["recent"] }) {
+  if (as === "hidden" || a.recent.length === 0) return null
+  return (
+    <ul
+      aria-label={`Changed last${qualifier(w)}`}
+      className={cn("text-xs", as === "list" ? "flex flex-col gap-0.5" : "flex flex-wrap gap-x-3 gap-y-1")}
+    >
+      {a.recent.map((r) => (
+        <li key={r.repo} className={cn("flex min-w-0 items-baseline gap-1", as === "list" && "justify-between gap-3")}>
+          <Link prefetch={false} href={addressPath(r.repo)} className="truncate font-medium hover:underline">
+            {r.repo.split("/")[1]}
+          </Link>
+          <time dateTime={r.at} className="flex-none font-mono text-muted-foreground" suppressHydrationWarning>
+            {ago(r.at, now)}
+          </time>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** ModulesPart is the product's monorepos: their trees, or a line each linking to its Modules panel. */
+function ModulesPart({ group, as }: { group: Group; as: Parts["modules"] }) {
+  if (as === "hidden" || group.monorepos.length === 0) return null
+  const more =
+    group.moreMonorepos > 0 ? (
+      <Link href={groupPath(group.id)} className="text-xs text-muted-foreground hover:underline">
+        +{plural(group.moreMonorepos, "repository", "repositories")} with modules
+      </Link>
+    ) : null
+  if (as === "line")
+    return (
+      <div className="flex flex-col gap-0.5 border-t border-border/60 pt-2 text-xs">
+        {group.monorepos.map((t) => (
+          <p key={t.address} className="flex min-w-0 items-baseline justify-between gap-2">
+            <Link
+              prefetch={false}
+              href={`${repoPath(t.owner, t.name)}#modules`}
+              className="truncate font-medium hover:text-primary hover:underline"
+            >
+              {t.name}
+            </Link>
+            <span className="flex-none text-muted-foreground">{modulesLine(t.modules, t.nodes)}</span>
+          </p>
+        ))}
+        {more}
+      </div>
+    )
+  return (
+    <>
+      {group.monorepos.map((t) => (
+        <MonorepoTree key={t.address} tree={t} />
+      ))}
+      {more}
+    </>
+  )
+}
+
+/** Exceptions are the costliest findings: a list with what each is, or chips naming their repositories. */
+function ExceptionsPart({ group, as }: { group: Group; as: Parts["exceptions"] }) {
+  const h = group.health
+  if (as === "hidden" || !h) return null
+  const findings = h.findings.slice(0, cardFindings)
+  if (findings.length === 0) return <p className="text-xs text-muted-foreground">No exceptions.</p>
+  if (as === "chips")
+    return (
+      <ul aria-label="Findings" className="flex flex-wrap gap-1.5">
+        {findings.map((f) => (
+          <li key={`${f.repo}-${f.code}`} className="min-w-0">
+            <FindingMark
+              finding={f}
+              label={<span className="truncate text-xs">{f.repo.split("/")[1]}</span>}
+              className="max-w-[12rem] rounded-md border border-border px-1.5 py-0.5"
+            />
+          </li>
+        ))}
+      </ul>
+    )
+  return <FindingList findings={findings} className="text-xs" />
+}
+
 /**
- * ProductCard is one product distilled to what an engineer acts on, in the same five rows on every card: the product and its
- * level, people's work against automation's, who did it, what they changed last, and the exceptions. The members are on the
- * product's page.
+ * ProductCard is one product distilled to what an engineer acts on. Its parts and how each is drawn are the reader's card style or
+ * the portal's (parts): the product and its level, the work, who did it, what changed last, the members, the modules, the exceptions
+ * and what the members share. The members are on the product's page.
  */
-function ProductCard({ group, work: w, now, set }: { group: Group; work: Work; now: number; set: (on: boolean) => void }) {
+function ProductCard({
+  group,
+  work: w,
+  now,
+  parts,
+  set,
+}: {
+  group: Group
+  work: Work
+  now: number
+  parts: Parts
+  set: (on: boolean) => void
+}) {
   const a = group.activity
   const h = group.health
-  const findings = h?.findings.slice(0, cardFindings) ?? []
-  const more = h ? h.findingCount - findings.length : 0
+  const more = h ? h.findingCount - Math.min(h.findings.length, cardFindings) : 0
   return (
     <li className="panel panel-live flex min-w-0 flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
@@ -120,81 +334,52 @@ function ProductCard({ group, work: w, now, set }: { group: Group; work: Work; n
             {group.name}
           </Link>
         </h3>
-        {h && <HealthScore health={h} quiet />}
-      </div>
-      {group.modules > 0 && <ModulesSwitch group={group} on={false} set={set} />}
-      <div className="flex items-end justify-between gap-3">
-        <p className="text-sm">
-          <span className="font-mono text-lg font-semibold tabular-nums">{count(counted(a, w))}</span> {noun(counted(a, w), w)}
-          <span className="block text-xs text-muted-foreground">
-            <Dot kind="hand" on={w.includes("hand") && a.hand > 0} />
-            {count(a.hand)} by hand · <Dot kind="ai" on={w.includes("ai") && a.ai > 0} />
-            {count(a.ai)} with AI{assistants(a)}
-          </span>
-          <span className="block text-xs text-muted-foreground">
-            <Dot kind="automation" on={w.includes("automation") && maintenance(a) > 0} />
-            {count(a.automation)} by automation{a.sweeps > 0 && `, ${count(a.sweeps)} in sweeps`} · 30 days
-          </span>
-        </p>
-        <Trend a={a} w={w} />
-      </div>
-      <p className="text-sm">
-        {a.authorCount > 0 ? (
-          <span className={cn(levels.good.className, "inline-flex items-center gap-1.5")}>
-            <span aria-hidden="true" className="led" />
-            <span className="text-foreground">{names(a)}</span>
-          </span>
-        ) : (
-          <span className="text-muted-foreground">No commit{qualifier(w)} in 30 days</span>
-        )}
-        <span className="block text-xs text-muted-foreground">
-          {a.lastAuthoredAt ? (
-            <>
-              Last change{qualifier(w)} <RelativeTime at={a.lastAuthoredAt} />
-            </>
-          ) : (
-            `No change${qualifier(w)} read`
-          )}
-        </span>
-      </p>
-      {a.recent.length > 0 && (
-        <ul aria-label={`Changed last${qualifier(w)}`} className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-          {a.recent.map((r) => (
-            <li key={r.repo} className="flex min-w-0 items-baseline gap-1">
-              <Link prefetch={false} href={addressPath(r.repo)} className="truncate font-medium hover:underline">
-                {r.repo.split("/")[1]}
-              </Link>
-              <time dateTime={r.at} className="font-mono text-muted-foreground" suppressHydrationWarning>
-                {ago(r.at, now)}
-              </time>
-            </li>
-          ))}
-        </ul>
-      )}
-      {group.monorepos.map((t) => (
-        <MonorepoTree key={t.address} tree={t} />
-      ))}
-      {group.moreMonorepos > 0 && (
-        <Link href={groupPath(group.id)} className="text-xs text-muted-foreground hover:underline">
-          +{plural(group.moreMonorepos, "repository", "repositories")} with modules
-        </Link>
-      )}
-      <div className="mt-auto flex flex-col gap-1 border-t border-border/60 pt-2">
-        {findings.length > 0 ? (
-          <FindingList findings={findings} className="text-xs" />
-        ) : (
-          <p className="text-xs text-muted-foreground">No exceptions.</p>
-        )}
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <Shared group={group} />
-          <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
-            {more > 0 ? `${plural(more, "more finding", "more findings")} · ` : ""}
-            {plural(group.repoCount, "repository", "repositories")}
-            {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}
-            <span className="sr-only"> of {group.name}</span>
-          </Link>
+        <div className="flex flex-none items-center gap-2">
+          <ModulesSwitch group={group} on={false} set={set} />
+          {h && <HealthScore health={h} quiet pill={parts.header === "pill"} />}
         </div>
       </div>
+      <WorkPart a={a} w={w} as={parts.work} />
+      {parts.people === "shown" && (
+        <p className="text-sm">
+          {a.authorCount > 0 ? (
+            <span className={cn(levels.good.className, "inline-flex items-center gap-1.5")}>
+              <span aria-hidden="true" className="led" />
+              <span className="text-foreground">{names(a)}</span>
+            </span>
+          ) : (
+            <span className="text-muted-foreground">No commit{qualifier(w)} in 30 days</span>
+          )}
+          <span className="block text-xs text-muted-foreground">
+            {a.lastAuthoredAt ? (
+              <>
+                Last change{qualifier(w)} <RelativeTime at={a.lastAuthoredAt} />
+              </>
+            ) : (
+              `No change${qualifier(w)} read`
+            )}
+          </span>
+        </p>
+      )}
+      {parts.members === "shown" && group.members.length > 0 && <MemberTiles members={group.members} now={now} />}
+      <RecentPart a={a} w={w} now={now} as={parts.recent} />
+      <ModulesPart group={group} as={parts.modules} />
+      {(parts.exceptions !== "hidden" || parts.footer === "shown") && (
+        <div className="mt-auto flex flex-col gap-1 border-t border-border/60 pt-2">
+          <ExceptionsPart group={group} as={parts.exceptions} />
+          {parts.footer === "shown" && (
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <Shared group={group} />
+              <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
+                {more > 0 && parts.exceptions !== "hidden" ? `${plural(more, "more finding", "more findings")} · ` : ""}
+                {plural(group.repoCount, "repository", "repositories")}
+                {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}
+                <span className="sr-only"> of {group.name}</span>
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
     </li>
   )
 }
@@ -374,6 +559,8 @@ export function Products({
   work,
   now,
   moduleCards = [],
+  card,
+  cardStyle,
 }: {
   groups: Group[]
   repoCount: number
@@ -383,8 +570,13 @@ export function Products({
   now: number
   /** the products the reader shows as a card per module (the cookie) */
   moduleCards?: string[]
+  /** how the layout draws a card */
+  card?: Schemas["CardLayout"]
+  /** the reader's card style (the cookie), which replaces the layout's */
+  cardStyle?: CardStyle
 }) {
   const [view, setView] = useState(initial)
+  const parts = partsOf(card, cardStyle)
   const [asModules, setAsModules] = useState(moduleCards)
   const showModules = (id: string) => (on: boolean) => {
     const next = on ? [...asModules.filter((x) => x !== id), id] : asModules.filter((x) => x !== id)
@@ -442,7 +634,7 @@ export function Products({
             g.modules > 0 && asModules.includes(g.id) ? (
               <ProductModules key={g.id} group={g} work={work} set={showModules(g.id)} />
             ) : (
-              <ProductCard key={g.id} group={g} work={work} now={now} set={showModules(g.id)} />
+              <ProductCard key={g.id} group={g} work={work} now={now} parts={parts} set={showModules(g.id)} />
             ),
           )}
         </ul>

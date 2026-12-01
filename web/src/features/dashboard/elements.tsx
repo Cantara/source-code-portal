@@ -3,7 +3,7 @@
 import type { ReactNode } from "react"
 import type { Schemas } from "@/lib/api/client"
 import { useNow } from "@/lib/clock"
-import { sectionKinds, sideOf, type SectionKind, type Side, type Work } from "@/lib/preferences"
+import { sectionKinds, sideOf, type CardStyle, type SectionKind, type Side, type Work } from "@/lib/preferences"
 import { PanelBoundary } from "@/shared/panel-boundary"
 import type { Notice } from "@/entities/announcement/announcement"
 import { Announcements } from "./announcements"
@@ -33,6 +33,7 @@ export function Elements({
   notices = [],
   dismissed,
   moduleCards,
+  cardStyle,
 }: {
   layout: Element[]
   data: Schemas["Dashboard"]
@@ -45,6 +46,8 @@ export function Elements({
   dismissed?: string[]
   /** the products the reader shows as a card per module (the cookie) */
   moduleCards?: string[]
+  /** the reader's card style (the cookie) */
+  cardStyle?: CardStyle
 }) {
   const now = useNow()
   const features = useFeatures()
@@ -66,6 +69,8 @@ export function Elements({
             work={data.work}
             now={now}
             moduleCards={moduleCards}
+            card={el.card}
+            cardStyle={cardStyle}
           />
         )
       case "latest-commits":

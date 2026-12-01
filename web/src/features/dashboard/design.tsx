@@ -9,6 +9,8 @@ import { keys } from "@/lib/api/queries"
 import { cn } from "@/lib/cn"
 import { layoutPath, storedLayoutQuery, type Page, type StoredLayout } from "./api"
 import { blank, kindLabel, kinds, type Element, type Kind } from "./layout"
+import { styles, type Parts } from "./card"
+import { cardStyles, type CardStyle } from "@/lib/preferences"
 import { useFeatures } from "@/lib/rules-context"
 
 type Group = Schemas["DashboardGroup"]
@@ -24,11 +26,138 @@ function move<T>(list: T[], from: number, to: number): T[] {
   return out
 }
 
+/** field is the look of the design mode's inputs. */
+const field = "rounded-md border border-input bg-background px-2 py-1 text-sm"
+
+/** partOptions are each part of a product card and how it may be drawn, in the card's order (design/layout.md, CL1). */
+const partOptions: { part: keyof Parts; label: string; values: { value: string; label: string }[] }[] = [
+  {
+    part: "header",
+    label: "Score",
+    values: [
+      { value: "ring", label: "Ring" },
+      { value: "pill", label: "Pill" },
+    ],
+  },
+  {
+    part: "work",
+    label: "Work",
+    values: [
+      { value: "bars", label: "Counts and bars" },
+      { value: "ratio", label: "People against automation" },
+      { value: "line", label: "One line" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    part: "people",
+    label: "People",
+    values: [
+      { value: "shown", label: "Shown" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    part: "recent",
+    label: "Changed last",
+    values: [
+      { value: "inline", label: "In a line" },
+      { value: "list", label: "As a list" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    part: "members",
+    label: "Repositories",
+    values: [
+      { value: "shown", label: "Tiles" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    part: "modules",
+    label: "Modules",
+    values: [
+      { value: "tree", label: "Tree" },
+      { value: "line", label: "A line each" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    part: "exceptions",
+    label: "Findings",
+    values: [
+      { value: "list", label: "List" },
+      { value: "chips", label: "Chips" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+  {
+    part: "footer",
+    label: "Shared facts",
+    values: [
+      { value: "shown", label: "Shown" },
+      { value: "hidden", label: "Hidden" },
+    ],
+  },
+]
+
+/**
+ * CardSetup sets how the products' cards are drawn for every reader who has not chosen a style in Settings: a style, and any part
+ * drawn otherwise than the style draws it.
+ */
+function CardSetup({ el, onChange }: { el: Element; onChange: (el: Element) => void }) {
+  const card = el.card ?? {}
+  const style = card.style ?? "full"
+  const set = (next: Schemas["CardLayout"]) => {
+    const parts = Object.fromEntries(Object.entries(next.parts ?? {}).filter(([, v]) => v !== undefined))
+    const out: Schemas["CardLayout"] = {}
+    if (next.style && next.style !== "full") out.style = next.style
+    if (Object.keys(parts).length > 0) out.parts = parts
+    onChange({ ...el, card: Object.keys(out).length > 0 ? out : undefined })
+  }
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <label className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">Card style</span>
+        <select className={field} value={style} onChange={(e) => set({ style: e.target.value as CardStyle, parts: card.parts })}>
+          {cardStyles.map((c) => (
+            <option key={c.style} value={c.style}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <details className="text-xs">
+        <summary className="cursor-pointer text-muted-foreground">Parts of the card</summary>
+        <div className="mt-2 flex flex-col gap-1.5">
+          {partOptions.map((p) => (
+            <label key={p.part} className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">{p.label}</span>
+              <select
+                className={field}
+                value={card.parts?.[p.part] ?? ""}
+                onChange={(e) => set({ style, parts: { ...card.parts, [p.part]: e.target.value || undefined } })}
+              >
+                <option value="">As the style: {p.values.find((v) => v.value === styles[style][p.part])?.label}</option>
+                {p.values.map((v) => (
+                  <option key={v.value} value={v.value}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      </details>
+    </fieldset>
+  )
+}
+
 /** Options are an element's settings: which products, how they are drawn, how many commits, the heading's text. */
 function Options({ el, groups, onChange }: { el: Element; groups: Group[]; onChange: (el: Element) => void }) {
   const id = useId()
   const chosen = el.groups ?? []
-  const field = "rounded-md border border-input bg-background px-2 py-1 text-sm"
   return (
     <div className="flex flex-col gap-2 text-sm">
       {(el.kind === "products" || el.kind === "fleet-map") && (
@@ -89,6 +218,7 @@ function Options({ el, groups, onChange }: { el: Element; groups: Group[]; onCha
           </select>
         </label>
       )}
+      {el.kind === "products" && (el.view ?? "cards") === "cards" && <CardSetup el={el} onChange={onChange} />}
       {el.kind === "fleet-map" && (
         <label className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">Colour by</span>

@@ -10,6 +10,7 @@ import { Toggletip } from "@/shared/toggletip"
 import { levels } from "@/entities/health/health"
 import { activityRule, levelLabel, span, type ActivityLevel, type Rules } from "@/lib/rules"
 import { useRules } from "@/lib/rules-context"
+import { cn } from "@/lib/cn"
 
 type Group = Schemas["DashboardGroup"]
 type Member = Group["members"][number]
@@ -152,36 +153,7 @@ export function FleetMap({
               <span className="font-mono text-muted-foreground tabular-nums">{count(g.members.length)}</span>
             </p>
             <p className="sr-only">{summary(tally(g.members), rules)}</p>
-            <div aria-hidden="true" className="mt-1 flex flex-wrap gap-0.5">
-              {g.members.map((m) => {
-                const level = m.activity
-                return (
-                  <Hint
-                    key={m.address}
-                    heading={m.name}
-                    rows={[
-                      {
-                        swatch: `lvl-${level}`,
-                        label: activityRule(level, rules).label,
-                        value: m.lastAuthoredAt ? `${ago(m.lastAuthoredAt, now)} ago` : "none read",
-                      },
-                      ...(m.level
-                        ? [{ swatch: levels[m.level].className, label: "Health", value: levelLabel(m.level, rules) }]
-                        : []),
-                    ]}
-                    render={(t) => (
-                      <Link
-                        prefetch={false}
-                        {...t}
-                        href={addressPath(m.address)}
-                        tabIndex={-1}
-                        className={`lvl-${level} cell transition-transform hover:scale-150 motion-reduce:transition-none`}
-                      />
-                    )}
-                  />
-                )
-              })}
-            </div>
+            <MemberTiles members={g.members} now={now} className="mt-1" />
           </li>
         ))}
       </ul>
@@ -282,5 +254,43 @@ function HealthMap({
         </ul>
       )}
     </section>
+  )
+}
+
+/**
+ * MemberTiles are a product's repositories as tiles coloured by their last change, each a link to its repository with its activity
+ * and health in a hint: the fleet map's, and a product card's when it shows its members.
+ */
+export function MemberTiles({ members, now, className }: { members: Member[]; now: number; className?: string }) {
+  const rules = useRules()
+  return (
+    <div aria-hidden="true" className={cn("flex flex-wrap gap-0.5", className)}>
+      {members.map((m) => {
+        const level = m.activity
+        return (
+          <Hint
+            key={m.address}
+            heading={m.name}
+            rows={[
+              {
+                swatch: `lvl-${level}`,
+                label: activityRule(level, rules).label,
+                value: m.lastAuthoredAt ? `${ago(m.lastAuthoredAt, now)} ago` : "none read",
+              },
+              ...(m.level ? [{ swatch: levels[m.level].className, label: "Health", value: levelLabel(m.level, rules) }] : []),
+            ]}
+            render={(t) => (
+              <Link
+                prefetch={false}
+                {...t}
+                href={addressPath(m.address)}
+                tabIndex={-1}
+                className={`lvl-${level} cell transition-transform hover:scale-150 motion-reduce:transition-none`}
+              />
+            )}
+          />
+        )
+      })}
+    </div>
   )
 }

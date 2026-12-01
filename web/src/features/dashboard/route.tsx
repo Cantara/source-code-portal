@@ -8,6 +8,8 @@ import {
   commitsOf,
   dismissedCookie,
   dismissedOf,
+  cardCookie,
+  cardStyleOf,
   moduleCardsCookie,
   moduleCardsOf,
   productsView,
@@ -55,6 +57,7 @@ export const dashboardRoute: Route<object> = {
         show={commitsOf(ctx.cookies[commitsCookie])}
         dismissed={dismissedOf(ctx.cookies[dismissedCookie])}
         moduleCards={moduleCardsOf(ctx.cookies[moduleCardsCookie])}
+        cardStyle={cardStyleOf(ctx.cookies[cardCookie])}
       />
     )
   },

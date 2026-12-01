@@ -86,6 +86,27 @@ test("a product shown as a card per module, chosen and kept across a reload", as
   await expect(page.getByRole("region", { name: "Modules of tool" })).toBeVisible()
 })
 
+test("a reader's card style in Settings draws every card that way, and the portal's default comes back", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies({ name: "scp-card" })
+  await context.clearCookies({ name: "scp-module-cards" })
+  await page.goto("/settings")
+  await page.getByRole("radio", { name: /^Compact/ }).check()
+  await page.goto("/")
+  // Compact: the monorepo is one line linking to its Modules panel, no tree.
+  await expect(page.getByRole("region", { name: "Modules of tool" })).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "tool", exact: true }).first()).toBeVisible()
+  await expect(page.getByText("4 modules · 3 languages")).toBeVisible()
+  await clean(page)
+
+  await page.goto("/settings")
+  await page.getByRole("radio", { name: /^As the portal's default/ }).check()
+  await page.goto("/")
+  await expect(page.getByRole("region", { name: "Modules of tool" })).toBeVisible()
+})
+
 test("the search finds a module by its label", async ({ page }) => {
   await page.goto("/search?q=tool-auth&in=module")
   await expect(page.getByRole("link", { name: /tool › tool-auth/ })).toHaveAttribute("href", modulePage)
