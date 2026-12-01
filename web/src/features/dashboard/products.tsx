@@ -19,6 +19,7 @@ import {
   by,
   has,
   isEvery,
+  maxModuleCards,
   moduleCardsCookie,
   qualifier,
   remember,
@@ -599,7 +600,7 @@ export function Products({
   const parts = partsOf(card, cardStyle)
   const [asModules, setAsModules] = useState(moduleCards)
   const showModules = (id: string) => (on: boolean) => {
-    const next = on ? [...asModules.filter((x) => x !== id), id] : asModules.filter((x) => x !== id)
+    const next = (on ? [...asModules.filter((x) => x !== id), id] : asModules.filter((x) => x !== id)).slice(-maxModuleCards)
     setAsModules(next)
     remember(moduleCardsCookie, next.join(","))
   }

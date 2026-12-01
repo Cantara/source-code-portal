@@ -20,7 +20,10 @@ type Repo = Schemas["ModuleCardRepo"]
 
 /** linksLine is what a module's card says of its links: "uses 2 modules · used by 3 · UniFFI", or that it has none. */
 export function linksLine(c: Card): string {
-  const via = [...new Set(c.module.links.filter((l) => l.kind !== "build").map((l) => l.via))]
+  // A bridge is told by its tool (UniFFI, Tauri); a shared contract by the word, not its file.
+  const via = [
+    ...new Set(c.module.links.filter((l) => l.kind !== "build").map((l) => (l.kind === "contract" ? "contract" : l.via))),
+  ]
   const parts = [
     c.uses > 0 && `uses ${plural(c.uses, "module", "modules")}`,
     c.usedBy > 0 && `used by ${count(c.usedBy)}`,
@@ -41,11 +44,15 @@ function ModuleCard({ card: c, repo, work: w }: { card: Card; repo: Repo; work: 
     <li className="panel flex min-w-0 flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
         <h4 className="min-w-0 text-sm leading-tight font-semibold">
-          <Link prefetch={false} href={modulePath(repo.owner, repo.name, m.path)} className="hover:text-primary hover:underline">
+          <Link
+            prefetch={false}
+            href={m.path === "" ? repoPath(repo.owner, repo.name) : modulePath(repo.owner, repo.name, m.path)}
+            className="hover:text-primary hover:underline"
+          >
             {m.label || m.name}
           </Link>
-          <span className="block truncate font-mono text-[11px] font-normal text-muted-foreground" title={m.path}>
-            {m.path}
+          <span className="block truncate font-mono text-[11px] font-normal text-muted-foreground" title={m.path || "the root"}>
+            {m.path || "(root)"}
           </span>
         </h4>
         {m.language && (
