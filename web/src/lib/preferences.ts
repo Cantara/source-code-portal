@@ -110,12 +110,12 @@ export function cardStyleOf(v: unknown): CardStyle | undefined {
 
 /** moduleCardsCookie keeps the products the reader shows as a card per module, their ids comma-separated. */
 export const moduleCardsCookie = "scp-module-cards"
-const maxModuleCards = 50
+export const maxModuleCards = 50
 
-/** moduleCardsOf reads the cookie: the products' ids, each once, at most 50. */
+/** moduleCardsOf reads the cookie: the products' ids, each once, the newest 50 (the newest choice is the last). */
 export function moduleCardsOf(v: unknown): string[] {
   const ids = typeof v === "string" ? v.split(",").filter(Boolean) : []
-  return [...new Set(ids)].slice(0, maxModuleCards)
+  return [...new Set(ids)].slice(-maxModuleCards)
 }
 
 /**

@@ -9,11 +9,14 @@ subjects.
 - **A card style.** A product card is drawn in one of four styles: *Full* (as before), *Modules* (the module tree first), *Distilled*
   (people against automation, a tile per repository, the findings as chips) and *Compact* (a few lines). An administrator sets the
   portal's style, and any part over it, in the design mode or in scp.yaml (`card:` on the `products` element); a reader picks their own
-  in Settings. The switch to a card per module moves into the card's header. The operators' plugin (`run-scp` 1.17.0) knows `card:`.
+  in Settings. The switch to a card per module moves into the card's header. A card always counts the findings it does not draw (`+N`
+  after the chips, `N findings` in the footer when the style hides them, in the header when the footer is hidden too), and its member tiles are told to screen readers. `card:` is the
+  dashboard's alone: `/present` draws tiles and refuses it. The operators' plugin (`run-scp` 1.17.1) knows `card:`.
 - **A card per module.** A product with modules has a switch on its dashboard card: *One card* or *A card per module*, kept per
   product in the reader's browser. As module cards, each module that counts shows its language, build tool, version, package and
   newest release and its links, with its repository's commits (a module has no activity of its own: that would mean reading code).
-  `GET /api/v1/groups/{group}/modules` answers the cards. Nothing new is read from GitHub.
+  `GET /api/v1/groups/{group}/modules` answers the cards (`docs/api.md`). A module at the repository's root links to the repository.
+  Nothing new is read from GitHub.
 - **Modules of a repository.** A repository that holds several projects is read as a tree of modules, nested at any depth: Maven
   parents and their modules (profiles included), Cargo, npm, pnpm, Lerna, Nx, uv and Go workspaces, and the projects of a mixed
   repository side by side. A Tauri or napi-rs app is one module. Samples, deployments, documents, test kits, benchmarks and tools are

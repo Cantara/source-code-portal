@@ -154,8 +154,11 @@ function CardSetup({ el, onChange }: { el: Element; onChange: (el: Element) => v
   )
 }
 
-/** Options are an element's settings: which products, how they are drawn, how many commits, the heading's text. */
-function Options({ el, groups, onChange }: { el: Element; groups: Group[]; onChange: (el: Element) => void }) {
+/**
+ * Options are an element's settings: which products, how they are drawn, how many commits, the heading's text. The card's style is
+ * the dashboard's alone: /present draws tiles.
+ */
+function Options({ page, el, groups, onChange }: { page: Page; el: Element; groups: Group[]; onChange: (el: Element) => void }) {
   const id = useId()
   const chosen = el.groups ?? []
   return (
@@ -210,7 +213,11 @@ function Options({ el, groups, onChange }: { el: Element; groups: Group[]; onCha
           <select
             className={field}
             value={el.view ?? "cards"}
-            onChange={(e) => onChange({ ...el, view: e.target.value as Element["view"] })}
+            onChange={(e) => {
+              // How a card is drawn belongs to the cards: another view drops it, so the saved layout holds nothing the page does not show.
+              const view = e.target.value as Element["view"]
+              onChange({ ...el, view, card: view === "cards" ? el.card : undefined })
+            }}
           >
             <option value="cards">Cards</option>
             <option value="table">Table</option>
@@ -218,7 +225,9 @@ function Options({ el, groups, onChange }: { el: Element; groups: Group[]; onCha
           </select>
         </label>
       )}
-      {el.kind === "products" && (el.view ?? "cards") === "cards" && <CardSetup el={el} onChange={onChange} />}
+      {page === "dashboard" && el.kind === "products" && (el.view ?? "cards") === "cards" && (
+        <CardSetup el={el} onChange={onChange} />
+      )}
       {el.kind === "fleet-map" && (
         <label className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">Colour by</span>
@@ -435,7 +444,7 @@ export function Designer({
                     ✕
                   </Button>
                 </div>
-                <Options el={el} groups={groups} onChange={(next) => update(i, next)} />
+                <Options page={page} el={el} groups={groups} onChange={(next) => update(i, next)} />
               </li>
             ))}
           </ol>

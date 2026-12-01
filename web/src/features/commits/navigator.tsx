@@ -442,8 +442,7 @@ function Labels({ labels, row = false }: { labels: Label[]; row?: boolean }) {
           className="shrink-0 rounded border border-border px-1 text-xs text-muted-foreground"
           title={rest.map((l) => `${l.kind} ${l.name}`).join(", ")}
         >
-          +{rest.length}
-          <span className="sr-only"> more: {rest.map((l) => `${l.kind} ${l.name}`).join(", ")}</span>
+          +{rest.length} <span className="sr-only">more: {rest.map((l) => `${l.kind} ${l.name}`).join(", ")}</span>
         </span>
       )}
     </span>

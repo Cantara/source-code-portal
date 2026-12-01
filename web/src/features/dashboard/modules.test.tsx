@@ -147,5 +147,35 @@ describe("module cards", () => {
     expect(linksLine(api)).toBe("used by 2")
     expect(linksLine(app)).toBe("uses 1 module · UniFFI")
     expect(linksLine(rust)).toBe("no links")
+    const shared = card(node("server", { links: [{ to: "client", kind: "contract", via: "openapi.yaml" }] }), { uses: 1 })
+    expect(linksLine(shared)).toBe("uses 1 module · contract")
+  })
+
+  it("links a module at the repository's root to the repository, as the tree does", async () => {
+    const root = card(node("", { label: "rawdata" }))
+    server.use(
+      http.get("/groups/{group}/modules", ({ response }) =>
+        response(200).json({ ...cards, repos: cards.repos.map((r) => ({ ...r, modules: [root, api] })) }),
+      ),
+    )
+    wrap(
+      <Products
+        groups={[group]}
+        repoCount={1}
+        hiddenForks={0}
+        view="cards"
+        work={["hand", "ai"]}
+        now={Date.parse(at)}
+        moduleCards={["rawdata"]}
+      />,
+    )
+    // The root's card names no path; its link is the repository's, as the repository line above the cards is.
+    const top = (await screen.findByText("(root)")).closest("li") as HTMLElement
+    expect(within(top).getByRole("link", { name: "rawdata" })).toHaveAttribute("href", "/repos/acme/rawdata")
+  })
+
+  it("keeps the newest 50 products in the cookie, the newest choice last", () => {
+    const ids = Array.from({ length: 60 }, (_, i) => `p${i}`)
+    expect(moduleCardsOf(ids.join(","))).toEqual(ids.slice(10))
   })
 })

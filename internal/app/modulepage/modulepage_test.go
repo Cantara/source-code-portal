@@ -15,6 +15,7 @@ import (
 	"github.com/cantara/source-code-portal/internal/feature/commits"
 	"github.com/cantara/source-code-portal/internal/feature/docs"
 	"github.com/cantara/source-code-portal/internal/feature/manifests"
+	"github.com/cantara/source-code-portal/internal/feature/packages"
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
 	"github.com/cantara/source-code-portal/internal/platform/github"
 	"github.com/cantara/source-code-portal/internal/platform/httpapi/oapi"
@@ -159,6 +160,11 @@ func TestGetGroupModules(t *testing.T) {
 		{SHA: strings.Repeat("a", 40), Subject: "feat: one", AuthorName: "Ada", AuthorLogin: "ada", CommittedAt: at, Parents: []string{strings.Repeat("b", 40)}},
 		{SHA: strings.Repeat("b", 40), Subject: "fix: two", AuthorName: "Bo", AuthorLogin: "bo", CommittedAt: at.Add(-time.Hour)},
 	}})
+	// The leaf module publishes a package; the others publish nothing.
+	published, _ := json.Marshal(map[string]any{"schema": 1, "packages": []map[string]any{{
+		"ecosystem": "maven", "name": "acme:leaf", "path": "agg/sub/leaf/pom.xml",
+		"latest": map[string]any{"version": "1.2.0", "url": "https://repo.example/acme/leaf", "registry": "central"},
+	}}})
 	p := snapshot.NewPublisher(time.Hour, time.Hour, slog.New(slog.DiscardHandler), manifests.Graph(), commits.Feeds(nil))
 	defer p.Close()
 	p.Update(func(b *snapshot.Builder) {
@@ -169,6 +175,7 @@ func TestGetGroupModules(t *testing.T) {
 		b.SetGroups([]snapshot.Group{{ID: "core", Name: "Core", Members: []snapshot.RepoKey{"acme/single", "acme/mono"}}})
 		spec.Publish(b, store.Item{Repo: "acme/mono", State: res.State, Payload: res.Payload}, snapshot.Freshness{})
 		commits.New(nil).Spec().Publish(b, store.Item{Repo: "acme/mono", Payload: history}, snapshot.Freshness{})
+		packages.New(nil, packages.Options{}).Spec().Publish(b, store.Item{Repo: "acme/mono", Payload: published}, snapshot.Freshness{})
 	})
 	p.Flush()
 	a := API{Current: func(context.Context) *snapshot.Snapshot { return p.Current() }}
@@ -190,6 +197,20 @@ func TestGetGroupModules(t *testing.T) {
 	}
 	if got.Activity.Hand != 2 || got.Activity.AuthorCount != 2 || got.Activity.LastAuthoredAt == nil {
 		t.Errorf("activity = %+v, want the repository's two commits by two people", got.Activity)
+	}
+	for _, c := range got.Modules {
+		if want := c.Module.Path == "agg/sub/leaf"; (c.Package != nil) != want || want && c.Package.Version != "1.2.0" {
+			t.Errorf("%s: package = %+v, want the leaf's 1.2.0 alone", c.Module.Path, c.Package)
+		}
+	}
+	// Through a lens of automation alone, the repository's two commits by people are not the work that counts.
+	auto := oapi.Work{oapi.WorkKindAutomation}
+	r, err = a.GetGroupModules(t.Context(), oapi.GetGroupModulesRequestObject{Group: "core", Params: oapi.GetGroupModulesParams{Work: &auto}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if act := r.(oapi.GetGroupModules200JSONResponse).Body.Repos[0].Activity; act.LastAuthoredAt != nil || len(act.Recent) != 0 {
+		t.Errorf("activity through automation alone = %+v, want no change of that work", act)
 	}
 	if _, is := mustGroup(t, a, "nope").(oapi.GetGroupModules404ApplicationProblemPlusJSONResponse); !is {
 		t.Error("an unknown group is not a 404")

@@ -294,3 +294,30 @@ func TestConfigurationIsTheBaseline(t *testing.T) {
 		t.Errorf("after the start: %+v", p)
 	}
 }
+
+func TestCardOnlyOnDashboard(t *testing.T) {
+	ctx := t.Context()
+	s := Open(ctx, db(t), nil, quiet())
+	style := oapi.CardStyleCompact
+	l := Layout{Elements: []oapi.LayoutElement{{Kind: oapi.LayoutElementKindProducts, Card: &oapi.CardLayout{Style: &style}}}}
+	if _, err := s.Save(ctx, "present", l, ""); !errors.As(err, new(Invalid)) {
+		t.Errorf("a card on /present, which draws tiles: %v", err)
+	}
+	if _, err := s.Save(ctx, "dashboard", l, ""); err != nil {
+		t.Errorf("a card on the dashboard: %v", err)
+	}
+}
+
+func TestStoredCardOffDashboardIsAProblem(t *testing.T) {
+	ctx := t.Context()
+	d := db(t)
+	// A change stored before the rule: written past Save, as an older build could have.
+	raw := []byte(`{"elements":[{"kind":"products","view":"tiles","card":{"style":"compact"}}]}`)
+	if _, err := docstore.Open(ctx, d, "present", Layout{}, parseChange, quiet()).Save(ctx, raw, ""); err != nil {
+		t.Fatal(err)
+	}
+	p := Open(ctx, d, nil, quiet()).Get("present")
+	if p.Problem == "" || len(p.Layout.Elements) == 0 || p.Layout.Elements[0].Card != nil {
+		t.Errorf("a stored card on /present: %+v, want a problem and the base served", p)
+	}
+}

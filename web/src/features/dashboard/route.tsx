@@ -37,12 +37,19 @@ import { look } from "@/lib/look"
 export const dashboardRoute: Route<object> = {
   load: ({ api, qc, cookies }) => {
     const work = workOf(cookies[workCookie])
+    const asModules = moduleCardsOf(cookies[moduleCardsCookie])
     return Promise.all([
-      load(qc, dashboardQuery(api, work)),
+      // The module cards of the products the reader turned to them, once the dashboard says they still exist with modules.
+      load(qc, dashboardQuery(api, work)).then((d) =>
+        Promise.all(
+          (d?.groups ?? [])
+            .filter((g) => g.modules > 0 && asModules.includes(g.id))
+            .map((g) => prefetch(qc, groupModulesQuery(api, g.id, work))),
+        ),
+      ),
       prefetch(qc, pageQuery(api)),
       prefetch(qc, pullsQuery(api, pullsFilter(work, 5))),
       prefetch(qc, issuesQuery(api, issuesFilter(work, 5))),
-      ...moduleCardsOf(cookies[moduleCardsCookie]).map((g) => prefetch(qc, groupModulesQuery(api, g, work))),
     ])
   },
   metadata: () => ({ title: { absolute: `Dashboard · ${look().name}` }, alternates: { canonical: "/" } }),

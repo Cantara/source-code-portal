@@ -134,8 +134,7 @@ function Findings({ r }: { r: Repo }) {
       rows={fs.map((f) => ({ swatch: levels[health.level].className, label: f.message, value: `−${f.penalty}` }))}
       render={(t) => (
         <Link {...t} href={`${repoPath(r.owner, r.name)}#health`} className="hover:text-primary hover:underline">
-          {count(fs.length)}
-          <span className="sr-only"> {fs.length === 1 ? "finding" : "findings"}</span>
+          {count(fs.length)} <span className="sr-only">{fs.length === 1 ? "finding" : "findings"}</span>
         </Link>
       )}
     />
@@ -294,8 +293,7 @@ export function GroupView({ group }: { group: string }) {
                           <td className="px-3 py-2 text-center font-mono tabular-nums">
                             {features.issues ? (
                               <Link href={`/issues?repo=${encodeURIComponent(r.address)}`} className="hover:underline">
-                                {count(r.openIssues)}
-                                <span className="sr-only"> open issues</span>
+                                {count(r.openIssues)} <span className="sr-only">open issues</span>
                               </Link>
                             ) : (
                               <span
@@ -318,8 +316,7 @@ export function GroupView({ group }: { group: string }) {
                                 none
                               ) : (
                                 <Link href={`/pulls?repo=${encodeURIComponent(r.address)}`} className="hover:underline">
-                                  {count(r.openPulls)}
-                                  <span className="sr-only"> open pull requests</span>
+                                  {count(r.openPulls)} <span className="sr-only">open pull requests</span>
                                 </Link>
                               )}
                             </td>

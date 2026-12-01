@@ -41,7 +41,12 @@ describe("design mode", () => {
     admin()
     let saved: unknown
     server.use(
-      raw.get("*/api/v1/admin/layouts/dashboard", () => HttpResponse.json(stored())),
+      // The cards are drawn compact; turning them into a table drops how a card is drawn from the saved layout.
+      raw.get("*/api/v1/admin/layouts/dashboard", () =>
+        HttpResponse.json(
+          stored({ elements: [{ kind: "telemetry" }, { kind: "products", view: "cards", card: { style: "compact" } }] }),
+        ),
+      ),
       raw.put("*/api/v1/admin/layouts/dashboard", async ({ request }) => {
         saved = await request.json()
         return HttpResponse.json(stored({ revision: "r2", elements: (saved as StoredLayout).elements }))

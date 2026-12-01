@@ -38,13 +38,21 @@ type Store struct {
 // layouts by page.
 func Open(ctx context.Context, db docstore.Backend, base map[string]Layout, log *slog.Logger) *Store {
 	s := &Store{log: log, configured: map[string]bool{}, pages: map[string]*docstore.Overlay[Layout, Layout]{}}
-	ops := docstore.Ops[Layout, Layout]{Merge: merge, Diff: diff, Count: count, Parse: parseChange}
 	for _, p := range pages {
 		b, ok := base[p]
 		if !ok {
 			b = Default(p)
 		}
 		s.configured[p] = ok
+		// A stored change is held to the page as a saved one is: one that no longer fits it is a problem, the base served instead.
+		parse := func(raw []byte) (Layout, error) {
+			l, err := parseChange(raw)
+			if err == nil {
+				err = l.Fits(p)
+			}
+			return l, err
+		}
+		ops := docstore.Ops[Layout, Layout]{Merge: merge, Diff: diff, Count: count, Parse: parse}
 		s.pages[p] = docstore.OpenOverlay(ctx, db, p, b, ops, log.With("layout", p))
 	}
 	return s
@@ -125,6 +133,9 @@ func (s *Store) Save(ctx context.Context, page string, l Layout, revision string
 		return "", docstore.ErrReadOnly
 	}
 	if err := l.Validate(); err != nil {
+		return "", Invalid{err}
+	}
+	if err := l.Fits(page); err != nil {
 		return "", Invalid{err}
 	}
 	return s.pages[page].Save(ctx, l, revision)

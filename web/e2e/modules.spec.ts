@@ -76,7 +76,19 @@ test("a product shown as a card per module, chosen and kept across a reload", as
   await expect(cards).toContainText("the commits are the repository's, on every card")
   await expect(cards.getByRole("link", { name: "tool-auth" })).toHaveAttribute("href", modulePage)
   await expect(cards.getByRole("listitem")).toHaveCount(4)
-  await clean(page)
+  // Clean in both themes, and across the grid's width on a phone too. The theme is set before the page loads, as the other theme
+  // checks do: switched on an open page, colours that transition would be measured halfway.
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.reload()
+      await expect(page.getByRole("region", { name: "Module cards of tool" })).toBeVisible()
+      await clean(page)
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.emulateMedia({ colorScheme: "light" })
 
   // The server draws the reader's choice at once: no flash of the one card.
   await page.reload()
