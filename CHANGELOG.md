@@ -15,6 +15,14 @@ subjects.
   of a source taken out of the configuration no longer stops the portal at start, and a listing that ends after a person linked a
   new token no longer writes onto the new one. The personal edition no longer makes a new vault key, losing its stored credentials,
   when the keychain that holds the key cannot be read once (locked, a run over SSH): it stops and says so.
+- **Jobs and views that kept stale or partial data.**
+  - A source with one failing account backs off again instead of being listed every 30 seconds.
+  - A large monorepo's walk that meets the rate floor or the job's end no longer stores a partial list of its modules.
+  - A pull request that changed while GitHub's GraphQL failed is asked again at the 10-minute retry.
+  - A repository with many branches shows its 10 newest.
+  - The public view's live updates move again on a portal with a hidden fork and a private repository.
+  - An index that fails to build is never served over a repository the view no longer holds.
+  - Search no longer re-reads hidden forks and private repositories on every publish.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

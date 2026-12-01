@@ -60,11 +60,13 @@ func (ix *Index) Stats() Stats {
 	return st
 }
 
-// cache holds the last builds' segments by repository, shared by the views of a publish.
+// cache holds the last builds' segments by repository, shared by the views of a publish. gen counts the publishes (built is the
+// last one's time, which every view of it carries), not the views built.
 type cache struct {
-	mu   sync.Mutex
-	gen  uint64
-	segs map[snapshot.RepoKey]*segment
+	mu    sync.Mutex
+	gen   uint64
+	built time.Time
+	segs  map[snapshot.RepoKey]*segment
 }
 
 // Indexer is the search index's indexer, for snapshot.NewPublisher.
@@ -74,13 +76,21 @@ func Indexer(o Options) snapshot.Indexer {
 }
 
 // build assembles the index of the view s: a segment per repository, reused when its key is unchanged, built otherwise (in parallel),
-// and the view's groups. A segment neither this build nor the one before used is dropped: the full view and its public view build
-// one after the other, so each keeps the other's.
+// and the view's groups. A segment that no view of this publish or the one before used is dropped when the next publish begins: the
+// views of a publish (and people's views of it, built later) share every segment, whichever view built it.
 func (c *cache) build(s *snapshot.Snapshot, o Options) *Index {
 	start := time.Now()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.gen++
+	if s.BuiltAt.After(c.built) || c.gen == 0 { // the first view of a new publish
+		c.gen++
+		c.built = s.BuiltAt
+		for k, sg := range c.segs {
+			if sg.used+1 < c.gen {
+				delete(c.segs, k)
+			}
+		}
+	}
 	ix := &Index{s: s, o: o, w: weights()}
 	keys := make([]snapshot.RepoKey, 0, len(s.Repos))
 	for k := range s.Repos {
@@ -119,11 +129,6 @@ func (c *cache) build(s *snapshot.Snapshot, o Options) *Index {
 		sg := ix.segs[i]
 		sg.used = c.gen
 		c.segs[keys[i]] = sg
-	}
-	for k, sg := range c.segs {
-		if sg.used+1 < c.gen {
-			delete(c.segs, k)
-		}
 	}
 	defer func() { ix.took = time.Since(start) }()
 	ix.groups = groupSegment(s)

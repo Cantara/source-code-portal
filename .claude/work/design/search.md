@@ -84,8 +84,9 @@ under 20 ms, a query's p99 under 50 ms (30 ms, a correction).
 check times, so a check that found nothing new would rebuild the segment; the content digest holds only state, content SHA and
 payload, so it changes exactly when anything a segment reads changes, parser and pipeline versions included (they are in the
 payload). The indexer keeps the last build's segments by key and digest and reuses each whose digest is unchanged; the public view
-is built after the full one from the same segments, so it costs only its assembly. A repository gone from the snapshot drops its
-segment at the next publish.
+is built after the full one from the same segments, so it costs only its assembly. The cache counts publishes, not views: a segment
+any view of this publish or the one before used is kept (the hidden forks' and private repositories' too, and those people's views
+read), and a repository gone from the snapshot drops its segment when the publish after next begins.
 
 **Query.** Words are all required; `"..."` is a phrase, `-word` excludes, `OR` between two words takes either. Filters: `in:` (a
 kind), `group:`, `repo:` (owner/name or a part of it), `lang:`, `topic:`, `lifecycle:`, `author:` (commits), `kind:` (hand, ai,
