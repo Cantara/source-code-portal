@@ -19,7 +19,7 @@ the repository, which holds only what is built):
 - Decide the details yourself. Pick the most conventional, safest option, record it in the pull request (and in `.claude/work/decisions.md` with the code that
   follows it) and go on. Do not
   wait for an answer to a question you can settle by reading the code, the documents or the tests.
-- Stop only for what you cannot do yourself (a release or tag, a secret, a real-world account, something the rules below forbid) and
+- Stop only for what you cannot do yourself (a secret, a real-world account, something the rules below forbid) and
   name that once, with the exact step left.
 - Report what is done, how it was verified and what is not verified. Do not end with an offer or a question.
 

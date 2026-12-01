@@ -629,6 +629,52 @@ func TestWarmStartHonoursAShorterTTL(t *testing.T) {
 	})
 }
 
+// An item an older version of its job made (a parser or a pipeline changed in an upgrade) is due at the warm start, not at the time
+// stored with it; an item the job as it is made keeps its schedule.
+func TestWarmStartRunsWhatAnOlderJobMade(t *testing.T) {
+	dir := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		c := &counter{result: Result{Payload: []byte("v1")}}
+		r := newRig(t, dir, nil, 1, sourceSpec(c, time.Hour))
+		r.run()
+		time.Sleep(time.Second)
+		r.stop()
+	})
+	for _, tc := range []struct {
+		current string
+		runs    int32
+	}{{"v1", 0}, {"v2", 1}} {
+		synctest.Test(t, func(t *testing.T) {
+			c := &counter{result: Result{Payload: []byte(tc.current)}}
+			spec := sourceSpec(c, time.Hour)
+			spec.Current = func(it store.Item) bool { return string(it.Payload) == tc.current }
+			r := newRig(t, dir, nil, 1, spec)
+			r.run()
+			time.Sleep(time.Second)
+			if c.n.Load() != tc.runs {
+				t.Errorf("stored v1, the job makes %s: ran %d times at the start, want %d", tc.current, c.n.Load(), tc.runs)
+			}
+			r.stop()
+		})
+	}
+}
+
+// An outdated item that is being retried (it was OK, then failed) keeps its back-off: the upgrade does not run it at every restart.
+func TestOutdatedRetryKeepsItsBackoff(t *testing.T) {
+	e := New(nil, nil, nil, nil, 1, discard)
+	spec := Spec{Kind: "k", Prio: PrioScheduled, TTL: time.Hour, Current: func(it store.Item) bool { return string(it.Payload) == "v2" }}
+	now := time.Now()
+	it := store.Item{Key: "k/acme/x", Kind: "k", State: snapshot.StateOK, Payload: []byte("v1"), Attempts: 2, NextDue: now.Add(10 * time.Minute)}
+	en := e.newEntry(&spec, it.Key, "gh", "acme/x", it, now)
+	if !en.due.Equal(it.NextDue) || !en.backoff || en.prio != PrioScheduled {
+		t.Errorf("a retried outdated item: due %v backoff %v prio %v, want its stored retry", en.due.Sub(now), en.backoff, en.prio)
+	}
+	it.Attempts = 0
+	if en := e.newEntry(&spec, it.Key, "gh", "acme/x", it, now); !en.due.Equal(now) || en.prio != PrioBackfill {
+		t.Errorf("an outdated item: due %v prio %v, want now at backfill", en.due.Sub(now), en.prio)
+	}
+}
+
 func TestNotifySource(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		c := &counter{}

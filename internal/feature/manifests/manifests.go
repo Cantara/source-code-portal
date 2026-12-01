@@ -96,6 +96,11 @@ type config struct {
 // maxConfigs is how many generator configurations a repository has read.
 const maxConfigs = 50
 
+// current reports whether a stored item was read by this parser: one an older parser read is read again at the start (an upgrade).
+func current(it store.Item) bool {
+	return it.State != snapshot.StateOK || decode(it.Payload).Parser == parserVersion
+}
+
 func decode(b []byte) payload {
 	var p payload
 	if len(b) == 0 || json.Unmarshal(b, &p) != nil || p.Schema != payloadSchema {
@@ -106,7 +111,8 @@ func decode(b []byte) payload {
 
 // Spec is the per-repository refresh job.
 func (m *Manifests) Spec() sync.Spec {
-	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: []sync.Event{sync.EventPush}, Run: m.run, Publish: publish}
+	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: []sync.Event{sync.EventPush}, Run: m.run, Publish: publish,
+		Current: current}
 }
 
 func (m *Manifests) run(ctx context.Context, j sync.Job) (sync.Result, error) {

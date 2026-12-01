@@ -106,6 +106,10 @@ type Spec struct {
 	// send (a comment on a public repository's issue) settles, so a stream of them costs one run a Settle, not one each.
 	Settle time.Duration
 	Run    func(ctx context.Context, j Job) (Result, error)
+	// Current reports whether a stored item was made by the job as it is now (its parser's or pipeline's version); nil: always. One
+	// that is not is due at the warm start, at backfill priority, rather than at the time stored with it: an upgrade that changes
+	// what a job makes shows as the rate floors allow, not a TTL later.
+	Current func(it store.Item) bool
 	// Publish puts a stored item into the snapshot. It runs for live results and at the warm start, in registration order.
 	Publish func(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness)
 }

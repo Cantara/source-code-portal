@@ -4,6 +4,13 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
+## Unreleased
+
+- **An upgrade reads again at once what an older parser made.** After 2.3.0 a repository's modules showed only when its manifests job
+  next came round, up to 6 hours later, because the stored schedule held across the restart. Now an item made by an older version of
+  its job (the build files' parser, the documents' pipeline, the descriptor's parser) is due at the start, behind new work and pushes,
+  paced by the rate floors.
+
 ## 2.3.0
 
 Modules: a repository that holds several projects is read as a tree of modules in some 30 build systems, drawn on the product's

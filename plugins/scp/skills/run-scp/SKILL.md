@@ -116,7 +116,8 @@ them with `sha256sum -c scp_<version>_checksums.txt --ignore-missing`, unpack.
   version's operator guide for renamed or new keys; `config check` with the new image; then change the image tag (or replace the
   binary and the bundle together) and restart. The cache carries over or is rebuilt from GitHub. Published tags never move.
   Upgrading to 2.3.0: no key is required and the store's schema is unchanged, but every repository's build files and documents
-  are read once more (new parser versions, so a busier rate limit for a while), and sessions signed in with a bearer token
+  are read once more (new parser versions, so a busier rate limit for a while; from 2.3.1 at the start, before that within each
+  repository's 6-hour schedule or at its next push), and sessions signed in with a bearer token
   (`auth.tokens`) sign in again once.
 - **Rotate the webhook secret**: the new one in `webhook.secret_file`, the old one in `webhook.previous_secret_file`, restart, change
   it on GitHub, then drop the old one. Replacing `session-key` signs everyone out. Removing a token from `auth.tokens` revokes it.
