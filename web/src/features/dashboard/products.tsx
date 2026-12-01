@@ -313,14 +313,14 @@ function ExceptionsPart({ group, as }: { group: Group; as: Parts["exceptions"] }
 
 /**
  * findingsNote is what the footer says of the findings the card does not draw: those past the list, or all of them when the style
- * hides them, so a product with findings never looks clean. Chips end with their own count; with the footer hidden too, the header
- * says it.
+ * hides them, so a product with findings never looks clean. Chips end with their own count; with the footer hidden, the header
+ * says it. The bare phrase: the footer adds its own separator.
  */
 function findingsNote(group: Group, as: Parts["exceptions"]): string {
   const n = group.health?.findingCount ?? 0
-  if (as === "hidden") return n > 0 ? `${plural(n, "finding", "findings")} · ` : ""
+  if (as === "hidden") return n > 0 ? plural(n, "finding", "findings") : ""
   const more = n - Math.min(group.health?.findings.length ?? 0, cardFindings)
-  return as === "list" && more > 0 ? `${plural(more, "more finding", "more findings")} · ` : ""
+  return as === "list" && more > 0 ? plural(more, "more finding", "more findings") : ""
 }
 
 /**
@@ -346,7 +346,7 @@ function ProductCard({
 }) {
   const h = group.health
   // With the footer hidden, the header counts the findings the card does not draw.
-  const uncounted = parts.footer === "hidden" ? findingsNote(group, parts.exceptions).replace(/ · $/, "") : ""
+  const uncounted = parts.footer === "hidden" ? findingsNote(group, parts.exceptions) : ""
   return (
     <li className={cn("panel panel-live flex min-w-0 flex-col gap-3 p-4", modules && "col-span-full")}>
       <div className="flex items-start justify-between gap-3">
@@ -413,7 +413,7 @@ function CardBody({ group, w, now, parts }: { group: Group; w: Work; now: number
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Shared group={group} />
               <Link href={groupPath(group.id)} className="text-xs whitespace-nowrap text-muted-foreground hover:underline">
-                {findingsNote(group, parts.exceptions)}
+                {findingsNote(group, parts.exceptions) && `${findingsNote(group, parts.exceptions)} · `}
                 {plural(group.repoCount, "repository", "repositories")}
                 {group.modules > 0 && ` · ${plural(group.modules, "module", "modules")}`}{" "}
                 <span className="sr-only">of {group.name}</span>

@@ -71,7 +71,8 @@ only from the snapshot by the handlers:
 - URL state: `group`, `ref`, `author`, `q`, `automation`, `page`, `per` (only when it differs from the reader's size), `sha` (the
   selected commit; a prefix of 4 or more hex digits selects too), filters and pages pushed and the selection replaced through `history`
   (no server round trip); back and forward restore. A `sha` without `page` asks the API for the page holding it (`at`); one outside the
-  stored history says so and links to GitHub. A page past the last says so and links to the last.
+  stored history says so and links to GitHub. A page that no longer holds its `sha` (a copied address, or a kept page after new commits
+  pushed the commit further) drops its number, so `at` follows the commit to its page. A page past the last says so and links to the last.
 - Timelines (`/commits`, `/groups/{g}/commits`): the same pager and page sizes (cookie `scp-per-commits`, 50 until chosen).
 - The repository page's "Latest commits" is the commits feature's side panel (`features/commits/panels.tsx`): the first 30 of the
   history with their graph rows and a link to the navigator.
