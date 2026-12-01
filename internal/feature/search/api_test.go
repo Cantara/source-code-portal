@@ -36,8 +36,9 @@ func TestAPI(t *testing.T) {
 	if ok := res.(oapi.Search200JSONResponse).Body; ok.Page != (oapi.Page{Number: 2, Size: 1, Total: 2, Pages: 2}) || len(ok.Hits) != 1 {
 		t.Errorf("page 2: %+v", ok)
 	}
-	big := 2000
-	for _, p := range []oapi.SearchParams{{Q: ""}, {Q: "in:robots x"}, {Q: "oauth", Page: &big}, {Q: "oauth", Limit: &big}} {
+	big, huge, four := 2000, 1<<62, 4 // huge: (page-1)*limit overflows to a negative offset
+	for _, p := range []oapi.SearchParams{{Q: ""}, {Q: "in:robots x"}, {Q: "oauth", Page: &big}, {Q: "oauth", Limit: &big},
+		{Q: "oauth", Page: &huge, Limit: &four}} {
 		res, _ := api(full).Search(t.Context(), oapi.SearchRequestObject{Params: p})
 		if _, bad := res.(oapi.Search400ApplicationProblemPlusJSONResponse); !bad {
 			t.Errorf("%+v: %#v, want 400", p, res)
@@ -50,7 +51,7 @@ func TestAPI(t *testing.T) {
 	if res, _ := api(&snapshot.Snapshot{}).Search(t.Context(), oapi.SearchRequestObject{Params: oapi.SearchParams{Q: "x"}}); len(res.(oapi.Search200JSONResponse).Body.Hits) != 0 {
 		t.Error("an empty snapshot found something")
 	}
-	if len(ops) != 8 || ops[0] != "search" || ops[6] != "suggest" {
+	if len(ops) != 9 || ops[0] != "search" || ops[7] != "suggest" {
 		t.Errorf("observed %q", ops)
 	}
 }

@@ -29,7 +29,8 @@ links to the pages it read. It writes nothing and calls nothing but the configur
 ## Assistant (`internal/feature/assistant`, feature)
 - `POST /api/v1/assistant/chat` (`application/json`, CSRF rule of auth.md): `{messages: [{role, content}]}`, at most
   `assistant.max_history` messages and `assistant.max_input_chars` characters. The answer is `text/event-stream`: `text`, `tool`
-  (name and a short label, for "Reading acme/core…"), `done{usage}`, `error{code, message}`; `: ping` every 15 s.
+  (name and a short label, for "Reading acme/core…"), `done{usage}`, `error{code, message}`; `: ping` every 15 s. A whole answer
+  is bounded at 5 minutes (`answerLimit`): a provider that stalls mid-stream ends as the `network` error, its slot given back.
 - `GET /api/v1/assistant` (contract): `{enabled, allowed, access, provider, model}`; the chat is outside the contract's generated
   handlers (`exclude-operation-ids`), as `/api/v1/events` is.
 - Who may ask: `assistant.access` = `signed-in` (default), `admin` or `everyone`. The configured credential is spent by whoever is

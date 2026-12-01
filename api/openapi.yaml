@@ -1015,7 +1015,7 @@ components:
       type: object
       required: [feature, title, effect]
       properties:
-        feature: { type: string, enum: [catalogue, pulls, issues] }
+        feature: { type: string, enum: [catalogue, languages, pulls, issues] }
         title: { type: string }
         effect: { type: string, description: What a reader sees without it }
         source: { type: string, description: "The configured source; administrators only" }
@@ -1624,7 +1624,7 @@ components:
       type: object
       required: [name, versions]
       properties:
-        name: { type: string, enum: [go, node, java, rust, python] }
+        name: { type: string, description: "The toolchain's name as the build files state it (go, node, java, rust, python, swift, dotnet, ruby, php, dart, scala, cmake, ...); the set grows with the readers" }
         versions: { type: array, items: { type: string }, description: Every version the manifests state }
     Manifest:
       type: object
@@ -1643,7 +1643,7 @@ components:
       type: object
       required: [name, version]
       properties:
-        name: { type: string, enum: [go, node, java, rust, python] }
+        name: { type: string, description: "The toolchain's name as the build files state it (go, node, java, rust, python, swift, dotnet, ruby, php, dart, scala, cmake, ...); the set grows with the readers" }
         version: { type: string }
     Dependency:
       type: object

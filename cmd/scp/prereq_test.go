@@ -151,3 +151,12 @@ func TestPrerequisitesDocumented(t *testing.T) {
 		}
 	}
 }
+
+// Every feature the prerequisites name is one the contract allows, so a client generated from api/openapi.yaml decodes the answer.
+func TestPrerequisiteFeaturesInContract(t *testing.T) {
+	for _, n := range prereq.Needs {
+		if !oapi.PrerequisiteFeature(n.Feature).Valid() {
+			t.Errorf("feature %q is not in the contract's Prerequisite.feature", n.Feature)
+		}
+	}
+}

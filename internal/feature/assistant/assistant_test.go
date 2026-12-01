@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"go.uber.org/goleak"
@@ -286,6 +287,24 @@ func TestCancel(t *testing.T) {
 	if strings.Contains(w.Body.String(), "event: error") || len(obs) != 1 || obs[0] != llm.CodeAborted {
 		t.Fatalf("%v %s", obs, w.Body.String())
 	}
+}
+
+// An answer ends of its own: a provider that stalls after its headers is cut at answerLimit, the viewer told the network failure, the
+// outcome counted and the concurrency slot given back.
+func TestAnswerLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		f := &fake{block: make(chan struct{})}
+		var obs []string
+		a := newAssistant(f, "everyone", &obs)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(`{"messages":[{"role":"user","content":"Q"}]}`))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		a.Routes()[0].Handler.ServeHTTP(w, req) // returned: the answer ended without the viewer leaving
+		if !strings.Contains(w.Body.String(), "event: error") || len(obs) != 1 || obs[0] != llm.CodeNetwork {
+			t.Fatalf("%v %s", obs, w.Body.String())
+		}
+		close(f.block)
+	})
 }
 
 func TestStatus(t *testing.T) {

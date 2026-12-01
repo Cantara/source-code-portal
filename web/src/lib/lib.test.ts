@@ -3,11 +3,26 @@ import { HttpResponse, http as raw } from "msw"
 import { act, renderHook } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { http, server } from "@/test/server"
-import { api, asking, getter, ProblemError, unwrap } from "./api/client"
+import { api, asking, getter, ProblemError, send, unwrap } from "./api/client"
+import { keys } from "./api/queries"
 import { relative } from "./format"
 import { retryDelay } from "./query"
 import { apply, isDark, stored, themeKey, useTheme } from "./theme"
 import { sectionsValue, sideOf, sideValue } from "./preferences"
+
+describe("send", () => {
+  it("resolves a 204 No Content: a token removed is a success", async () => {
+    server.use(raw.delete("*/api/v1/me/github/tokens/s/o", () => new HttpResponse(null, { status: 204 })))
+    await expect(send("DELETE", "/me/github/tokens/s/o")).resolves.toBeNull()
+  })
+})
+
+describe("keys", () => {
+  it("tells release lists of different sources apart", () => {
+    expect(keys.releases({ source: "packages" })).not.toEqual(keys.releases({}))
+    expect(keys.releases({ source: "packages" })).not.toEqual(keys.releases({ source: "github" }))
+  })
+})
 
 describe("unwrap", () => {
   it("returns the data of a success", async () => {

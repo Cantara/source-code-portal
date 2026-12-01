@@ -3,6 +3,7 @@ package assistant
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -61,6 +62,13 @@ type errorEvent struct {
 	Message string `json:"message"`
 }
 
+// answerLimit is how long one answer may take, all its turns and tools: a provider that stalls mid-stream never holds the viewer and a
+// concurrency slot longer.
+const answerLimit = 5 * time.Minute
+
+// errTooLong is the cause of an answer cut at answerLimit.
+var errTooLong = errors.New("assistant: the answer took too long")
+
 // answer runs the loop of one question: model turns and the tools they call, within the budgets, streamed to the viewer.
 func (a *Assistant) answer(w http.ResponseWriter, r *http.Request, history []llm.Message) {
 	rc := http.NewResponseController(w)
@@ -72,7 +80,7 @@ func (a *Assistant) answer(w http.ResponseWriter, r *http.Request, history []llm
 	w.WriteHeader(http.StatusOK)
 	s := &stream{w: w, rc: rc}
 
-	ctx, cancel := context.WithCancel(r.Context())
+	ctx, cancel := context.WithTimeoutCause(r.Context(), answerLimit, errTooLong)
 	// The ping writes to the response: it ends, and is waited for, before the handler returns the writer to the server.
 	var pings sync.WaitGroup
 	defer func() {
@@ -96,6 +104,9 @@ func (a *Assistant) answer(w http.ResponseWriter, r *http.Request, history []llm
 	})
 
 	u, code, err := a.run(ctx, s, history)
+	if errors.Is(context.Cause(ctx), errTooLong) && r.Context().Err() == nil { // the provider stalled: told as the network failing
+		code, err = a.fail(llm.CodeNetwork)
+	}
 	if code == "" {
 		code = "answered"
 	}
@@ -103,7 +114,7 @@ func (a *Assistant) answer(w http.ResponseWriter, r *http.Request, history []llm
 	switch {
 	case err == nil:
 		_ = s.send("done", doneEvent{Usage: u})
-	case ctx.Err() != nil:
+	case r.Context().Err() != nil:
 		// the viewer left: nothing to tell
 	default:
 		_ = s.send("error", errorEvent{Code: code, Message: err.Error()})

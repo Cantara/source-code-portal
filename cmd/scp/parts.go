@@ -88,7 +88,7 @@ func llmsOptions(origin func(*http.Request) string, f config.Features, vis *visi
 			t := llms.Technology{Languages: sum.Technology.Languages, BuildTools: sum.Technology.BuildTools, Uses: sum.Uses, UsedBy: sum.UsedBy}
 			for _, tc := range sum.Technology.Toolchains {
 				for _, v := range tc.Versions {
-					t.Toolchains = append(t.Toolchains, string(tc.Name)+" "+v)
+					t.Toolchains = append(t.Toolchains, tc.Name+" "+v)
 				}
 			}
 			return t
