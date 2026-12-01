@@ -592,7 +592,7 @@ released count and in the health's unreleased check.
 
 - **Maven** (`pom.xml`, up to two directories deep): the package is the POM's `groupId:artifactId`. It is looked up where the POM
   publishes it, its `distributionManagement` repository, inherited through its `parent` POMs when it has none of its own (each parent
-  read from the repositories the POM lists, then Maven Central, at most five levels; a released parent is read once and kept), then in
+  read from the repositories the POM lists, the configured ones, then Maven Central for a public repository, at most five levels; a released parent is read once and kept), then in
   the configured Maven registries, then Maven Central. The newest release is the one `maven-metadata.xml` names.
 - **npm** (`package.json`): the package is its `name`, unless it is `private`. It is looked up at its `publishConfig.registry`, the
   configured npm registries, then registry.npmjs.org; the newest release is the `latest` tag.

@@ -136,7 +136,8 @@ type keptPOM struct {
 	Parent       string   `json:"parent,omitempty"`
 }
 
-// parent reads the POM group:artifact:version from the first repository that holds it; ErrNotFound when none does or the parent is a
+// parent reads the POM group:artifact:version from the first repository that holds it: the ones the build files name, the
+// configured ones, then Maven Central when the lookup may ask a public registry; ErrNotFound when none does or the parent is a
 // snapshot (it changes: it is not followed).
 func (m Maven) parent(ctx context.Context, l *Lookup, gav string, resolve []string) (*pom, error) {
 	key := "maven:pom:" + gav
@@ -155,8 +156,12 @@ func (m Maven) parent(ctx context.Context, l *Lookup, gav string, resolve []stri
 	for _, r := range l.Configured("maven") {
 		configured = append(configured, r.URL)
 	}
+	var public []string
+	if l.Public() { // a private repository's parent chain is part of its packages' names (P-52)
+		public = []string{m.central()}
+	}
 	var failed error
-	for _, repo := range distinct(normalise(resolve), configured, []string{m.central()}) {
+	for _, repo := range distinct(normalise(resolve), configured, public) {
 		var p *pom
 		err := l.Get(ctx, repo+groupPath(g)+"/"+a+"/"+v+"/"+a+"-"+v+".pom", mavenXMLAccept, func(r io.Reader) error {
 			var err error
