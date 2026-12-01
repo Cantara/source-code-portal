@@ -44,6 +44,12 @@ subjects.
   - An assistant answer ends after 5 minutes, so a stalled provider no longer holds a viewer and a concurrency slot.
   - Removing one's GitHub token on `/github` no longer shows an error.
   - `/releases` no longer shows one source's list under another's choice.
+- **Editing in the web UI.**
+  - A text filter keeps what is typed while the address catches up: a trailing space or a key typed during the load is no longer lost.
+  - The product page's name filter no longer drops keys or jumps the caret to the end.
+  - The design mode and Who sees what save with the revision their draft started from, so another admin's save in between is refused, not overwritten.
+  - `/present` never reloads while its design mode is open.
+  - Telling a screen *On a wall* or *Not a wall* in the tap bar wins over the address's `?profile=`.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

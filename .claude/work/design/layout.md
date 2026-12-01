@@ -136,7 +136,9 @@ flat object per element whose kind reads only its own fields):
   scripts, no URLs. The web UI renders only known kinds. Absent `groups` means every group.
 - **Store**: `layout.Store` over `internal/platform/docstore`: one document per page in the store (SQLite), loaded into memory and written
   through (synced to disk) on a save. The revision is the content digest (SHA-256, 128 bits), empty when nothing is stored; a save or
-  reset on another revision is refused (412), so two admins never overwrite each other. A document that no longer parses is served as the
+  reset on another revision is refused (412), so two admins never overwrite each other. The design mode sends the revision its draft
+started from, not the one last read under it (a new snapshot reads the layout again); Who sees what does the same, and its Undo sends
+the revision its save wrote. A document that no longer parses is served as the
   built-in layout and reports why; its revision is the stored content's, so an admin can save over it. Without a store (tests) the
   built-in layout renders and saves answer 409. Files from `layout.dir` are imported once (`design/documents.md`).
 - **Persistence**: layouts are the site's, edited by admins, nothing is kept per person (P-27); like all data they are in SQLite (P-97).

@@ -240,16 +240,24 @@ export function TextFilter({
 }) {
   const [text, setText] = useState(value)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  // Follows the address (Clear, back) while it is not what was typed: state adjusted as the value changes, not in an effect.
+  // Follows the address (Clear, back, another control) while it is not what this field picked: state adjusted as the value changes,
+  // not in an effect. The field's own pick leaves the typed text as it is (a trailing space, keys typed while the page loads).
   const [seen, setSeen] = useState(value)
+  const [sent, setSent] = useState(value)
   if (seen !== value) {
     setSeen(value)
-    setText(value)
+    if (value !== sent) {
+      setText(value)
+      setSent(value)
+    }
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   const apply = (v: string) => {
     clearTimeout(timer.current)
-    if (v.trim() !== value.trim()) onPick(v.trim())
+    if (v.trim() !== value.trim()) {
+      setSent(v.trim())
+      onPick(v.trim())
+    }
   }
   return (
     <label className="relative flex flex-col">

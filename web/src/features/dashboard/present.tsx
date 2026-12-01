@@ -292,7 +292,7 @@ export function PresentView({
   const layout = page?.elements ?? defaultPresent
   const count = Math.max(30, ...layout.map((e) => (e.kind === "latest-commits" ? (e.count ?? 30) : 0)))
   const { data: log } = useQuery(workQuery(api, s.shown, only ? scoped : count))
-  useWall()
+  useWall(designing)
   const shift = useShift()
   if (!data) return <div className="p-4">{error && <ProblemAlert error={error} />}</div>
 

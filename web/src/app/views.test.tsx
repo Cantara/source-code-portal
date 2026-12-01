@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import type { ReactNode } from "react"
@@ -440,6 +440,20 @@ describe("pages", () => {
       "href",
       expect.stringMatching(/^\/issues\?repo=/),
     )
+    // Next.js commits the address in a transition, after the key: the box keeps what was typed while the address lags.
+    const box = screen.getByRole("searchbox", { name: "Filter by name" })
+    const replace = window.history.replaceState.bind(window.history)
+    const held: Parameters<History["replaceState"]>[] = []
+    window.history.replaceState = (...a: Parameters<History["replaceState"]>) => void held.push(a)
+    try {
+      await user.clear(box)
+      await user.type(box, "core")
+      expect(box).toHaveValue("core")
+    } finally {
+      window.history.replaceState = replace
+    }
+    act(() => held.forEach((a) => replace(...a)))
+    expect(names()).toEqual(["Core"])
   })
 
   it("renders a repository with its descriptor, badges, README and documents", async () => {

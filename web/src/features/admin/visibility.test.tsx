@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { http, HttpResponse } from "msw"
@@ -58,6 +58,7 @@ function card() {
       <VisibilityCard />
     </QueryClientProvider>,
   )
+  return qc
 }
 
 /** previewOf answers a preview as the portal would for the repositories' own choices (no products or rules). */
@@ -125,6 +126,33 @@ describe("who sees what", () => {
     await waitFor(() => expect(saved).toHaveLength(2))
     expect(saved[1]).toMatchObject({ revision: "r2" })
     expect((saved[1] as Doc).repos["acme/pay-api"]).toBeUndefined()
+  })
+
+  it("saves with the revision the draft was read at, even after the list is read again", async () => {
+    const saved: (Doc & { revision: string })[] = []
+    let current = body()
+    server.use(
+      http.get("*/api/v1/admin/visibility", () => HttpResponse.json(current)),
+      http.post("*/api/v1/admin/visibility/preview", async ({ request }) =>
+        HttpResponse.json(previewOf((await request.json()) as Doc)),
+      ),
+      http.put("*/api/v1/admin/visibility", async ({ request }) => {
+        const b = (await request.json()) as Doc & { revision: string }
+        saved.push(b)
+        current = { ...previewOf(b), revision: `r${saved.length + 10}` }
+        return HttpResponse.json(current)
+      }),
+    )
+    const qc = card()
+    const api = await screen.findByRole("radiogroup", { name: "Who sees acme/pay-api" })
+    await userEvent.click(within(api).getByRole("radio", { name: "Signed in" }))
+    await screen.findByText("changed")
+    current = body({ revision: "r2" }) // another admin saved; the window's focus reads the list again
+    await act(() => qc.refetchQueries({ queryKey: ["admin", "visibility"] }))
+    await userEvent.click(screen.getByRole("button", { name: "Review and save" }))
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^Save/ }))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    expect(saved[0]?.revision).toBe("r1")
   })
 
   it("sets several selected items at once", async () => {

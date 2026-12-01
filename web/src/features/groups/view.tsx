@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { languagesText } from "@/entities/module/language"
@@ -150,6 +151,8 @@ export function GroupView({ group }: { group: string }) {
   // The view state lives in the URL, written in place: Next.js follows history.replaceState without asking the server again.
   const navigate = (next: GroupSearch) => window.history.replaceState(null, "", `${pathname}${searchOf(next)}`)
   const text = q ?? ""
+  // The box holds what is typed: the address follows in a transition (Next.js), too late to control a text input.
+  const [typed, setTyped] = useState(text)
   const now = useNow()
   const { data, error } = useQuery(groupQuery(api, group))
   const features = useFeatures()
@@ -219,8 +222,11 @@ export function GroupView({ group }: { group: string }) {
                   type="search"
                   aria-label="Filter by name"
                   placeholder="Filter by name or description"
-                  value={text}
-                  onChange={(e) => navigate({ ...search, q: e.target.value || undefined })}
+                  value={typed}
+                  onChange={(e) => {
+                    setTyped(e.target.value)
+                    navigate({ ...search, q: e.target.value || undefined })
+                  }}
                   className="min-h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm sm:w-64"
                 />
               </div>
