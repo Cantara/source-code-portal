@@ -23,6 +23,11 @@ subjects.
   - The public view's live updates move again on a portal with a hidden fork and a private repository.
   - An index that fails to build is never served over a repository the view no longer holds.
   - Search no longer re-reads hidden forks and private repositories on every publish.
+- **What counts as whose work.**
+  - A coding agent's pull requests and issues count as people's work, as its commits do, so an agent's pull request waiting for review is scored as waiting for review.
+  - A GitHub App's commit login is kept, so an App with a person-like git name counts as automation and an agent configured by its App login is an agent.
+  - A release with no date (a Swift or Go tag) no longer gives an "Unreleased … 292 years ago" finding.
+  - A licence GitHub cannot name shows as "other" everywhere, as the badge already did, and the dashboard card names the licence by its short name.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

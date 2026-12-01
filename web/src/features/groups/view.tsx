@@ -282,10 +282,12 @@ export function GroupView({ group }: { group: string }) {
                           </td>
                           <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{from(r) ?? none}</td>
                           <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">
-                            {lic ? (
+                            {lic?.url ? (
                               <a href={lic.url} rel="noreferrer nofollow" title={lic.spdx} className="hover:underline">
                                 {lic.short}
                               </a>
+                            ) : lic ? (
+                              <span title="A licence file GitHub could not name">{lic.short}</span>
                             ) : (
                               <span className="text-muted-foreground">no licence</span>
                             )}

@@ -69,7 +69,9 @@ Each pull request gets one **state**, the first that holds, and the party it wai
 **Who opened it** is told as the commits tell it: a person, or automation (Dependabot, Renovate, any `[bot]` or bot-like login, or a
 dependency bot's branch: Snyk opens its pull requests under the account of the person who connected it, so on Cantara 195 of them
 named people until `snyk-fix-` and `snyk-upgrade-` told them). The tests live in the core package `internal/lib/actor` (`Bot`,
-`Branch`), used by both features, and are applied again at every publish, so a change reaches the stored ones at a warm start. The
+`Branch`), used by both features, and are applied again at every publish, so a change reaches the stored ones at a warm start. A
+coding agent (`actor.Agent`: Copilot, Claude, Devin, Jules, Codex, Cursor, OpenHands; and the `commits.assistants` authors a
+deployment adds, `Options.Agent`) is a person here, as its commits are people's work with AI (P-40), though GitHub marks it a Bot. The
 reader's work lens (P-42) applies: bots' pull requests count only when automation is in the work that counts; a separate count says
 how many dependency updates wait either way.
 

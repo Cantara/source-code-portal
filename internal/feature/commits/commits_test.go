@@ -559,3 +559,28 @@ func TestSidesKeepTheNewestBranches(t *testing.T) {
 		t.Errorf("an unchanged repository read %d branches", reads)
 	}
 }
+
+// An App's login (`name[bot]`) is kept when a commit is read, so it is classified by its login: a workflow that sets a person-like
+// git name is still automation, and an agent configured by its App's login is an agent.
+func TestNormaliseKeepsAppLogins(t *testing.T) {
+	at := time.Now().Add(-time.Hour)
+	f := paged{main: [][]CommitInfo{{
+		{SHA: sha('a'), Message: "release notes", AuthorName: "Acme Release", AuthorLogin: "acme-release[bot]", Date: at, Parents: []string{sha('b')}},
+		{SHA: sha('b'), Message: "a fix", AuthorName: "Acme", AuthorLogin: "acme-agent[bot]", Date: at.Add(-time.Minute)},
+	}}}
+	res, err := New(map[string]Fetcher{"gh": f}).Spec().Run(t.Context(), sync.Job{Key: Kind + "/acme/x", Source: "gh", Repo: "acme/x"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p payload
+	if err := json.Unmarshal(res.Payload, &p); err != nil || len(p.Main) != 2 {
+		t.Fatalf("%v %+v", err, p.Main)
+	}
+	rules := NewRules([]AssistantRule{{Name: "Acme agent", Authors: []string{"acme-agent[bot]"}}})
+	if o, _ := rules.Classify(&p.Main[0]); o != OriginAutomation {
+		t.Errorf("a workflow's commit named %q: %s (login %q)", p.Main[0].AuthorName, o, p.Main[0].AuthorLogin)
+	}
+	if o, a := rules.Classify(&p.Main[1]); o != OriginAgent || a != "Acme agent" {
+		t.Errorf("a configured App agent's commit: %s %q (login %q)", o, a, p.Main[1].AuthorLogin)
+	}
+}

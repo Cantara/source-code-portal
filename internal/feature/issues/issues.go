@@ -138,6 +138,9 @@ func Of(e *snapshot.RepoEntry) (*Set, snapshot.Freshness) { return facet.Get(e) 
 type Options struct {
 	// Repo is the catalogued repository at a key: an archived one is read once.
 	Repo func(snapshot.RepoKey) (snapshot.Repo, bool)
+	// Agent reports whether an author is a coding agent the deployment configured (commits.Rules.Agent); the built-in ones
+	// (actor.Agent) always are. An agent's issues are people's work, as its commits are.
+	Agent func(author string) bool
 }
 
 // Issues is the issues feature.
@@ -151,7 +154,7 @@ func New(sources map[string]Fetcher, o Options) *Issues { return &Issues{sources
 
 // Spec is the per-repository issues job.
 func (f *Issues) Spec() sync.Spec {
-	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: Events, Settle: settle, Run: f.run, Publish: publish}
+	return sync.Spec{Kind: Kind, Prio: sync.PrioScheduled, TTL: ttl, On: Events, Settle: settle, Run: f.run, Publish: f.publish}
 }
 
 func (f *Issues) run(ctx context.Context, j sync.Job) (sync.Result, error) {
@@ -196,7 +199,12 @@ func build(listed []Listed, exact bool) *Set {
 	return s
 }
 
-func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
+// agent reports whether author is a coding agent, whose issues are people's work.
+func (f *Issues) agent(author string) bool {
+	return actor.Agent(author) != "" || f.o.Agent != nil && f.o.Agent(author)
+}
+
+func (f *Issues) publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 	var s *Set
 	if it.State == snapshot.StateOK {
 		s = &Set{}
@@ -206,7 +214,7 @@ func publish(b *snapshot.Builder, it store.Item, fresh snapshot.Freshness) {
 	}
 	if s != nil { // automation told again at every publish, so a change of the rule reaches the stored ones at a warm start
 		for i := range s.Issues {
-			s.Issues[i].Bot = s.Issues[i].Bot || actor.Bot(s.Issues[i].Author)
+			s.Issues[i].Bot = !f.agent(s.Issues[i].Author) && (s.Issues[i].Bot || actor.Bot(s.Issues[i].Author))
 		}
 	}
 	b.UpdateRepo(it.Repo, func(e *snapshot.RepoEntry) { facet.Set(e, s, fresh) })

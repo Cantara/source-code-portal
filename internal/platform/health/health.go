@@ -93,7 +93,8 @@ func Assess(s Signals, now time.Time) Repo {
 	case age > recentFor:
 		add("quiet", penalties["quiet"][0], "No change%s for %s%s", by, more, span(age))
 	}
-	if s.Release != "" && !s.LastCommit.IsZero() && s.LastCommit.After(s.Released) && now.Sub(s.Released) > unreleasedAfter {
+	// A release whose date no registry gives (a Swift or Go tag) is released at an unknown time: never "unreleased".
+	if s.Release != "" && !s.Released.IsZero() && !s.LastCommit.IsZero() && s.LastCommit.After(s.Released) && now.Sub(s.Released) > unreleasedAfter {
 		add("unreleased", penalties["unreleased"][0], "Unreleased changes since %s, released %s ago", s.Release, span(now.Sub(s.Released)))
 	}
 	if s.Public && s.License == "" {

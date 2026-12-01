@@ -299,13 +299,14 @@ func (s *server) registerJobs(cfg config.Config, d deps, rd readers, cat *catalo
 		}
 		return snapshot.Repo{}, false
 	}
+	agent := func(author string) bool { return commitRules(cfg.Commits).Agent(author) != "" }
 	specs := []sync.Spec{cat.Spec(), commits.New(rd.fetchers).Spec(), documents.Spec(), withModuleHints(cat.DescriptorSpec()),
 		releases.New(rd.releaseFetchers).Spec(), manifests.New(rd.manifestTrees).Spec(), newPackages(cfg.Packages, rd.packageTrees, d, catalogued).Spec()}
 	if cfg.Features.Pulls {
-		specs = append(specs, pulls.New(rd.openPulls, pulls.Options{Repo: catalogued}).Spec())
+		specs = append(specs, pulls.New(rd.openPulls, pulls.Options{Repo: catalogued, Agent: agent}).Spec())
 	}
 	if cfg.Features.Issues {
-		specs = append(specs, issues.New(rd.issueFetchers, issues.Options{Repo: catalogued}).Spec())
+		specs = append(specs, issues.New(rd.issueFetchers, issues.Options{Repo: catalogued, Agent: agent}).Spec())
 	}
 	for _, spec := range specs {
 		if err := s.engine.Register(spec); err != nil {
