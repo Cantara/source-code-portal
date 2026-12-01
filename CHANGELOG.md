@@ -6,6 +6,10 @@ subjects.
 
 ## Unreleased
 
+- **Privacy fixes.** A private, internal or uncatalogued repository's Maven parent POM is no longer looked up on Maven Central (it is
+  part of its packages' names), nor anything when `packages.public` is off. In the enterprise mode every signed-in person counts as a
+  private viewer, so no analytics tracker runs on their pages and their reads leave the audit line; and an administrator's *Who sees
+  what* lists only the repositories their own GitHub access reads.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

@@ -195,6 +195,24 @@ func (s *server) views(log *slog.Logger) (view, assets func(context.Context) *sn
 		func(ctx context.Context) *snapshot.Snapshot { return s.pub.Current().View(httpapi.Private(ctx), true) }
 }
 
+// adminSees is what an admin's Who sees what holds: every catalogued repository, but in the enterprise mode only those the admin's
+// own access list reads (an admin role from an e-mail list is no GitHub permission); the parked ones they read stay, so they can
+// show them again.
+func (s *server) adminSees() func(context.Context) func(snapshot.RepoKey) bool {
+	if s.mode != store.Enterprise {
+		return nil
+	}
+	allowed := allowedOf(s.people)
+	return func(ctx context.Context) func(snapshot.RepoKey) bool {
+		_, ids := allowed(ctx)
+		cur := s.pub.Current()
+		return func(k snapshot.RepoKey) bool {
+			e := cur.Repos[k]
+			return e != nil && ids[e.Repo.ID]
+		}
+	}
+}
+
 // ready is the readiness probe: not stopping, a catalogue loaded and the web UI server up. The enterprise mode has a catalogue once a
 // person has linked a token, and serves its onboarding before that.
 func (s *server) ready() bool {
@@ -314,6 +332,12 @@ func newServer(ctx context.Context, cfg config.Config, d deps, log *slog.Logger)
 		Observe: m.request, ObservePrivate: m.privateView, RequireAuth: cfg.Access.RequireAuth}
 	opts.NoIndex = func(r *http.Request) bool { return s.visibility.NoIndex(s.pub.Current().Public(), r.URL.Path) } // what search engines see is the public view
 	opts.Access.UserHeader, opts.Access.GroupsHeader = identityHeaders(cfg.Access, mode)
+	if mode == store.Enterprise {
+		// Every signed-in person sees private repositories through their own access set (peopleViews): they are private viewers,
+		// so their pages carry no analytics tracker, their reads write the audit line and signed-in announcements reach them.
+		// Access.PrivateGroups stays refused in scp.yaml: what each one sees is still only what their tokens read.
+		opts.Access.PrivateGroups = []string{"*"}
+	}
 	md := llms.New(view, cfg.Server.PublicURL, llmsOptions(opts.Origin, f, s.visibility))
 	external := d.images
 	if external == nil {
@@ -378,7 +402,7 @@ func newServer(ctx context.Context, cfg config.Config, d deps, log *slog.Logger)
 	routes = append(routes, s.layouts.Routes(cfg.Server.PublicURL)...)
 	routes = append(routes, s.peopleRoutes(cfg)...)
 	routes = append(routes, s.notices.Routes(cfg.Server.PublicURL, log.With("component", "announcements"))...)
-	routes = append(routes, s.visibility.Routes(cfg.Server.PublicURL, s.pub.Current, log.With("component", "visibility"))...)
+	routes = append(routes, s.visibility.Routes(cfg.Server.PublicURL, s.pub.Current, s.adminSees(), log.With("component", "visibility"))...)
 	routes = append(routes, httpapi.Route{Pattern: "GET " + configPath, Handler: configHandler(cfg.Baseline.File, s.visibility, s.notices, s.layouts)})
 	features := api{catalogAPI, commitsAPI, pullsAPI, issuesAPI, newReleases(view, documents), newInsights(view), docs.API{Current: view}, manifests.API{Current: view},
 		modulepage.API{Current: view},

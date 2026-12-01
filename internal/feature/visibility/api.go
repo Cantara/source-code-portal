@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -70,9 +71,12 @@ type saveBody struct {
 }
 
 // Routes are the admins' read, preview and save, behind the admin role (which sees private repositories); a preview and a save come
-// from the portal's own pages. base is the published snapshot itself, which holds the repositories no one sees.
-func (s *Set) Routes(publicURL string, base func() *snapshot.Snapshot, log *slog.Logger) []httpapi.Route {
-	h := admin{s: s, publicURL: publicURL, base: base, log: log}
+// from the portal's own pages. base is the published snapshot itself, which holds the repositories no one sees. sees, when not nil,
+// is what the request's admin may read (scp enterprise: their own access list): the list holds only those repositories, the
+// document only their choices, and a save keeps the choices on the others as they are.
+func (s *Set) Routes(publicURL string, base func() *snapshot.Snapshot, sees func(context.Context) func(snapshot.RepoKey) bool,
+	log *slog.Logger) []httpapi.Route {
+	h := admin{s: s, publicURL: publicURL, base: base, sees: sees, log: log}
 	return []httpapi.Route{
 		{Pattern: "GET " + AdminPath, Handler: httpapi.AdminOnly(http.HandlerFunc(h.get))},
 		{Pattern: "PUT " + AdminPath, MaxBody: maxBytes, Handler: httpapi.AdminOnly(http.HandlerFunc(h.put))},
@@ -84,11 +88,53 @@ type admin struct {
 	s         *Set
 	publicURL string
 	base      func() *snapshot.Snapshot
+	sees      func(context.Context) func(snapshot.RepoKey) bool
 	log       *slog.Logger
 }
 
-// compose is the list's body for the document d over the base snapshot s.
-func compose(d Doc, s *snapshot.Snapshot) adminBody {
+// seen is what the request's admin may read; nil: every repository.
+func (h admin) seen(ctx context.Context) func(snapshot.RepoKey) bool {
+	if h.sees == nil {
+		return nil
+	}
+	return h.sees(ctx)
+}
+
+// only is d with the choices on the repositories ok gives; d itself when ok is nil.
+func only(d Doc, ok func(snapshot.RepoKey) bool) Doc {
+	if ok == nil {
+		return d
+	}
+	out := Doc{Groups: d.Groups, Repos: map[string]Setting{}, Rules: d.Rules}
+	for k, st := range d.Repos {
+		if ok(snapshot.RepoKey(k)) {
+			out.Repos[k] = st
+		}
+	}
+	return out
+}
+
+// withHidden is the saved draft d with the choices of cur on the repositories the admin does not see, kept as they are.
+func withHidden(d, cur Doc, ok func(snapshot.RepoKey) bool) Doc {
+	if ok == nil {
+		return d
+	}
+	repos := maps.Clone(d.Repos)
+	if repos == nil {
+		repos = map[string]Setting{}
+	}
+	for k, st := range cur.Repos {
+		if !ok(snapshot.RepoKey(k)) {
+			repos[k] = st
+		}
+	}
+	d.Repos = repos
+	return d
+}
+
+// compose is the list's body for the document d over the base snapshot s, holding only the repositories ok gives (all when nil).
+func compose(d Doc, s *snapshot.Snapshot, ok func(snapshot.RepoKey) bool) adminBody {
+	shown := func(k snapshot.RepoKey) bool { return s.Repos[k] != nil && (ok == nil || ok(k)) }
 	body := adminBody{Doc: d, Tree: make([]GroupNode, 0, len(s.Groups)), Ungrouped: []Item{}, Missing: []string{},
 		RuleMatches: make([]int, len(d.Rules))}
 	chosen := func(m map[string]Setting, k string) *Setting {
@@ -107,13 +153,19 @@ func compose(d Doc, s *snapshot.Snapshot) adminBody {
 		slices.Sort(keys)
 		node := GroupNode{ID: g.ID, Name: g.Name, Setting: chosen(d.Groups, g.ID), Effective: d.Group(g.ID), Repos: make([]Item, 0, len(keys))}
 		for _, k := range slices.Compact(keys) {
-			if s.Repos[k] != nil {
+			if shown(k) {
 				node.Repos = append(node.Repos, item(k))
 			}
+		}
+		if ok != nil && len(node.Repos) == 0 { // a product with nothing the admin reads, as in their own view
+			continue
 		}
 		body.Tree = append(body.Tree, node)
 	}
 	for k, e := range s.Repos {
+		if !shown(k) {
+			continue
+		}
 		if len(s.GroupsOf(k)) == 0 {
 			body.Ungrouped = append(body.Ungrouped, item(k))
 		}
@@ -139,25 +191,27 @@ func compose(d Doc, s *snapshot.Snapshot) adminBody {
 	}
 	slices.SortFunc(body.Ungrouped, func(a, b Item) int { return cmp.Compare(a.Address, b.Address) })
 	for _, addr := range sorted(d.Repos) {
-		if s.Repos[snapshot.RepoKey(addr)] == nil {
+		// With a list of their own, an address the catalogue lacks may be one the admin cannot read: it is not named.
+		if ok == nil && s.Repos[snapshot.RepoKey(addr)] == nil {
 			body.Missing = append(body.Missing, addr)
 		}
 	}
 	return body
 }
 
-func (h admin) answer(w http.ResponseWriter, d Doc, revision, problem string) {
-	body := compose(d, h.base())
-	body.Configured = h.s.Base()
+func (h admin) answer(w http.ResponseWriter, r *http.Request, d Doc, revision, problem string) {
+	ok := h.seen(r.Context())
+	body := compose(only(d, ok), h.base(), ok)
+	body.Configured = only(h.s.Base(), ok)
 	body.Revision, body.Writable, body.Problem = revision, h.s.overlay.Writable(), problem
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(body) //nolint:errcheck,gosec // the client went away
 }
 
-func (h admin) get(w http.ResponseWriter, _ *http.Request) {
+func (h admin) get(w http.ResponseWriter, r *http.Request) {
 	st := h.s.overlay.State()
-	h.answer(w, h.s.Doc(), st.Revision, st.Problem)
+	h.answer(w, r, h.s.Doc(), st.Revision, st.Problem)
 }
 
 // read checks a preview's or a save's request and returns its body, cleaned; false when it answered with a problem.
@@ -189,7 +243,7 @@ func (h admin) preview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := h.s.overlay.State()
-	h.answer(w, body.Doc, st.Revision, st.Problem)
+	h.answer(w, r, withHidden(body.Doc, h.s.Doc(), h.seen(r.Context())), st.Revision, st.Problem)
 }
 
 func (h admin) put(w http.ResponseWriter, r *http.Request) {
@@ -202,7 +256,8 @@ func (h admin) put(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// What is stored is the difference from the configuration: a choice equal to the file's is not kept.
-	switch _, err := h.s.overlay.Save(context.WithoutCancel(r.Context()), body.Doc, body.Revision); {
+	d := withHidden(body.Doc, h.s.Doc(), h.seen(r.Context()))
+	switch _, err := h.s.overlay.Save(context.WithoutCancel(r.Context()), d, body.Revision); {
 	case errors.Is(err, docstore.ErrConflict):
 		httpapi.WriteProblem(w, http.StatusPreconditionFailed, "conflict", "Someone saved who sees what since you opened it; reload to see theirs.")
 	case err != nil:

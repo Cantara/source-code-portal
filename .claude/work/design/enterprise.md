@@ -47,6 +47,12 @@ beside an Enterprise Server base and `/graphql` beside any other.
 - **Identity (EN1).** The session's email, matched case-insensitively against `auth.admin_emails` and shown as the viewer, is the
   `identity_claim`'s value. The `email_verified` claim is consulted only when the identity claim is `email`. The displayed name is
   unchanged (`name`, then `preferred_username`, then `email`).
+- **Every person is a private viewer (P-143).** What a person sees is their own access list, which holds private and internal
+  repositories, so every signed-in person counts as a private viewer (`server` sets `Access.PrivateGroups` to `*` in this mode;
+  `access.private_groups` in scp.yaml stays refused): their pages carry no analytics tracker and no index permission, their reads write
+  the `audit` line, and signed-in announcements reach them. An administrator's *Who sees what* holds only the repositories their own
+  access list reads (the parked ones among them included), the document only the choices on those, and a save keeps the choices on
+  the others as they are (`server.adminSees`, `visibility.Routes`' `sees`).
 - **Userinfo (EN1).** With `userinfo: false` the callback uses the ID token's claims only. Groups still come from
   `auth.oidc.groups_claim` (`groups` or `roles`).
 
