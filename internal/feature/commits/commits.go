@@ -240,10 +240,6 @@ func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, pr
 			held[c.SHA] = c
 		}
 	}
-	type head struct {
-		name, sha string
-		at        time.Time // zero: not dated yet
-	}
 	dated = map[string]time.Time{}
 	dateOf := func(sha string) time.Time {
 		if c, ok := held[sha]; ok {
@@ -259,38 +255,10 @@ func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, pr
 		}
 		listed = append(listed, head{b.Name, sha, dateOf(sha)})
 	}
-	// The reads: the newest dated heads not held (they are kept below), then the heads never read, in the listing's order.
-	order := slices.Clone(listed)
-	slices.SortStableFunc(order, func(a, b head) int { return b.at.Compare(a.at) })
-	var toRead []head
-	for i, h := range order {
-		if _, ok := held[h.sha]; !ok && !h.at.IsZero() && i < maxBranches {
-			toRead = append(toRead, h)
-		}
-	}
-	for _, h := range listed {
-		if _, ok := held[h.sha]; !ok && h.at.IsZero() {
-			toRead = append(toRead, h)
-		}
-	}
-	for _, h := range toRead[:min(len(toRead), maxBranches)] {
-		if _, ok := held[h.sha]; ok { // read with an earlier branch that shares its head
-			continue
-		}
-		known := maps.Clone(onMain)
-		for s := range held {
-			known[s] = true
-		}
-		read, err := line(ctx, f, owner, name, h.name, known, maxBranch)
-		if err != nil {
-			if !keeps(err) {
-				return nil, nil, nil, false, err
-			}
-			cut = true
-		}
-		for _, c := range normalise(read, prev.Side, now) {
-			held[c.SHA] = c
-		}
+	if readCut, err := readHeads(ctx, f, owner, name, listed, held, onMain, prev.Side, now); err != nil {
+		return nil, nil, nil, false, err
+	} else if readCut {
+		cut = true
 	}
 	var heads []head
 	for _, h := range listed {
@@ -336,6 +304,51 @@ func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, pr
 		}
 	}
 	return side, labels, dated, cut, nil
+}
+
+// head is a listed branch with its head commit's date; zero: not dated yet.
+type head struct {
+	name, sha string
+	at        time.Time
+}
+
+// readHeads reads up to maxBranches of the listed branches into held: first the newest dated heads not held (they are kept), then
+// the heads never read, in the listing's order. cut tells that a read failed and kept what it read.
+func readHeads(ctx context.Context, f Fetcher, owner, name string, listed []head, held map[string]Commit, onMain map[string]bool,
+	side []Commit, now time.Time) (cut bool, err error) {
+	order := slices.Clone(listed)
+	slices.SortStableFunc(order, func(a, b head) int { return b.at.Compare(a.at) })
+	var toRead []head
+	for i, h := range order {
+		if _, ok := held[h.sha]; !ok && !h.at.IsZero() && i < maxBranches {
+			toRead = append(toRead, h)
+		}
+	}
+	for _, h := range listed {
+		if _, ok := held[h.sha]; !ok && h.at.IsZero() {
+			toRead = append(toRead, h)
+		}
+	}
+	for _, h := range toRead[:min(len(toRead), maxBranches)] {
+		if _, ok := held[h.sha]; ok { // read with an earlier branch that shares its head
+			continue
+		}
+		known := maps.Clone(onMain)
+		for s := range held {
+			known[s] = true
+		}
+		read, err := line(ctx, f, owner, name, h.name, known, maxBranch)
+		if err != nil {
+			if !keeps(err) {
+				return false, err
+			}
+			cut = true
+		}
+		for _, c := range normalise(read, side, now) {
+			held[c.SHA] = c
+		}
+	}
+	return cut, nil
 }
 
 // held is the side commits of the last read that are not on main now.
