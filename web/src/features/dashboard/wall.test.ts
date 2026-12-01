@@ -8,6 +8,7 @@ vi.mock("@/lib/connection", () => ({ useConnectionFailing: () => false }))
 const { useWall } = await import("./wall")
 
 const reload = vi.fn()
+const original = window.location
 
 describe("useWall", () => {
   beforeEach(() => {
@@ -16,7 +17,10 @@ describe("useWall", () => {
     newer = false
     Object.defineProperty(window, "location", { value: { ...window.location, reload }, writable: true })
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    Object.defineProperty(window, "location", { value: original, writable: true })
+  })
 
   it("never reloads while the design mode is open, and reloads once it closes", () => {
     const { rerender } = renderHook(({ paused }) => useWall(paused), { initialProps: { paused: true } })

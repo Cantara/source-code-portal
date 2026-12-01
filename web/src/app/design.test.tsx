@@ -130,6 +130,29 @@ describe("design mode", () => {
     await waitFor(() => expect(sent).toBe("r1"))
   })
 
+  it("follows the stored layout again after a save, until the next edit", async () => {
+    admin()
+    let current = stored()
+    server.use(
+      raw.get("*/api/v1/admin/layouts/dashboard", () => HttpResponse.json(current)),
+      raw.put("*/api/v1/admin/layouts/dashboard", async ({ request }) => {
+        current = stored({ revision: "r2", elements: ((await request.json()) as StoredLayout).elements })
+        return HttpResponse.json(current)
+      }),
+    )
+    const user = userEvent.setup()
+    const { qc } = show()
+    await user.click(await screen.findByRole("button", { name: "Design this page" }))
+    const list = within(await screen.findByRole("region", { name: "Elements" }))
+    await user.click(list.getByRole("button", { name: "Remove Telemetry" }))
+    await user.click(screen.getByRole("button", { name: "Save" }))
+    await screen.findByText("Saved: every viewer sees this layout")
+    current = stored({ revision: "r3", elements: [{ kind: "fleet-map" }] }) // another admin saved later
+    await act(() => qc.invalidateQueries())
+    expect(await list.findByText("Fleet map", { selector: "span" })).toBeInTheDocument()
+    expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument()
+  })
+
   it("says that saving needs a store", async () => {
     admin()
     server.use(raw.get("*/api/v1/admin/layouts/dashboard", () => HttpResponse.json(stored({ writable: false, stored: false }))))

@@ -314,8 +314,12 @@ export function Designer({
   if (!stored) return <p className="text-sm text-muted-foreground">Opening the design mode…</p>
   const draft = edited ?? stored.elements
   const revision = base ?? stored.revision
-  const setDraft = (elements: Element[], from?: string) => {
-    if (from !== undefined || edited === null) setBase(from ?? stored.revision)
+  const clear = () => {
+    setEdited(null)
+    setBase(null)
+  }
+  const setDraft = (elements: Element[]) => {
+    if (edited === null) setBase(stored.revision)
     setEdited(elements)
   }
   const dirty = !same(draft, stored.elements)
@@ -327,7 +331,7 @@ export function Designer({
     try {
       const next = await w()
       qc.setQueryData(storedLayoutQuery(page).queryKey, next)
-      setDraft(next.elements, next.revision)
+      clear() // the stored layout is the answer now: the draft follows it until the next edit
       setSaved(next.stored)
       await qc.invalidateQueries({ queryKey: keys.page(page) })
     } catch (e) {
@@ -340,7 +344,7 @@ export function Designer({
   const reset = () => write(() => send<StoredLayout>("DELETE", `${layoutPath(page)}?revision=${encodeURIComponent(revision)}`))
   const reload = async () => {
     const r = await refetch()
-    if (r.data) setDraft(r.data.elements, r.data.revision)
+    if (r.data) clear()
     setError(null)
   }
   const close = () => {
@@ -372,7 +376,7 @@ export function Designer({
           <Button onClick={save} disabled={!dirty || invalid || busy || !stored.writable}>
             Save
           </Button>
-          <Button variant="outline" onClick={() => setDraft(stored.elements, stored.revision)} disabled={!dirty || busy}>
+          <Button variant="outline" onClick={clear} disabled={!dirty || busy}>
             Discard changes
           </Button>
           {stored.stored && (
