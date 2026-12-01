@@ -1,0 +1,153 @@
+name: Claude
+
+# Two jobs, one action:
+#
+# - `review` reads a pull request when it is opened or reopened and posts one
+#   review. It changes nothing.
+# - `respond` answers an `@claude` mention from the owner, a member or a
+#   collaborator, in a pull request or an issue: sort out a finding, or fix it
+#   and push the fix.
+#
+# `reopened` is the way to have a pull request reviewed again. Deliberately not
+# `synchronize`: that would review every push to every open pull request.
+#
+# Needs the secret CLAUDE_CODE_OAUTH_TOKEN and the Claude GitHub app installed
+# on this repository. Actions are pinned by commit SHA (Renovate updates SHA
+# and comment together).
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  # Reviews code and documentation: docs/, the design notes and the other
+  # Markdown files are checked against the behaviour, so unlike ci.yml they are
+  # not ignored. A pull request that touches nothing but these paths is not
+  # reviewed. (Comment and issue events cannot be filtered by path; `respond`
+  # acts on them only when someone writes @claude.)
+  pull_request:
+    types: [opened, reopened]
+    paths-ignore:
+      - "LICENSE"
+      - ".github/workflows/claude.yml"
+      - ".github/renovate.json"
+      - ".gitignore"
+  issues:
+    types: [opened, assigned]
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+# A newer opened or reopened event cancels a review that is still running.
+# Only for `pull_request`: the action's own "Claude Code is working…" comment
+# arrives as `issue_comment` in this same group, and cancelling on that would
+# stop the review that wrote it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Runs on every opened pull request, Renovate's too, so its token cannot
+  # write to the repository: a review reads the diff and posts a comment.
+  review:
+    # No check on who opened it: the instruction is the fixed text below (the
+    # pull request's own text never becomes the instruction), and Renovate
+    # opens pull requests as an outsider, so a check would end its reviews.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'claude[bot]'
+    runs-on: ubuntu-26.04
+    # A review cut off by the timeout still reports success with a half-filled
+    # comment, so the ceiling is generous.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1
+        with:
+          # The model is named, not inherited. `Agent` is denied so the review
+          # is one pass: a subagent still running when the main turn ends never
+          # reports, and nothing is posted. The read-only gh and git commands
+          # are granted because the action refuses every Bash call by default.
+          claude_args: >-
+            --model opus
+            --disallowedTools "Agent"
+            --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*)"
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "Review this PR. Read .claude/CLAUDE.md, AGENTS.md and .claude/work/plan.md first: their working rules and architecture are the rules to hold the change to, and when you flag a violation name the rule. In particular: read-only towards GitHub (GET and GraphQL queries only, never a write or a mutation); the layers of internal/ (app, feature, platform, lib) and no feature importing another; request handlers read only the snapshot; every piece of data the portal keeps is written through to SQLite before it is acknowledged; untrusted bytes pass through bounded parsers and the one sanitiser; no test touches the network; no Hazelcast, Redis or Postgres in new work; the repository stays deployment-neutral (no company, host or customer name); generated files are not edited by hand. Also check correctness, concurrency and goroutine leaks, error handling, security (access to private repositories, the CSP, injection, path handling), accessibility of the web UI, that docs/, the design note in .claude/work/design/, decisions.md, CHANGELOG.md and the code map in .claude/CLAUDE.md still match the behaviour, that new behaviour comes with tests, hardcoded values and leaked secrets. The tests are not run here; the CI workflow runs the quick checks and the owner runs the full gate locally. Distinguish CRITICAL (must fix before merge) from SUGGESTION (non-blocking). Post one concise PR review with file:line citations. If the PR is clean, say so plainly; do not manufacture issues. Complete the entire review within this run and post the consolidated review before ending; never end the turn while any review pass is deferred, backgrounded or promised for later."
+          track_progress: true
+          allowed_bots: "renovate[bot]"
+
+      # The job succeeds even when the review never posted: the action edits
+      # one placeholder comment in place, and a run that ends early leaves its
+      # checklist unticked. An unticked box in that comment fails the job.
+      - name: Fail when the review did not post
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          body=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate \
+            --jq '[.[] | select(.user.login == "claude[bot]")] | last | .body // ""')
+          if printf '%s' "$body" | grep -q -- '- \[ \]'; then
+            echo "::error::the review comment still has unchecked boxes; the review did not post"
+            exit 1
+          fi
+
+  respond:
+    # The comment or issue text becomes Claude's instruction, with a token that
+    # can write and the OAuth secret, so the author must be the owner, a member
+    # or a collaborator.
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.login != 'claude[bot]' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude') && github.event.comment.user.login != 'claude[bot]' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude') && github.event.review.user.login != 'claude[bot]' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')) && github.event.issue.user.login != 'claude[bot]' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      GOFLAGS: -mod=readonly
+      GOTOOLCHAIN: local
+      PNPM_VERSION: 12.18.0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      # The toolchains of ci.yml, so a fix is built and tested before it is pushed.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.node-version
+      - run: npm install --global --ignore-scripts "pnpm@${PNPM_VERSION}"
+
+      - name: Run Claude Code
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1
+        with:
+          # No prompt: the action answers the mention. Besides the read-only
+          # gh and git commands it may run the Go and web checks of ci.yml, so
+          # a fix is checked here and not only by CI afterwards.
+          claude_args: >-
+            --model opus
+            --disallowedTools "Agent"
+            --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Bash(gofmt:*),Bash(go vet:*),Bash(go test:*),Bash(go build:*),Bash(go generate:*),Bash(pnpm -C web install:*),Bash(pnpm -C web gen),Bash(pnpm -C web lint),Bash(pnpm -C web typecheck),Bash(pnpm -C web format:*),Bash(pnpm -C web test:*)"
+            --append-system-prompt "Read .claude/CLAUDE.md and AGENTS.md before changing anything; their rules hold. When you change code, run gofmt, go vet ./... and go test -race ./... on what you changed, and pnpm -C web lint, typecheck, format:check and test when web/ changed; push only when they pass, and say plainly when they do not. Commits follow Conventional Commits."
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          track_progress: true
