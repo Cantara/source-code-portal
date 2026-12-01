@@ -724,100 +724,100 @@ func (e LayoutElementView) Valid() bool {
 
 // Defines values for ManifestEcosystem.
 const (
-	ManifestEcosystemBazel     ManifestEcosystem = "bazel"
-	ManifestEcosystemCargo     ManifestEcosystem = "cargo"
-	ManifestEcosystemClojure   ManifestEcosystem = "clojure"
-	ManifestEcosystemCmake     ManifestEcosystem = "cmake"
-	ManifestEcosystemCocoapods ManifestEcosystem = "cocoapods"
-	ManifestEcosystemComposer  ManifestEcosystem = "composer"
-	ManifestEcosystemConan     ManifestEcosystem = "conan"
-	ManifestEcosystemCran      ManifestEcosystem = "cran"
-	ManifestEcosystemDeno      ManifestEcosystem = "deno"
-	ManifestEcosystemGo        ManifestEcosystem = "go"
-	ManifestEcosystemGradle    ManifestEcosystem = "gradle"
-	ManifestEcosystemHackage   ManifestEcosystem = "hackage"
-	ManifestEcosystemHex       ManifestEcosystem = "hex"
-	ManifestEcosystemJulia     ManifestEcosystem = "julia"
-	ManifestEcosystemMaven     ManifestEcosystem = "maven"
-	ManifestEcosystemMeson     ManifestEcosystem = "meson"
-	ManifestEcosystemNimble    ManifestEcosystem = "nimble"
-	ManifestEcosystemNpm       ManifestEcosystem = "npm"
-	ManifestEcosystemNuget     ManifestEcosystem = "nuget"
-	ManifestEcosystemNx        ManifestEcosystem = "nx"
-	ManifestEcosystemPub       ManifestEcosystem = "pub"
-	ManifestEcosystemPypi      ManifestEcosystem = "pypi"
-	ManifestEcosystemRebar     ManifestEcosystem = "rebar"
-	ManifestEcosystemRubygems  ManifestEcosystem = "rubygems"
-	ManifestEcosystemSbt       ManifestEcosystem = "sbt"
-	ManifestEcosystemShards    ManifestEcosystem = "shards"
-	ManifestEcosystemSwift     ManifestEcosystem = "swift"
-	ManifestEcosystemVcpkg     ManifestEcosystem = "vcpkg"
-	ManifestEcosystemXcode     ManifestEcosystem = "xcode"
-	ManifestEcosystemZig       ManifestEcosystem = "zig"
+	Bazel     ManifestEcosystem = "bazel"
+	Cargo     ManifestEcosystem = "cargo"
+	Clojure   ManifestEcosystem = "clojure"
+	Cmake     ManifestEcosystem = "cmake"
+	Cocoapods ManifestEcosystem = "cocoapods"
+	Composer  ManifestEcosystem = "composer"
+	Conan     ManifestEcosystem = "conan"
+	Cran      ManifestEcosystem = "cran"
+	Deno      ManifestEcosystem = "deno"
+	Go        ManifestEcosystem = "go"
+	Gradle    ManifestEcosystem = "gradle"
+	Hackage   ManifestEcosystem = "hackage"
+	Hex       ManifestEcosystem = "hex"
+	Julia     ManifestEcosystem = "julia"
+	Maven     ManifestEcosystem = "maven"
+	Meson     ManifestEcosystem = "meson"
+	Nimble    ManifestEcosystem = "nimble"
+	Npm       ManifestEcosystem = "npm"
+	Nuget     ManifestEcosystem = "nuget"
+	Nx        ManifestEcosystem = "nx"
+	Pub       ManifestEcosystem = "pub"
+	Pypi      ManifestEcosystem = "pypi"
+	Rebar     ManifestEcosystem = "rebar"
+	Rubygems  ManifestEcosystem = "rubygems"
+	Sbt       ManifestEcosystem = "sbt"
+	Shards    ManifestEcosystem = "shards"
+	Swift     ManifestEcosystem = "swift"
+	Vcpkg     ManifestEcosystem = "vcpkg"
+	Xcode     ManifestEcosystem = "xcode"
+	Zig       ManifestEcosystem = "zig"
 )
 
 // Valid indicates whether the value is a known member of the ManifestEcosystem enum.
 func (e ManifestEcosystem) Valid() bool {
 	switch e {
-	case ManifestEcosystemBazel:
+	case Bazel:
 		return true
-	case ManifestEcosystemCargo:
+	case Cargo:
 		return true
-	case ManifestEcosystemClojure:
+	case Clojure:
 		return true
-	case ManifestEcosystemCmake:
+	case Cmake:
 		return true
-	case ManifestEcosystemCocoapods:
+	case Cocoapods:
 		return true
-	case ManifestEcosystemComposer:
+	case Composer:
 		return true
-	case ManifestEcosystemConan:
+	case Conan:
 		return true
-	case ManifestEcosystemCran:
+	case Cran:
 		return true
-	case ManifestEcosystemDeno:
+	case Deno:
 		return true
-	case ManifestEcosystemGo:
+	case Go:
 		return true
-	case ManifestEcosystemGradle:
+	case Gradle:
 		return true
-	case ManifestEcosystemHackage:
+	case Hackage:
 		return true
-	case ManifestEcosystemHex:
+	case Hex:
 		return true
-	case ManifestEcosystemJulia:
+	case Julia:
 		return true
-	case ManifestEcosystemMaven:
+	case Maven:
 		return true
-	case ManifestEcosystemMeson:
+	case Meson:
 		return true
-	case ManifestEcosystemNimble:
+	case Nimble:
 		return true
-	case ManifestEcosystemNpm:
+	case Npm:
 		return true
-	case ManifestEcosystemNuget:
+	case Nuget:
 		return true
-	case ManifestEcosystemNx:
+	case Nx:
 		return true
-	case ManifestEcosystemPub:
+	case Pub:
 		return true
-	case ManifestEcosystemPypi:
+	case Pypi:
 		return true
-	case ManifestEcosystemRebar:
+	case Rebar:
 		return true
-	case ManifestEcosystemRubygems:
+	case Rubygems:
 		return true
-	case ManifestEcosystemSbt:
+	case Sbt:
 		return true
-	case ManifestEcosystemShards:
+	case Shards:
 		return true
-	case ManifestEcosystemSwift:
+	case Swift:
 		return true
-	case ManifestEcosystemVcpkg:
+	case Vcpkg:
 		return true
-	case ManifestEcosystemXcode:
+	case Xcode:
 		return true
-	case ManifestEcosystemZig:
+	case Zig:
 		return true
 	default:
 		return false
@@ -954,6 +954,7 @@ func (e ModuleRefKind) Valid() bool {
 const (
 	PrerequisiteFeatureCatalogue PrerequisiteFeature = "catalogue"
 	PrerequisiteFeatureIssues    PrerequisiteFeature = "issues"
+	PrerequisiteFeatureLanguages PrerequisiteFeature = "languages"
 	PrerequisiteFeaturePulls     PrerequisiteFeature = "pulls"
 )
 
@@ -963,6 +964,8 @@ func (e PrerequisiteFeature) Valid() bool {
 	case PrerequisiteFeatureCatalogue:
 		return true
 	case PrerequisiteFeatureIssues:
+		return true
+	case PrerequisiteFeatureLanguages:
 		return true
 	case PrerequisiteFeaturePulls:
 		return true
@@ -1226,60 +1229,6 @@ func (e SeverityRuleSeverity) Valid() bool {
 	case Low:
 		return true
 	case Medium:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ToolchainName.
-const (
-	ToolchainNameGo     ToolchainName = "go"
-	ToolchainNameJava   ToolchainName = "java"
-	ToolchainNameNode   ToolchainName = "node"
-	ToolchainNamePython ToolchainName = "python"
-	ToolchainNameRust   ToolchainName = "rust"
-)
-
-// Valid indicates whether the value is a known member of the ToolchainName enum.
-func (e ToolchainName) Valid() bool {
-	switch e {
-	case ToolchainNameGo:
-		return true
-	case ToolchainNameJava:
-		return true
-	case ToolchainNameNode:
-		return true
-	case ToolchainNamePython:
-		return true
-	case ToolchainNameRust:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ToolchainVersionsName.
-const (
-	ToolchainVersionsNameGo     ToolchainVersionsName = "go"
-	ToolchainVersionsNameJava   ToolchainVersionsName = "java"
-	ToolchainVersionsNameNode   ToolchainVersionsName = "node"
-	ToolchainVersionsNamePython ToolchainVersionsName = "python"
-	ToolchainVersionsNameRust   ToolchainVersionsName = "rust"
-)
-
-// Valid indicates whether the value is a known member of the ToolchainVersionsName enum.
-func (e ToolchainVersionsName) Valid() bool {
-	switch e {
-	case ToolchainVersionsNameGo:
-		return true
-	case ToolchainVersionsNameJava:
-		return true
-	case ToolchainVersionsNameNode:
-		return true
-	case ToolchainVersionsNamePython:
-		return true
-	case ToolchainVersionsNameRust:
 		return true
 	default:
 		return false
@@ -3217,23 +3166,19 @@ type ToolList struct {
 
 // Toolchain defines model for Toolchain.
 type Toolchain struct {
-	Name    ToolchainName `json:"name"`
-	Version string        `json:"version"`
+	// Name The toolchain's name as the build files state it (go, node, java, rust, python, swift, dotnet, ruby, php, dart, scala, cmake, ...); the set grows with the readers
+	Name    string `json:"name"`
+	Version string `json:"version"`
 }
-
-// ToolchainName defines model for Toolchain.Name.
-type ToolchainName string
 
 // ToolchainVersions defines model for ToolchainVersions.
 type ToolchainVersions struct {
-	Name ToolchainVersionsName `json:"name"`
+	// Name The toolchain's name as the build files state it (go, node, java, rust, python, swift, dotnet, ruby, php, dart, scala, cmake, ...); the set grows with the readers
+	Name string `json:"name"`
 
 	// Versions Every version the manifests state
 	Versions []string `json:"versions"`
 }
-
-// ToolchainVersionsName defines model for ToolchainVersions.Name.
-type ToolchainVersionsName string
 
 // Work The work that counts: one or more kinds
 type Work = []WorkKind

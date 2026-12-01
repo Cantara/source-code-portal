@@ -70,7 +70,8 @@ export type Get = <T>(path: string, signal?: AbortSignal) => Promise<T>
 function request<T>(url: string, init: RequestInit): Promise<T> {
   return unwrap<T>(
     globalThis.fetch(url, init).then(async (response) => {
-      const body: unknown = await response.json().catch(() => undefined)
+      // A success without a body (204 No Content) is a success: its data is null. An ok answer with a body that is no JSON still fails.
+      const body: unknown = response.status === 204 ? null : await response.json().catch(() => undefined)
       return response.ok ? { data: body as T, response } : { error: body, response }
     }),
   )

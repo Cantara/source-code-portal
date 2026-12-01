@@ -1011,7 +1011,7 @@ export interface components {
     }
     Prerequisite: {
       /** @enum {string} */
-      feature: "catalogue" | "pulls" | "issues"
+      feature: "catalogue" | "languages" | "pulls" | "issues"
       title: string
       /** @description What a reader sees without it */
       effect: string
@@ -1736,8 +1736,8 @@ export interface components {
       toolchains: components["schemas"]["ToolchainVersions"][]
     }
     ToolchainVersions: {
-      /** @enum {string} */
-      name: "go" | "node" | "java" | "rust" | "python"
+      /** @description The toolchain's name as the build files state it (go, node, java, rust, python, swift, dotnet, ruby, php, dart, scala, cmake, ...); the set grows with the readers */
+      name: string
       /** @description Every version the manifests state */
       versions: string[]
     }
@@ -1786,8 +1786,8 @@ export interface components {
       problems: components["schemas"]["FileProblem"][]
     }
     Toolchain: {
-      /** @enum {string} */
-      name: "go" | "node" | "java" | "rust" | "python"
+      /** @description The toolchain's name as the build files state it (go, node, java, rust, python, swift, dotnet, ruby, php, dart, scala, cmake, ...); the set grows with the readers */
+      name: string
       version: string
     }
     Dependency: {

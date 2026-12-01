@@ -355,6 +355,9 @@ tools (search what the portal holds, list and read groups, read a repository's R
 the open pull requests, the open issues, a repository's health) and answers in Markdown with links into the portal. It sees exactly what the person asking may see: a private
 repository only for a viewer who sees private repositories.
 
+An answer, all its turns and tool calls, ends after 5 minutes: a provider that stalls ends as the network error ("the provider
+could not be reached"), and the person can ask again.
+
 Nothing is stored: the conversation lives in the browser's page and is sent with each question. What the tools read is sent to the
 provider you configure, so choose one your organisation may send its repository contents to (for private repositories especially).
 

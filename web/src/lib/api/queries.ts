@@ -43,6 +43,7 @@ export const keys = {
       "releases",
       f.group ?? "",
       f.repo ?? "",
+      f.source ?? "all",
       f.variant ?? "latest",
       f.since ?? "",
       f.sort ?? "newest",

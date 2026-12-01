@@ -93,7 +93,7 @@ kind), `group:`, `repo:` (owner/name or a part of it), `lang:`, `topic:`, `lifec
 automation, as the lens), `dep:` (a dependency's name), `before:` and `after:` (dates, commits). At most 256 characters, 12 words
 and 8 filters; a prefix expands to at most 64 terms, the edit to 16. A query fans out over the view's segments (document frequencies
 summed first, for the view's IDF), scores BM25F with the weights above and the kind's weight (repo 1.5, group 1.5, doc 1.2, package,
-dep 1, commit 0.8), and keeps the best 1,000; equal scores order by recency, then reference. A query checks its context between
+dep 1, commit 0.8), and keeps the best 1,000 (a page past them is a 400, checked before the page is multiplied); equal scores order by recency, then reference. A query checks its context between
 segments and stops at the request's deadline.
 
 **Snippets.** For a page's hits only: up to 240 characters of the field that matched, around the first match, one line, as parts of

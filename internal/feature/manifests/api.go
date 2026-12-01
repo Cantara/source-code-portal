@@ -42,7 +42,7 @@ func view(s *snapshot.Snapshot, e *snapshot.RepoEntry, now time.Time) oapi.Manif
 			BuildTool: m.BuildTool, Toolchain: make([]oapi.Toolchain, 0, len(m.Toolchain)), Dependencies: make([]oapi.Dependency, 0, len(m.Dependencies)),
 			Problems: make([]oapi.FileProblem, 0, len(m.Problems))}
 		for _, t := range m.Toolchain {
-			om.Toolchain = append(om.Toolchain, oapi.Toolchain{Name: oapi.ToolchainName(t.Name), Version: t.Version})
+			om.Toolchain = append(om.Toolchain, oapi.Toolchain{Name: t.Name, Version: t.Version})
 		}
 		for _, d := range m.Dependencies {
 			repos := []string{}
@@ -112,9 +112,9 @@ func technology(e *snapshot.RepoEntry, ms []Manifest) oapi.Technology {
 			t.BuildTools = append(t.BuildTools, m.BuildTool)
 		}
 		for _, tc := range m.Toolchain {
-			i := slices.IndexFunc(t.Toolchains, func(v oapi.ToolchainVersions) bool { return string(v.Name) == tc.Name })
+			i := slices.IndexFunc(t.Toolchains, func(v oapi.ToolchainVersions) bool { return v.Name == tc.Name })
 			if i < 0 {
-				t.Toolchains = append(t.Toolchains, oapi.ToolchainVersions{Name: oapi.ToolchainVersionsName(tc.Name), Versions: []string{}})
+				t.Toolchains = append(t.Toolchains, oapi.ToolchainVersions{Name: tc.Name, Versions: []string{}})
 				i = len(t.Toolchains) - 1
 			}
 			if !slices.Contains(t.Toolchains[i].Versions, tc.Version) {

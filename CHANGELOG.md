@@ -38,6 +38,12 @@ subjects.
   - A symlinked README or document is no longer rendered as its target's path.
   - The module tree draws no invented folder for modules listed from a sibling directory.
   - A module page shows only its own links between languages.
+- **The API's edges.**
+  - A search page past the best 1,000 hits answers 400, never a 500 from an overflow.
+  - The contract allows every toolchain name the readers send and the prerequisite feature `languages`.
+  - An assistant answer ends after 5 minutes, so a stalled provider no longer holds a viewer and a concurrency slot.
+  - Removing one's GitHub token on `/github` no longer shows an error.
+  - `/releases` no longer shows one source's list under another's choice.
 - **What a repository declares of its modules.** A repository's own `scp.yaml` can say what its build files cannot: `modules:` maps a
   module's directory or a glob to a `role` (now with `bridge-client`, which counts as a module) and to the modules of the repository
   it `uses`. Such a link is shown as *declared* on the card's tree, the module cards, the Modules panel and the module page; a key or

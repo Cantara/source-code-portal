@@ -45,7 +45,7 @@ func (a API) Search(ctx context.Context, req oapi.SearchRequestObject) (oapi.Sea
 	if p.Limit != nil {
 		size = *p.Limit
 	}
-	if number < 1 || (number-1)*size >= MaxHits && number > 1 || size < 1 || size > maxLimit {
+	if number < 1 || number > MaxHits || (number-1)*size >= MaxHits && number > 1 || size < 1 || size > maxLimit { // the page first: no overflow
 		return oapi.Search400ApplicationProblemPlusJSONResponse{BadRequestApplicationProblemPlusJSONResponse: badRequest(
 			"page must be from 1 within the best 1,000 hits, limit 1 to 100")}, nil
 	}
