@@ -43,10 +43,12 @@ never modify it, push to it or open issues or pull requests on it.
   next milestone when the last is done. The specs cover what the owner wants; the owner accepts the agent's choices. A missing detail is
   decided (the most conventional, safest option), recorded in `decisions.md` and carried on with; the agent never asks the owner for
   input, clarification or confirmation, leaves no open questions in documents or replies, and stops only for what it cannot do itself
-  (a release or tag, a secret, a real-world account) or what the rules forbid; those are named once in the final report with the exact
+  (a secret, a real-world account) or what the rules forbid; those are named once in the final report with the exact
   step left. Reports state what is done, how it was verified and what remains unverified, in a few lines.
-- **Version**: semantic versioning (P-16): `v2.0.0` first, then every release bumps the patch version unless the owner decides a minor
-  or major bump; the agent does not tag releases. Published tags are never moved.
+- **Version and release**: semantic versioning (P-16): a fix bumps the patch, new features the minor. The agent owns release tagging
+  and the whole release process, always (owner, P-153): it decides when a release is due and its version, writes the CHANGELOG
+  section, tags on a green CI, watches the release build and its deployment, and never asks the owner to tag. Published tags are
+  never moved.
 - **Read-only towards GitHub** (P-71): read permissions, GET requests and GraphQL queries only, never a write or a mutation; the fake
   GitHub fails a test on anything else. A feature that needs another permission or event adds its row to `internal/platform/prereq.Needs`
   and to the documentation's table in the same commit (`TestPrerequisitesDocumented`).
@@ -147,8 +149,8 @@ a test waits on what happened (an event, a channel), never on sleeps or real int
 ## Next
 
 Nothing is queued: the owner's next wish comes first. Search stays an in-memory index of what the portal holds, no source code
-search and no external store (owner). The owner's cosmetic changes come first when given, and
-a release only on the owner's go. Plans for new work are kept outside the repository; the as-built note and the `plan.md` row come with the code.
+search and no external store (owner). The owner's cosmetic changes come first when given; the agent releases what is merged
+when it is ready (P-153). Plans for new work are kept outside the repository; the as-built note and the `plan.md` row come with the code.
 Local web commands: `npx -y pnpm@12.18.0 -C web <script>` when the global pnpm is older; `make e2e` needs
 `pnpm -C web exec playwright install chromium`; `rm -rf web/.next` after a `next dev` run before `pnpm build` (stale dev route types);
 the Hazelcast tests (not run by the agent, see the rule above): `docker run -d -p 127.0.0.1:5701:5701 -e HZ_NETWORK_PUBLICADDRESS=127.0.0.1:5701 hazelcast/hazelcast:5.7` and
