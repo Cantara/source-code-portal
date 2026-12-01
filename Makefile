@@ -55,7 +55,7 @@ rehearse: ## the store's upgrade and rollback between the newest release and thi
 	scripts/crash-rehearsal.sh
 
 measure: ## now and then, not in the gate: the 1,000-repository load and the index's size, and the rehearsals (before a release; after a change to the store, the snapshot or the search index)
-	go test -count=1 -p 1 -run '^(TestLoad1000|TestIndexSize)$$' ./cmd/scp ./internal/feature/search
+	go test -v -count=1 -p 1 -run '^(TestLoad1000|TestIndexSize)$$' ./cmd/scp ./internal/feature/search
 	$(MAKE) rehearse
 
 check: gen ## the gate: generated code current, modules tidy, lint, test, the browser tests

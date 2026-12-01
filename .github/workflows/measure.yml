@@ -1,0 +1,46 @@
+# The measurements, run by hand and never on a pull request or a push (P-151): the 1,000-repository load and the search index's
+# size and time, and the store's upgrade and crash rehearsals (`make measure`). Run it before a release and after a change to the
+# store, the snapshot or the search index: Actions > measure > Run workflow, or `gh workflow run measure.yml`. The numbers go to the
+# job's summary. The time budgets are set on a developer machine: a timing that fails on a shared runner may measure the runner, so
+# run `make measure` locally before believing it; a failed rehearsal is real either way.
+name: measure
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: measure
+  cancel-in-progress: false
+
+env:
+  GOFLAGS: -mod=readonly
+  GOTOOLCHAIN: local
+
+jobs:
+  measure:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the upgrade rehearsal builds the newest release tag
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: make measure
+        shell: bash # -eo pipefail: a failed measurement fails the step through the tee
+        run: make measure 2>&1 | tee measure.log
+      - name: summary
+        if: always()
+        run: |
+          {
+            echo "## Measurements of ${GITHUB_SHA::8}"
+            echo '```'
+            grep -E "cold start|warm start|restricted views|cold build|query p99|^PASS|^FAIL|^(ok|---)|^[0-9]\. " measure.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
