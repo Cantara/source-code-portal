@@ -52,11 +52,13 @@ func (s *Source) walk(ctx context.Context, owner, name string, keep, file func(s
 			if d.ref == "HEAD" {
 				return nil, err
 			}
+			// What ends the whole job (its end, its rate floor, the limit, the credential) ends the walk: a partial list is never
+			// returned as the whole. A directory GitHub answers with an error of its own is left out.
 			var e *Error
-			if errors.As(err, &e) && (e.Kind == RateLimited || e.Kind == Auth) {
+			if ctx.Err() != nil || !errors.As(err, &e) || e.Kind == RateLimited || e.Kind == Auth {
 				return nil, err
 			}
-			continue // a directory that fails is left out
+			continue
 		}
 		for _, e := range entries {
 			e.Path = path.Join(d.path, e.Path)

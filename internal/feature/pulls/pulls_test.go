@@ -178,8 +178,9 @@ func TestJob(t *testing.T) {
 		t.Errorf("checks failed: state %s, again %v, pending %d", StateOf(&s.Pulls[0]), res.Again, s.Pending)
 	}
 
-	// A failing GraphQL keeps what was known and asks again soon.
-	ann.Updated = r.now
+	// A failing GraphQL keeps what was known and asks again soon; the pull request that changed meanwhile (its checks fixed) is
+	// asked at the retry, not only at the next full read.
+	ann.Updated, ann.Checks = r.now, "SUCCESS"
 	r.srv.SetPulls(r.id, ann, bot, draft)
 	r.srv.Fail("POST /graphql", 502, 5, 0)
 	res, s, prev = r.run(prev)
@@ -187,6 +188,10 @@ func TestJob(t *testing.T) {
 		t.Errorf("GraphQL down: again %v, state %s", res.Again, StateOf(&s.Pulls[0]))
 	}
 	r.srv.Heal()
+	r.now = r.now.Add(failAgain)
+	if _, s, prev = r.run(prev); StateOf(&s.Pulls[0]) != StateReady {
+		t.Errorf("the retry after GraphQL came back: state %s, want %s", StateOf(&s.Pulls[0]), StateReady)
+	}
 
 	// An archived repository is not read again.
 	r.repo.Archived = true

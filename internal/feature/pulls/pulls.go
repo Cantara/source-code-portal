@@ -197,11 +197,12 @@ func (p *Pulls) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	if len(ask) > 0 || len(listed) == maxAsk {
 		got, total, err := src.Details(ctx, owner, name, ask, len(listed) == maxAsk)
 		if err != nil {
-			// GraphQL is its own budget: a failed query keeps what was known and asks again soon, never pausing the source.
+			// GraphQL is its own budget: a failed query keeps what was known and asks again soon, never pausing the source. The
+			// listing already holds the changed ones' new times, so the retry is a full read: it asks them too.
 			if prev != nil {
-				next.Full, next.Pending, next.PendingAt = prev.Full, prev.Pending, prev.PendingAt
+				next.Pending, next.PendingAt = prev.Pending, prev.PendingAt
 			}
-			again = failAgain
+			next.Full, again = time.Time{}, failAgain
 		} else {
 			apply(next, got, ask, total, now)
 		}

@@ -502,3 +502,60 @@ func TestSpecListensToRefs(t *testing.T) {
 		}
 	}
 }
+
+// counted is a paged Fetcher that counts the branch reads.
+type counted struct {
+	paged
+	reads *int
+}
+
+func (f counted) Commits(ctx context.Context, owner, name, ref string, page int) ([]CommitInfo, bool, error) {
+	if ref != "" {
+		*f.reads++
+	}
+	return f.paged.Commits(ctx, owner, name, ref, page)
+}
+
+// TestSidesKeepTheNewestBranches: with more branches than are read in one run, the runs date every head once (a commit's date never
+// changes) and keep the 10 newest by head date, whatever their place in GitHub's alphabetical listing; an unchanged repository then
+// reads no branch.
+func TestSidesKeepTheNewestBranches(t *testing.T) {
+	at := time.Now().Add(-48 * time.Hour)
+	f := paged{main: [][]CommitInfo{{{SHA: sha('a'), Message: "main", AuthorName: "Ann", Date: at}}}, side: map[string][]CommitInfo{}}
+	for i := range 30 {
+		name, s := fmt.Sprintf("b%02d", i), fmt.Sprintf("%040x", 0x100+i)
+		f.branches = append(f.branches, RefInfo{Name: name, SHA: s})
+		f.side[name] = []CommitInfo{{SHA: s, Message: name, AuthorName: "Bo", Date: at.Add(time.Duration(i+1) * time.Minute), Parents: []string{sha('a')}}}
+	}
+	reads := 0
+	spec := New(map[string]Fetcher{"gh": counted{f, &reads}}).Spec()
+	var prev store.Item
+	var p payload
+	for range 3 {
+		res, err := spec.Run(t.Context(), sync.Job{Key: Kind + "/acme/x", Source: "gh", Repo: "acme/x", Prev: prev})
+		if err != nil {
+			t.Fatal(err)
+		}
+		prev = store.Item{State: snapshot.StateOK, Payload: res.Payload}
+	}
+	if err := json.Unmarshal(prev.Payload, &p); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, l := range p.Labels {
+		if l.Kind == "branch" {
+			names = append(names, l.Name)
+		}
+	}
+	slices.Sort(names)
+	if want := []string{"b20", "b21", "b22", "b23", "b24", "b25", "b26", "b27", "b28", "b29"}; !slices.Equal(names, want) {
+		t.Errorf("branches kept %v, want the 10 newest %v", names, want)
+	}
+	reads = 0
+	if _, err := spec.Run(t.Context(), sync.Job{Key: Kind + "/acme/x", Source: "gh", Repo: "acme/x", Prev: prev}); err != nil {
+		t.Fatal(err)
+	}
+	if reads != 0 {
+		t.Errorf("an unchanged repository read %d branches", reads)
+	}
+}

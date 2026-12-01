@@ -38,7 +38,7 @@ const (
 	maxParents    = 8                   // an octopus merge beyond this keeps its first eight
 	statsWindow   = 90 * 24 * time.Hour // commits older than this are never asked their stats (design/diffstat.md)
 	maxStats      = 3 * statsBatch      // stats asked per run; the rest at the next
-	payloadSchema = 3
+	payloadSchema = 4
 )
 
 var (
@@ -61,6 +61,9 @@ type payload struct {
 	Side   []Commit  `json:"side"`   // commits only on other branches, newest first
 	Labels []Label   `json:"labels"` // branches and tags at commits of the history
 	Full   time.Time `json:"full"`   // the last read that reused nothing
+	// Heads are the listed branches' head commits read once, by SHA, with their date: a commit's date never changes, so the newest
+	// branches are chosen without reading a head again.
+	Heads map[string]time.Time `json:"heads,omitempty"`
 }
 
 // Spec is the per-repository refresh job. A tag pushed or deleted refreshes it too: the history carries the tags as labels.
@@ -111,7 +114,7 @@ func (c *Commits) run(ctx context.Context, j sync.Job) (sync.Result, error) {
 	out.Main = main[:min(len(main), maxMain)]
 	if state == snapshot.StateOK {
 		var sideCut bool
-		if out.Side, out.Labels, sideCut, err = sides(ctx, f, owner, name, out.Main, prev, full, now); err != nil {
+		if out.Side, out.Labels, out.Heads, sideCut, err = sides(ctx, f, owner, name, out.Main, prev, full, now); err != nil {
 			return sync.Result{}, err
 		}
 		cut = cut || sideCut
@@ -208,20 +211,22 @@ func newestFirst(a, b Commit) int {
 // sides reads the other branches and the tags: the commits of the branches whose heads are not on the default branch (the newest
 // maxBranches heads, bots' update branches left out), and a label for every branch and tag at a commit of the history. A failure
 // that keeps (keeps) never costs the default branch: without the branches the held side commits stay, a branch that fails keeps
-// what was read of it, and cut says so.
-func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, prev *payload, full bool, now time.Time) ([]Commit, []Label, bool, error) {
+// what was read of it, and cut says so. dated is every listed head whose date is known, read now or before (prev.Heads): the
+// reads of a run go first to the newest dated heads not held, then to heads never read, so the newest branches are found in a few
+// runs and an unchanged repository reads none.
+func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, prev *payload, full bool,
+	now time.Time) (side []Commit, labels []Label, dated map[string]time.Time, cut bool, err error) {
 	branches, err := f.Branches(ctx, owner, name)
 	if err != nil {
 		if !keeps(err) {
-			return nil, nil, false, err
+			return nil, nil, nil, false, err
 		}
-		return held(prev.Side, main), heldLabels(prev.Labels, main, prev.Side), true, nil
+		return held(prev.Side, main), heldLabels(prev.Labels, main, prev.Side), prev.Heads, true, nil
 	}
-	cut := false
 	tags, err := f.Tags(ctx, owner, name)
 	if err != nil {
 		if !keeps(err) {
-			return nil, nil, false, err
+			return nil, nil, nil, false, err
 		}
 		tags, cut = nil, true
 	}
@@ -237,43 +242,69 @@ func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, pr
 	}
 	type head struct {
 		name, sha string
-		at        time.Time
+		at        time.Time // zero: not dated yet
 	}
-	var heads []head
-	reads := 0
+	dated = map[string]time.Time{}
+	dateOf := func(sha string) time.Time {
+		if c, ok := held[sha]; ok {
+			return c.CommittedAt
+		}
+		return prev.Heads[sha]
+	}
+	var listed []head
 	for _, b := range branches {
 		sha := strings.ToLower(b.SHA)
 		if onMain[sha] || actor.Branch(b.Name) || !shaPattern.MatchString(sha) {
 			continue
 		}
-		if _, ok := held[sha]; !ok {
-			if reads == maxBranches {
-				continue
-			}
-			reads++
-			known := maps.Clone(onMain)
-			for s := range held {
-				known[s] = true
-			}
-			read, err := line(ctx, f, owner, name, b.Name, known, maxBranch)
-			if err != nil {
-				if !keeps(err) {
-					return nil, nil, false, err
-				}
-				cut = true
-			}
-			for _, c := range normalise(read, prev.Side, now) {
-				held[c.SHA] = c
-			}
+		listed = append(listed, head{b.Name, sha, dateOf(sha)})
+	}
+	// The reads: the newest dated heads not held (they are kept below), then the heads never read, in the listing's order.
+	order := slices.Clone(listed)
+	slices.SortStableFunc(order, func(a, b head) int { return b.at.Compare(a.at) })
+	var toRead []head
+	for i, h := range order {
+		if _, ok := held[h.sha]; !ok && !h.at.IsZero() && i < maxBranches {
+			toRead = append(toRead, h)
 		}
-		if c, ok := held[sha]; ok {
-			heads = append(heads, head{b.Name, sha, c.CommittedAt})
+	}
+	for _, h := range listed {
+		if _, ok := held[h.sha]; !ok && h.at.IsZero() {
+			toRead = append(toRead, h)
+		}
+	}
+	for _, h := range toRead[:min(len(toRead), maxBranches)] {
+		if _, ok := held[h.sha]; ok { // read with an earlier branch that shares its head
+			continue
+		}
+		known := maps.Clone(onMain)
+		for s := range held {
+			known[s] = true
+		}
+		read, err := line(ctx, f, owner, name, h.name, known, maxBranch)
+		if err != nil {
+			if !keeps(err) {
+				return nil, nil, nil, false, err
+			}
+			cut = true
+		}
+		for _, c := range normalise(read, prev.Side, now) {
+			held[c.SHA] = c
+		}
+	}
+	var heads []head
+	for _, h := range listed {
+		h.at = dateOf(h.sha)
+		if !h.at.IsZero() {
+			dated[h.sha] = h.at
+		}
+		if _, ok := held[h.sha]; ok {
+			heads = append(heads, h)
 		}
 	}
 	slices.SortStableFunc(heads, func(a, b head) int { return b.at.Compare(a.at) })
 	heads = heads[:min(len(heads), maxBranches)]
 	// The side commits are those reachable from the kept heads without reaching the default branch.
-	var side []Commit
 	seen := map[string]bool{}
 	for _, h := range heads {
 		for stack := []string{h.sha}; len(stack) > 0; {
@@ -289,7 +320,7 @@ func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, pr
 		}
 	}
 	slices.SortStableFunc(side, newestFirst)
-	labels := []Label{}
+	labels = []Label{}
 	kept := map[string]bool{}
 	for _, h := range heads {
 		kept[h.name] = true
@@ -304,7 +335,7 @@ func sides(ctx context.Context, f Fetcher, owner, name string, main []Commit, pr
 			labels = append(labels, Label{Name: untrusted.Text(t.Name, maxLabel), Kind: "tag", SHA: sha})
 		}
 	}
-	return side, labels, cut, nil
+	return side, labels, dated, cut, nil
 }
 
 // held is the side commits of the last read that are not on main now.

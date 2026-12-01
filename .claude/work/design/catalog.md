@@ -20,7 +20,8 @@ aliases to the snapshot. It owns the removal rule; the listing every `catalog.re
 - Removal rule (the one statement; github.md refers here): a repository is removed after two consecutive complete listings miss it; an
   empty listing for a source that had repositories fails the run; a listed repository that is no longer admitted is removed at once. A
   listing with a miss asks to run again after 30 s (`Result.Again`, `confirmAfter`), so a deleted or transferred repository leaves
-  within about 30 s of the webhook's listing, still after two complete listings.
+  within about 30 s of the webhook's listing, still after two complete listings. A miss kept for an account that fails to list is
+  confirmed when that account lists again, so it waits for the account's back-off rather than asking for the 30 s confirmation.
 - The descriptor is catalogue metadata read by pages, `llms` and the API: `catalog` fetches it in its own job and parses it bounded and
   field by field; it affects display only, membership and access come from config.
 - Groups config is validated completely at startup (and by `scp config check`); any error refuses start.

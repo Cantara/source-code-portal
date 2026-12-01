@@ -340,9 +340,14 @@ func TestFailureKeepsTheMisses(t *testing.T) {
 		t.Fatal(err)
 	}
 	l.errs = map[string]error{"beta": &github.Error{Kind: github.Transient, Code: "transient", Err: errors.New("502")}}
-	for range 3 {
-		if it, _, err = runAndPublish(t, c, p, it); err != nil {
+	// The kept miss cannot be confirmed while its account fails: the listing backs off as for any failing account, not every 30 s.
+	for i := range 3 {
+		var res sync.Result
+		if it, res, err = runAndPublish(t, c, p, it); err != nil {
 			t.Fatal(err)
+		}
+		if want := retryAccount << i; res.Again != want {
+			t.Errorf("failing listing %d runs again in %v, want %v", i+1, res.Again, want)
 		}
 	}
 	if e, _ := p.Current().Repo("beta/deleted"); e == nil {
