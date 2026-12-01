@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"log/slog"
@@ -184,6 +185,53 @@ func TestPanickingIndexKeepsItsLastValue(t *testing.T) {
 	p.Flush()
 	if got := flaky.Get(p.Current()); got != 3 {
 		t.Errorf("index after the fix = %d, want 3", got)
+	}
+}
+
+// A view never serves an index kept from the view before when that view held a repository this one does not (made private on
+// GitHub, moved to signed-in or no one by an admin): it serves none until the index builds again. The first parking while an index
+// panics still publishes, the parked repository out of every view.
+func TestPanickingIndexNeverKeepsAHiddenRepository(t *testing.T) {
+	const keys Index[[]RepoKey] = "keys"
+	broken := false
+	who := map[RepoKey]Audience{}
+	p := NewPublisher(time.Hour, time.Hour, slog.New(slog.DiscardHandler), keys.Build(func(s *Snapshot) []RepoKey {
+		if broken {
+			panic("boom")
+		}
+		return slices.Sorted(maps.Keys(s.Repos))
+	}))
+	defer p.Close()
+	p.Audience(func(e *RepoEntry, _ []string) Audience { return cmp.Or(who[e.Repo.Key()], Everyone) })
+	open := repo("gh", 1, "acme", "open")
+	open.Repo.Visibility = "public"
+	early := repo("gh", 2, "acme", "early")
+	early.Repo.Visibility = "public"
+	p.Update(func(b *Builder) {
+		b.ReplaceSource("gh", []*RepoEntry{open, early}, nil, SourceStatus{ID: "gh", Repos: 2})
+	})
+	p.Flush()
+	broken = true
+	for _, tc := range []struct {
+		name   string
+		change func()
+	}{
+		{"signed in", func() { who["acme/early"] = SignedIn }},
+		{"no one", func() { who["acme/early"] = NoOne }},
+	} {
+		tc.change()
+		p.Update(func(*Builder) {})
+		p.Flush()
+		pub := p.Current().Public()
+		if pub.Repos["acme/early"] != nil {
+			t.Fatalf("%s: the public view holds acme/early", tc.name)
+		}
+		if got := keys.Get(pub); slices.Contains(got, "acme/early") {
+			t.Errorf("%s: the public view's index still holds acme/early: %v", tc.name, got)
+		}
+		if full := p.Current().View(true, true); tc.name == "no one" && (full.Repos["acme/early"] != nil || slices.Contains(keys.Get(full), "acme/early")) {
+			t.Errorf("the first parking while an index panics was not published: %v", slices.Sorted(maps.Keys(full.Repos)))
+		}
 	}
 }
 
@@ -552,6 +600,70 @@ func TestParkedRepositoriesAreInNoView(t *testing.T) {
 	p.Flush()
 	if v := p.Current().Public(); v.Repos["acme/old"] == nil {
 		t.Error("a repository taken off the list is not back")
+	}
+}
+
+// Every view's version follows the items of the repositories it holds, a view cut from another view too (the public one without
+// the hidden forks, a person's lean view): a change to one of its repositories moves it, a change to one it does not hold does not.
+func TestNestedViewsFollowTheirItems(t *testing.T) {
+	p := NewPublisher(time.Hour, time.Hour, slog.New(slog.DiscardHandler))
+	parked := false
+	p.Audience(func(e *RepoEntry, _ []string) Audience {
+		if parked && e.Repo.Name == "old" {
+			return NoOne
+		}
+		return Everyone
+	})
+	open := repo("gh", 1, "acme", "open")
+	open.Repo.Visibility = "public"
+	secret := repo("gh", 2, "acme", "secret")
+	secret.Repo.Visibility = "private"
+	fork := repo("gh", 3, "acme", "fork")
+	fork.Repo.Visibility, fork.Repo.Fork = "public", true
+	old := repo("gh", 4, "acme", "old")
+	old.Repo.Visibility = "public"
+	p.Update(func(b *Builder) {
+		b.ReplaceSource("gh", []*RepoEntry{open, secret, fork, old}, nil, SourceStatus{ID: "gh", Repos: 4})
+		b.SetHidden(map[RepoKey]bool{"acme/fork": true})
+		b.Mark("notes/acme/open", "acme/open", 5, 5)
+	})
+	p.Flush()
+	quiet := slog.New(slog.DiscardHandler)
+	versions := func(s *Snapshot) []uint64 {
+		return []uint64{s.View(true, true).Version, s.View(true, false).Version, s.View(false, true).Version, s.View(false, false).Version,
+			s.Restrict(map[RepoKey]bool{"acme/open": true, "acme/fork": true}, false, quiet).Version}
+	}
+	for round, park := range []bool{false, true} {
+		parked = park
+		p.Update(func(*Builder) {})
+		p.Flush()
+		before := versions(p.Current())
+		p.Update(func(b *Builder) { b.Mark("notes/acme/open", "acme/open", 20+uint64(round), 7) })
+		p.Flush()
+		moved := versions(p.Current())
+		for i := range before {
+			if before[i] == moved[i] {
+				t.Errorf("parked %v: view %d stays at version %d after its repository changed", park, i, before[i])
+			}
+		}
+		p.Update(func(b *Builder) { b.Mark("notes/acme/secret", "acme/secret", 11, 11) })
+		p.Flush()
+		after := versions(p.Current())
+		if after[2] != moved[2] || after[3] != moved[3] || after[4] != moved[4] {
+			t.Errorf("parked %v: a view without the private repository moved for its change: %v to %v", park, moved, after)
+		}
+		if park {
+			p.Update(func(b *Builder) { b.Mark("notes/acme/old", "acme/old", 13, 13) })
+			p.Flush()
+			if again := versions(p.Current()); !slices.Equal(again, after) {
+				t.Errorf("a parked repository's change moved a view: %v to %v", after, again)
+			}
+		}
+		p.Update(func(b *Builder) {
+			b.Mark("notes/acme/secret", "acme/secret", 0, 0)
+			b.Mark("notes/acme/old", "acme/old", 0, 0)
+		})
+		p.Flush()
 	}
 }
 

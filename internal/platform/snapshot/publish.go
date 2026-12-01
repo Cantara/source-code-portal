@@ -138,7 +138,7 @@ func (b *Builder) finish(now time.Time) *Snapshot {
 	s.hideEmptyGroups()
 	s.memberships()
 	s.markAudience()
-	s.index(b.prev.indexes, b.log)
+	s.index(b.prev.indexes, false, b.log)
 	s.views(b.prev, b.log)
 	return s
 }
@@ -163,17 +163,17 @@ func (s *Snapshot) views(prev *Snapshot, log *slog.Logger) {
 		if pa == prev {
 			pa = nil
 		}
-		a = s.cut(func(e *RepoEntry) bool { return !s.parked[e.Repo.Key()] }, pa, log)
+		a = s.cut(func(e *RepoEntry) bool { return !s.parked[e.Repo.Key()] }, pa, s, log)
 	}
 	public := func(e *RepoEntry) bool { return e.Repo.Public() && !s.restricted[e.Repo.Key()] }
-	b := a.cut(public, pb, log)
+	b := a.cut(public, pb, s, log)
 	c := a
 	if slices.ContainsFunc(slices.Collect(maps.Values(a.Repos)), func(e *RepoEntry) bool { return s.hidden[e.Repo.Key()] }) {
-		c = a.cut(func(e *RepoEntry) bool { return !s.hidden[e.Repo.Key()] }, pc, log)
+		c = a.cut(func(e *RepoEntry) bool { return !s.hidden[e.Repo.Key()] }, pc, s, log)
 	}
 	d := b
 	if c != a {
-		d = c.cut(public, pd, log)
+		d = c.cut(public, pd, s, log)
 	}
 	a.public, a.lean = b, c
 	b.public, b.lean = b, d
@@ -256,18 +256,24 @@ func (s *Snapshot) retireMembers() {
 
 // index builds every feature's index over the memberships already built. An index whose builder panics keeps what the
 // snapshot before had (before): that feature shows its last good state while the rest of the batch is published, and the panic is
-// logged on every publish until it is fixed.
-func (s *Snapshot) index(before map[string]any, log *slog.Logger) {
+// logged on every publish until it is fixed. With nothing to keep, a view (none: true) has no such index, which its readers take as
+// empty; the base snapshot and a person's view fail as a whole instead (no half-built snapshot is served).
+func (s *Snapshot) index(before map[string]any, none bool, log *slog.Logger) {
 	s.indexes = make(map[string]any, len(s.indexers))
 	for _, ix := range s.indexers {
 		v, err := buildIndex(ix, s)
 		if err != nil {
 			prev, ok := before[ix.name]
-			if !ok { // nothing to keep (the first build, a new index): no half-built snapshot is served; the build fails as a whole
+			switch {
+			case ok:
+				log.Error("index not built; the last good one is kept", "index", ix.name, "err", err)
+				v = prev
+			case none:
+				log.Error("index not built; the view has none until it is", "index", ix.name, "err", err)
+				continue
+			default:
 				panic(fmt.Sprintf("index %s: %v", ix.name, err))
 			}
-			log.Error("index not built; the last good one is kept", "index", ix.name, "err", err)
-			v = prev
 		}
 		s.indexes[ix.name] = v
 	}
@@ -299,7 +305,11 @@ func buildIndex(ix Indexer, s *Snapshot) (v any, err error) {
 // cut is s with the repositories keep refuses taken out, or s itself when it refuses none. before is the sibling view of the snapshot
 // before, whose indexes are kept when one cannot be built. A view holds only the groups that keep one of their members, live or
 // retired (a view does not tell the groups it holds nothing of).
-func (s *Snapshot) cut(keep func(*RepoEntry) bool, before *Snapshot, log *slog.Logger) *Snapshot {
+//
+// base is the snapshot the views are of; nil for a person's view (Restrict), whose index that cannot be built fails the request. With
+// a base, before's index is kept only when every repository before held is in this view or gone from the base: an index built over a
+// repository the view no longer holds (made private, moved to signed-in or no one) is never served from it; such a view has none.
+func (s *Snapshot) cut(keep func(*RepoEntry) bool, before, base *Snapshot, log *slog.Logger) *Snapshot {
 	if !slices.ContainsFunc(slices.Collect(maps.Values(s.Repos)), func(e *RepoEntry) bool { return !keep(e) }) {
 		return s
 	}
@@ -334,20 +344,25 @@ func (s *Snapshot) cut(keep func(*RepoEntry) bool, before *Snapshot, log *slog.L
 		src.Repos = count[src.ID]
 		p.Sources = append(p.Sources, src)
 	}
+	// The version sums the items of the repositories this view holds and those of no repository (a source's): the marks are the
+	// base's, carried along, so a view cut from a view follows its items too, and a repository cut from any view before moves none.
+	p.marks = s.marks
 	var sum uint64
 	for _, m := range s.marks {
-		if e, _ := s.Repo(m.repo); e == nil || keep(e) {
+		if e, _ := s.Repo(m.repo); m.repo == "" || e != nil && p.Repos[e.Repo.Key()] != nil {
 			sum += m.digest
 		}
 	}
 	p.Version = sum & (1<<53 - 1)
 	p.digests = s.digests
 	var prior map[string]any
-	if before != nil {
+	if before != nil && (base == nil || !slices.ContainsFunc(slices.Collect(maps.Keys(before.Repos)), func(k RepoKey) bool {
+		return p.Repos[k] == nil && base.Repos[k] != nil
+	})) {
 		prior = before.indexes
 	}
 	p.memberships()
-	p.index(prior, log)
+	p.index(prior, base != nil, log)
 	return p
 }
 
