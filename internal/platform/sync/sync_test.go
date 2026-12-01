@@ -659,6 +659,22 @@ func TestWarmStartRunsWhatAnOlderJobMade(t *testing.T) {
 	}
 }
 
+// An outdated item that is being retried (it was OK, then failed) keeps its back-off: the upgrade does not run it at every restart.
+func TestOutdatedRetryKeepsItsBackoff(t *testing.T) {
+	e := New(nil, nil, nil, nil, 1, discard)
+	spec := Spec{Kind: "k", Prio: PrioScheduled, TTL: time.Hour, Current: func(it store.Item) bool { return string(it.Payload) == "v2" }}
+	now := time.Now()
+	it := store.Item{Key: "k/acme/x", Kind: "k", State: snapshot.StateOK, Payload: []byte("v1"), Attempts: 2, NextDue: now.Add(10 * time.Minute)}
+	en := e.newEntry(&spec, it.Key, "gh", "acme/x", it, now)
+	if !en.due.Equal(it.NextDue) || !en.backoff || en.prio != PrioScheduled {
+		t.Errorf("a retried outdated item: due %v backoff %v prio %v, want its stored retry", en.due.Sub(now), en.backoff, en.prio)
+	}
+	it.Attempts = 0
+	if en := e.newEntry(&spec, it.Key, "gh", "acme/x", it, now); !en.due.Equal(now) || en.prio != PrioBackfill {
+		t.Errorf("an outdated item: due %v prio %v, want now at backfill", en.due.Sub(now), en.prio)
+	}
+}
+
 func TestNotifySource(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		c := &counter{}

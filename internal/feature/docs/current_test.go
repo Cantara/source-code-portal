@@ -21,4 +21,7 @@ func TestCurrent(t *testing.T) {
 	if current(at(pipelineVersion-1, safehtml.PolicyVersion)) || current(at(pipelineVersion, safehtml.PolicyVersion-1)) {
 		t.Error("an older pipeline's or policy's documents wait for their TTL")
 	}
+	if !current(store.Item{State: snapshot.StateNotFound}) {
+		t.Error("a repository without documents is read again at the start")
+	}
 }

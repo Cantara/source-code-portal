@@ -28,7 +28,7 @@ budget, retries and pauses.
 - A job whose stored output depends on its own version (the manifests' parser, the docs' pipeline and policy, the descriptor's
   parser) says so with `Spec.Current`: an OK item an older version made is due at the warm start, at backfill priority (so new work
   and pushes go first and the rate floors pace it), instead of at the time stored with it. An upgrade that changes a parser shows
-  within the rate floors, not a TTL later.
+  within the rate floors, not a TTL later. An item being retried (`Attempts` above 0) keeps its back-off.
 - Time is `time.Now()`/`time.Timer`; tests use `testing/synctest`: virtual time comes from the bubble.
 
 ## Shapes (minimal Go types/interfaces and table sketches)
