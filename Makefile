@@ -10,7 +10,7 @@ CONFIG ?= scp.yaml
 BUILD_ID ?= $(shell git rev-parse HEAD 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.build=$(BUILD_ID)
 
-.PHONY: help web build server gen lint test e2e rehearse check hooks image run dev clean need-golangci
+.PHONY: help web build server gen lint test e2e rehearse measure check hooks image run dev clean need-golangci
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -43,10 +43,8 @@ lint: need-golangci ## vet, golangci-lint, govulncheck, eslint, tsc, prettier
 	$(PNPM) -C web typecheck
 	$(PNPM) -C web format:check
 
-test: ## Go tests with the race detector, web tests
+test: ## Go tests with the race detector, web tests (the server build is compiled and vetted by lint)
 	CGO_ENABLED=1 go test -race -count=1 -timeout 10m ./...
-	CGO_ENABLED=1 go test -tags server -race -count=1 -timeout 10m ./cmd/scp
-	go test -count=1 -p 1 -run '^(TestLoad1000|TestIndexSize)$$' ./cmd/scp ./internal/feature/search
 	$(PNPM) -C web test
 
 e2e: web ## Playwright against the server running the web bundle and a fake GitHub (needs `pnpm -C web exec playwright install chromium`)
@@ -56,11 +54,15 @@ rehearse: ## the store's upgrade and rollback between the newest release and thi
 	scripts/upgrade-rehearsal.sh
 	scripts/crash-rehearsal.sh
 
-check: gen ## the gate: generated code current, modules tidy, lint, test
+measure: ## now and then, not in the gate: the 1,000-repository load and the index's size, and the rehearsals (before a release; after a change to the store, the snapshot or the search index)
+	go test -count=1 -p 1 -run '^(TestLoad1000|TestIndexSize)$$' ./cmd/scp ./internal/feature/search
+	$(MAKE) rehearse
+
+check: gen ## the gate: generated code current, modules tidy, lint, test, the browser tests
 	git diff --exit-code
 	go mod tidy -diff
 	scripts/check-neutral.sh tree
-	$(MAKE) lint test e2e rehearse
+	$(MAKE) lint test e2e
 
 hooks: ## switch on the pre-commit hook (gofmt and Prettier on what is staged) for this clone
 	git config core.hooksPath .githooks

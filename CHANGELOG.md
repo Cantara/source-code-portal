@@ -6,6 +6,8 @@ subjects.
 
 ## Unreleased
 
+- Internal: `make check` no longer runs the 1,000-repository load, the index-size check or the rehearsals; they are `make measure`,
+  run before a release and after a change to the store, the snapshot or the search index. The gate is about 2 minutes shorter.
 - **Privacy fixes.** A private, internal or uncatalogued repository's Maven parent POM is no longer looked up on Maven Central (it is
   part of its packages' names), nor anything when `packages.public` is off. In the enterprise mode every signed-in person counts as a
   private viewer, so no analytics tracker runs on their pages and their reads leave the audit line; and an administrator's *Who sees

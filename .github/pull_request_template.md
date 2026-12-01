@@ -11,7 +11,7 @@
 ## Definition of done
 
 - [ ] Code and tests
-- [ ] `make check` green locally (includes `make rehearse`)
+- [ ] `make check` green locally (`make measure` too when the store, the snapshot or the search index changed)
 - [ ] `docs/`, `CHANGELOG.md`, the code map in `.claude/CLAUDE.md` and the design note are current
 - [ ] Decisions recorded in `.claude/work/decisions.md`
 

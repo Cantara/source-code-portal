@@ -10,8 +10,8 @@ the repository, which holds only what is built):
 
 1. **Goal**: what is better for a user or an operator when this is done, in a sentence.
 2. **Acceptance criteria**: observable and checkable statements, each with the test, command or page that shows it.
-3. **Definition of done**: the code and its tests; `make check` green locally (`make rehearse`, the upgrade and rollback rehearsal of the
-   store, is part of it); documents (`docs/`), the changelog, the code map in `.claude/CLAUDE.md` and the as-built design note current; the pull
+3. **Definition of done**: the code and its tests; `make check` green locally (`make measure`, the load checks and the
+   store's rehearsals, before a release and after a change to the store, the snapshot or the search index); documents (`docs/`), the changelog, the code map in `.claude/CLAUDE.md` and the as-built design note current; the pull
    request open and CI green.
 
 ## Then carry it through
