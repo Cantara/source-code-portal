@@ -10,7 +10,7 @@ order: 35
 *Releases* in the header (`/releases`) lists what the repositories published, newest first: GitHub releases and the packages published
 to registries. This page tells readers what the list holds and operators how a release reaches it.
 
-## Stored releases
+## What is kept
 
 The portal keeps each repository's 20 newest published releases (drafts are never listed). Of each it keeps the tag, the name, when it
 was published and by whom, whether it is a pre-release, and its notes.
@@ -60,10 +60,10 @@ Under a release, *Release notes* opens the notes of that version (the same on a 
 A section starts at a heading that names the version (`## 1.2.3`, `## [1.2.3] - 2026-01-01`, `## v1.2.3`) and ends at the next heading
 of its level or above; the ten newest are read, each cut at 3 KiB. A changelog larger than 512 KiB is not read.
 
-The notes are drawn as the portal draws a repository's documents ([Repository guide](repository-guide.md)), with
+The notes are drawn as the portal draws a repository's documents ([What the portal reads from a repository](repository-guide.md)), with
 two differences: headings become bold paragraphs, and images become their alternative text.
 
-## Latency
+## How fast a release shows
 
 The portal reads a repository's releases when GitHub sends a *Release* event, and every 6 hours as a safety net. A read is a
 conditional request that costs no rate limit when nothing changed.

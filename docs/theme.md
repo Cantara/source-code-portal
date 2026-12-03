@@ -38,7 +38,7 @@ upgrading is a new image tag. To ship one artifact instead, start from the relea
 `FROM ghcr.io/cantara/source-code-portal:<version>`, then `COPY theme /theme` and `COPY scp.yaml /etc/scp/scp.yaml` and set
 `web.theme_dir: /theme`.
 
-## Served files
+## What is served
 
 The portal serves the directory's stylesheets and pictures (`.css`, `.svg`, `.png`, `.jpg`, `.webp`, `.ico`) under `/theme/`, also to
 a visitor who has not signed in (the sign-in page needs its theme); never a listing, a hidden file, a script or anything outside the
@@ -47,7 +47,7 @@ directory (a symbolic link out of it is refused). `theme.css` may be 128 KiB at 
 The content security policy is the portal's own: a stylesheet and pictures from the portal itself, no font and no address on another
 host (a theme uses the system fonts). A script inside an SVG never runs.
 
-## Loading
+## Read at the start
 
 Each address the pages use carries a hash of the file, so a changed file is a new address; the portal reads the files when it starts,
 so restart it after a change.
@@ -83,7 +83,7 @@ for the light theme and in `.dark` for the dark one: the theme comes after the p
 at most 60 characters, without control characters. The guide, the assistant and the texts for agents keep the product's name, which
 they describe.
 
-## Verification
+## Check it
 
 Look at the dashboard, a repository page and `/present` in both themes (the theme menu in the header), and run a contrast check on
 what you changed; the health and activity colours are judged by eye on the fleet map.

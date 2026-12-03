@@ -12,7 +12,7 @@ portal: how to send a token, the conventions every answer follows, the endpoints
 the public listener and read-only.
 
 Anonymous answers cover what the public sees. An identified viewer sees what its groups allow, private repositories included
-([Visibility](visibility.md)).
+([Who sees what](visibility.md)).
 
 ## The contract
 
@@ -38,7 +38,7 @@ names nobody is refused with `401` and `WWW-Authenticate: Bearer`, never served 
 curl -s -H "Authorization: Bearer $(cat ~/.config/scp/token)" https://scp.example.org/api/v1/repos
 ```
 
-On a portal that answers signed-in viewers only (`access.require_auth`, [Visibility](visibility.md)), a request without an
+On a portal that answers signed-in viewers only (`access.require_auth`, [Who sees what](visibility.md)), a request without an
 identity gets `401` on every address below but `/api/v1/me`.
 
 ## Conventions
@@ -128,7 +128,7 @@ one. Send your own `X-Request-Id` (letters, digits and hyphens, at most 64) and 
 | `GET /api/v1/repos/{owner}/{name}` | one repository with its `scp.yaml` descriptor ([The scp.yaml descriptor](descriptor.md)) and latest commits, the first of its groups (`group`), and `modules` when it holds two or more: the tree as a list in depth-first order, each node naming its `parent` (absent under the repository), with the build files `read` of those found, the task `runner` and the `problems` of reading them, each module's `contracts` and its `links` (`build`: a dependency, `bridge`: between languages, `contract`: an API contract the other module holds, `declared`: what the repository's `scp.yaml` says; [Modules](modules.md)) |
 | `GET /api/v1/repos/{owner}/{name}/docs` | the repository's documents, README first, then `docs/` in navigation order |
 | `GET /api/v1/repos/{owner}/{name}/docs/{docId}` | one rendered document (sanitised `html`, its headings in `toc`, `blobSha`, `sourceUrl`); `docId` is its path, percent-encoded into one segment (`docs%2Fsetup.md`); the path without its extension also matches |
-| `GET /api/v1/repos/{owner}/{name}/manifests` | the repository's build files with their dependencies, the technology they state, and the catalogued repositories it uses and is used by; a dependency another module of the same repository declares names it in `module`, and a repository of several modules that uses this one names its `modules` ([Repository guide](repository-guide.md)) |
+| `GET /api/v1/repos/{owner}/{name}/manifests` | the repository's build files with their dependencies, the technology they state, and the catalogued repositories it uses and is used by; a dependency another module of the same repository declares names it in `module`, and a repository of several modules that uses this one names its `modules` ([What the portal reads from a repository](repository-guide.md)) |
 | `GET /api/v1/repos/{owner}/{name}/modules/{modulePath}` | one module: its build file's facts (`name`, `label`, `kind`, `role`, `ecosystems`, `language`, `buildTool`, `toolchains`, `version`, `members`, `links`, `readme`, `problems`), its `dependencies`, the catalogued repositories that use it (`usedBy`), the modules of the same repository that use it (`usedIn`), its `package` when published, its `parent` and `members`; `modulePath` is its directory, percent-encoded into one segment (`crates%2Fcore`); `readme` is its own `README.md` rendered as a document is, `null` when it has none; 404 for an aggregator, the root and an unknown path |
 
 ### Lists in numbered pages

@@ -15,22 +15,22 @@ secondary-label: "Concepts"
 secondary-href: "/docs/concepts/"
 ---
 
-## Data read from GitHub
+## What it reads
 
 Per repository: 500 commits of the default branch and the newest other branches and tags, the 20 newest releases,
 the open pull requests with their reviews and checks, the open issues, the README and up to 50 Markdown documents
 under `docs/`, the languages, and the build files of Go, npm, Maven, Gradle, Cargo, Python, .NET, Swift and some
 twenty other build systems, from which it takes modules, dependencies and published packages.
-[Repository guide](/docs/repository-guide/)
+[What the portal reads from a repository](/docs/repository-guide/)
 
-## Architecture
+## How it works
 
 Sync jobs read GitHub, started by webhook events or on a schedule, and write every result to SQLite. From the store
 the portal builds an immutable snapshot of the catalogue, and every request is answered from that snapshot. When
 GitHub is down or the rate limit is spent, the last data is served with its age.
 [Concepts](/docs/concepts/)
 
-## Products
+## Products and their cards
 
 Repositories are grouped into products by rules in the configuration: exact name, prefix, glob, regular expression
 or topic. A product's card shows the commits of the last 30 days and their authors, the repositories changed last,
@@ -38,7 +38,7 @@ the findings of its repositories, and what most of them share (licence, language
 sortable table and on a page per product.
 [The dashboard](/docs/dashboard/)
 
-## Commit origin
+## The origin of a commit
 
 Each commit is classified from its author and its trailers: by hand, with AI (an assistant's `Co-authored-by` line,
 an AI tool's footer, or a coding agent's own commit) or by automation (bots and release plugins). A subject that
@@ -46,14 +46,14 @@ lands in more than 10 repositories on one day is a sweep. A tool that leaves no 
 so the share with AI is a lower bound. Each reader chooses which kinds are counted.
 [Commits and the work that counts](/docs/commits/)
 
-## Health
+## Health rules
 
 A repository starts at 100 and loses points for findings: no change by a person for a long time, no licence, no
 release, a pull request that has waited for a review, and others. Each finding names its next step. The rules, with
 their thresholds and penalties, are served at `/api/v1/rules`, and the pages draw from that answer.
 [Health](/docs/health/)
 
-## Security
+## Access and security
 
 The limits the portal keeps, each covered by tests.
 [Security model](/docs/security-model/)
@@ -138,7 +138,7 @@ A portal on your own computer, on loopback, for the repositories your GitHub log
 Each person links a fine-grained token, and sees the repositories that token can read.
 [Enterprise](/docs/enterprise/)
 
-## Installation
+## Run it
 
 You need a GitHub App or a token that can read the organisation, and the file above. The image holds the binary and
 the web UI. The public listener is `:9090`; the admin listener `:9091` serves the probes, the metrics and the status.

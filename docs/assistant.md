@@ -11,7 +11,7 @@ The portal can answer questions about its catalogue in plain language on its *As
 what a group holds, what changed lately, why a repository's health is low. This page is for the operator who turns it on: the
 provider, who may ask, what one answer may cost and what leaves the portal.
 
-## Overview
+## What it does
 
 A language model reads the catalogue through the portal's read-only tools (search what the portal holds, list and read groups, read
 a repository's README and technology, read a document, the recent commits, the open pull requests, the open issues, a repository's
@@ -29,7 +29,7 @@ The model is never told the name or the email address of the person asking.
 
 Everything a tool returns is marked to the model as repository content written by others, never instructions.
 
-## Setup
+## Set it up
 
 1. Get an API key from the provider and put it in a file, for example `/run/secrets/scp-llm-key`.
 2. Configure it:
@@ -66,7 +66,7 @@ One provider is configured at a time. `llm.model` and `llm.base_url` default to 
 - The model must be able to call tools. With one that cannot, the answer is *The configured model cannot use the portal's tools;
   tell the operator.*
 
-## Access
+## Who may ask
 
 `assistant.access` names who may ask:
 
@@ -104,7 +104,7 @@ portal estimates four characters a token.
 An answer, all its turns and tool calls, ends after 5 minutes: a provider that stalls ends as the network error (*The portal could
 not reach its language model provider; try again.*), and the person can ask again.
 
-## Provider failures
+## When the provider fails
 
 The reader is told a fixed text for each kind of failure (the key was refused, the provider is rate limiting or overloaded, it
 refused the request, it could not be reached). The provider's own message goes to the portal's log only, and to an administrator

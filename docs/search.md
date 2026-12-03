@@ -11,7 +11,7 @@ The portal searches what it holds: repositories, products, modules, documents, d
 requests and issues. This page is for a reader: what is indexed, how to write a query, what a hit is and how the header's box
 suggests. The endpoints a script calls are in the [JSON API](api.md).
 
-## Entry points
+## Where to search
 
 - **The header's box.** `/` or Ctrl/⌘ K puts the cursor in it; Enter opens the hits on `/search`.
 - **The page `/search`.** Its own form, the hits of the query and, before a search or when nothing was found, *How to search*, the
@@ -19,9 +19,9 @@ suggests. The endpoints a script calls are in the [JSON API](api.md).
 - **Agents and the assistant** search with the tool `search` ([Agents: MCP and WebMCP](agents.md)).
 
 Every search answers from the view of the person asking: a private repository's names, text and counts exist only for a viewer who
-may see it ([Visibility](visibility.md)).
+may see it ([Who sees what](visibility.md)).
 
-## Indexed content
+## What is indexed
 
 The search reads what the portal already holds, cleaned and bounded, and fetches nothing for it. It does not search source code.
 
@@ -46,7 +46,7 @@ Not indexed: the commits of other branches, commits older than the ones the port
 and source code. A document section is indexed up to 64 KiB of text. With [pull requests or issues](pulls-and-issues.md) switched
 off, their kind is not there.
 
-## Matching
+## How words match
 
 - Upper and lower case are the same.
 - A compound is found by the whole or by a part: `Acme-TypeLib`, `session_timeout` and `com.acme.sso` are found by the compound
@@ -95,4 +95,4 @@ As you type, the box suggests up to 8 repositories, products and documents whose
 letters on. The arrow keys move through the suggestions, Enter opens the chosen one (or searches when none is chosen) and Escape
 closes the list. The box is not shown on `/search`, which has its own form.
 
-A browser can add the portal as a search engine: see [Search engines](search-engines.md).
+A browser can add the portal as a search engine: see [For search engines](search-engines.md).

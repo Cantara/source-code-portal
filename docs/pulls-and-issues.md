@@ -11,7 +11,7 @@ The portal lists the open pull requests and the open issues of every repository 
 repository. This page tells readers what the states mean and operators what the two features need and how to do without them. Closed
 and merged ones are not kept.
 
-## Pull request states
+## Pull requests: whose turn
 
 *Pull requests* in the header (`/pulls`) lists every open pull request a reader may see, and says for each whose turn it is. A pull
 request has one state, the first of these that holds:
@@ -35,9 +35,9 @@ author, when it was opened and last touched, its size (`+12 -3`) and its labels.
 
 A pull request by Dependabot, Renovate, Snyk (its `snyk-fix-` and `snyk-upgrade-` branches, whoever's account it uses) or any `[bot]`
 is automation, and counts only when the work that counts holds automation. A coding agent's pull request is a person's, as its commits
-are ([Commits and the work that counts](commits.md#commit-origin)).
+are ([Commits and the work that counts](commits.md#who-made-a-commit)).
 
-### Pull requests on other pages
+### Where else they show
 
 - The dashboard's telemetry and the presentation page's strip count them.
 - The dashboard's side panel and the side column of `/present` list the newest ([The dashboard](dashboard.md#the-side-panel)).
@@ -48,7 +48,7 @@ are ([Commits and the work that counts](commits.md#commit-origin)).
 - A badge, the search kind `pull` and the tool `open_pull_requests` read the same data ([Badges](badges.md), [Search](search.md),
   [Agents: MCP and WebMCP](agents.md)).
 
-## Issue states
+## Issues: where each stands
 
 *Issues* in the header (`/issues`) lists every open issue a reader may see, pull requests left out, and says for each where it
 stands:
@@ -67,7 +67,7 @@ The states are filters with their counts, and the kind, the product, the reposit
 a form that works without JavaScript. A row links to the issue on GitHub and shows its kind, its repository and number, who has it,
 its comments and how long it has been idle.
 
-### Issues on other pages
+### Where else they show
 
 - A product's and a repository's page have a panel with the ones that wait longest, and the product page's issue counts link to
   them.
@@ -83,7 +83,7 @@ entry with `login` ([Sign-in and administrators](sign-in.md)), which [the person
 reader without one sees no such group. A review asked of a team is not counted as asked of its members. The filters are plain
 address fields (`?reviewer=your-login`), so a filtered page can be bookmarked, and the counts of the states cover what is yours.
 
-## Limits
+## What is read
 
 - **Pull requests**: up to 100 open ones per repository, the most recently updated first, with the exact total. For each: its
   review decision, checks, whether it can be merged, its size and up to 5 labels. No bodies, comments or review text.
@@ -108,7 +108,7 @@ A repository's open issues do not count its pull requests. Three findings come f
 request idle while it waits for a review), *old updates* (automation's left open) and *backlog* (many open issues). Their thresholds
 and penalties are in [Health](health.md).
 
-## Feature switches
+## Switching them off
 
 Switch a feature off in `scp.yaml`:
 
@@ -121,7 +121,7 @@ features:
 A switched-off feature is not there at all: it has no page, header link, panel, dashboard element, tool or search kind, and its API
 answers `404`. With the pull requests off the `pulls.svg` badges answer `404` too ([Badges](badges.md)); the issues badge stays, as it
 shows GitHub's own count. What switching off means on GitHub's side is in
-[Connect GitHub](github.md#without-pull-requests-or-issues).
+[Connect GitHub](github.md#doing-without-pull-requests-or-issues).
 
 The rest works with what it still reads: the findings of pull requests (*waiting for review*, *old updates*) are not made, and the
 *backlog* finding judges the best count held: the issues read, else GitHub's count less the open pull requests read, else GitHub's own

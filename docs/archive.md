@@ -10,7 +10,7 @@ order: 37
 *Archive* in the header (`/archive`) lists the retired repositories a reader may see. This page tells readers and repository owners
 what retires a repository and what the portal then shows of it.
 
-## Retired repositories
+## What retires a repository
 
 A repository is retired when GitHub archived it, or when its `scp.yaml` says `lifecycle: deprecated`
 ([The scp.yaml descriptor](descriptor.md)). Archived wins: a repository that is both is listed as *Archived*.
@@ -21,7 +21,7 @@ The page needs no setting and nothing from GitHub that the portal does not alrea
 repositories (`github.sources[].include_archived: false`, [Connect GitHub](github.md)) keeps them out of the catalogue, and so out of
 this page.
 
-## The Archive page
+## What the page shows
 
 Each row says:
 
@@ -40,7 +40,7 @@ A retired repository that others still depend on is the useful exception: it is 
 
 A private archive entry is shown only to those who may see the repository.
 
-## Product membership
+## Out of its product
 
 A retired repository is not one of its product's repositories: the product's page, card, counts, health, fleet map and lists of
 commits, pull requests, issues and releases leave it out, and the product's page links to its retired ones here. It has no health

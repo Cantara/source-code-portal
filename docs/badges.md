@@ -46,7 +46,7 @@ every colour.
 
 `{group}` is the group's id ([Products and groups](groups.md)). Counts of 1,000 and more are shortened (`1.2k`, `3M`).
 
-## Missing data
+## When there is nothing to show
 
 - **None.** A grey badge says `none` when the portal has read the repository and there is nothing: no commit, no release, no licence,
   or no health score (a retired repository has none).
@@ -56,9 +56,9 @@ every colour.
   so a README shows a badge and not a broken picture.
 - **Starting.** Until the portal has loaded its catalogue, every badge answers `503` with `badge: starting` and `Retry-After: 15`.
 
-## Visibility
+## Who sees a badge
 
-A badge answers from the viewer's view, as every page does ([Visibility](visibility.md)). The badge of a private repository
+A badge answers from the viewer's view, as every page does ([Who sees what](visibility.md)). The badge of a private repository
 answers `404` to the public, and on a portal that answers signed-in viewers only, badges show in a README only to readers signed in
 to the portal. Badges are addressed by the repository and answer for a fork whatever the choice of `forks` ([JSON API](api.md#forks)).
 

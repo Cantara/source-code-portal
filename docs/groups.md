@@ -10,7 +10,7 @@ order: 13
 A group puts repositories together under one name. This page is for the operator who writes `catalog.groups` in `scp.yaml`: what a
 group is to a reader, how its matchers select repositories, and how to see where every repository lands before the portal runs.
 
-## Overview
+## What a group is
 
 To a reader a group is a product: a card on the dashboard, a page at `/groups/{id}` and a filter on every list. The operator defines
 the groups in `scp.yaml`. A repository can be in several groups. Repositories in no group are counted on the dashboard and listed by
@@ -59,9 +59,9 @@ Each matcher has exactly one field. Matchers see the repository name, except `to
 - A `topic` is written as GitHub writes topics: lower-case letters, digits and dashes, at most 50 characters.
 - `unclaimed` takes, within the group's `sources`, what no other group selects. It is resolved after the other groups.
 - The same matchers, without `catch_all` and `unclaimed`, keep repositories out of the catalogue in a source's `exclude`
-  ([Connect GitHub](github.md#exclusions)). A repository a source leaves out is in no group.
+  ([Connect GitHub](github.md#what-a-source-leaves-out)). A repository a source leaves out is in no group.
 
-## Source-only groups
+## A group by its sources alone
 
 Without `match`, a group with `sources` takes every repository of those sources. That makes an account's own group with no names:
 
@@ -72,7 +72,7 @@ catalog:
 ```
 
 With an App source the installation's selection then decides what the group holds
-([Connect GitHub](github.md#app-repository-selection)).
+([Connect GitHub](github.md#the-apps-selection-is-the-subscription)).
 
 ## The default repository
 
@@ -95,9 +95,9 @@ product's repositories: the product's page, card and counts leave it out, and th
 A group (a product) with no repository a viewer can see is not shown to them at all: a product of private repositories is absent for
 the public (its page answers 404 like an unknown group) and appears for those who see them; a group that matches nothing is shown to
 nobody (`scp config groups` lists what each matcher takes). A group whose members are all retired still exists.
-[Visibility](visibility.md) says who sees which repository.
+[Who sees what](visibility.md) says who sees which repository.
 
-## Start-up checks
+## What is checked at the start
 
 `scp serve` and `scp config check` refuse a configuration with a group that has a bad or duplicate `id`, a missing `name` or
 `default_repo`, an unknown source, a matcher that does not compile or has more than one field, `unclaimed: true` in more than one
@@ -107,7 +107,7 @@ its key. Three things are warnings only, printed and not refused: a `default_rep
 name. A group with `unclaimed`, or with `sources` alone, has no such check of its `default_repo`: its members are known only from a
 listing.
 
-## Previewing groups
+## Try the groups before you deploy
 
 `scp config groups` shows which group each repository lands in, the repositories no group selects and those the source filters leave
 out, from a listing of the accounts (it does not call GitHub itself):

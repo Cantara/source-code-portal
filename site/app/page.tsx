@@ -45,19 +45,19 @@ function columnsOf(html: string): { intro: string; columns: { title: string; htm
 
 /** The picture of the portal a section shows beside its text */
 const figureOf: Record<string, () => React.ReactElement> = {
-  'Products': () => (
+  'Products and their cards': () => (
     <Shot
       name="card"
       alt="A product card: Payments, health 92, 53 commits of which 6 by hand, 20 with AI and 22 by automation, the people, the last change, and three findings with their next step"
     />
   ),
-  'Commit origin': () => (
+  'The origin of a commit': () => (
     <Shot
       name="telemetry"
       alt="The telemetry row: commits by hand, with AI and by automation in the last 30 days, active repositories, findings, open pull requests, products, and whether the catalogue is current"
     />
   ),
-  'Health': () => (
+  'Health rules': () => (
     <Shot
       name="card-watch"
       alt="A product card at the level Watch, listing each finding of its repositories with what to do about it"
@@ -66,11 +66,11 @@ const figureOf: Record<string, () => React.ReactElement> = {
 }
 
 /** Sections whose picture is wide and low: it goes under the text, over the row's width */
-const under = new Set(['Commit origin'])
+const under = new Set(['The origin of a commit'])
 
 /** Sections shown side by side in one row, half and half: the first names the second */
 const pairOf: Record<string, string> = {
-  'Data read from GitHub': 'Architecture',
+  'What it reads': 'How it works',
 }
 
 /** A section's heading and its text */

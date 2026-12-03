@@ -182,9 +182,9 @@ part of the portal.
 - [Operator guide](docs/operator-guide.md): the path through connecting GitHub, the
   [configuration reference](docs/configuration.md), running, upgrading and monitoring; [production setup](docs/production.md) for
   one host from nothing.
-- [Visibility](docs/visibility.md), [sign-in](docs/sign-in.md) and the [security model](docs/security-model.md): the guarantees
+- [Who sees what](docs/visibility.md), [sign-in](docs/sign-in.md) and the [security model](docs/security-model.md): the guarantees
   for private repositories and the operator's part.
-- [Repository guide](docs/repository-guide.md) and the [`scp.yaml` descriptor](docs/descriptor.md).
+- [What the portal reads from a repository](docs/repository-guide.md) and the [`scp.yaml` descriptor](docs/descriptor.md).
 - [JSON API](docs/api.md), [badges](docs/badges.md) and [Markdown for agents](docs/markdown.md).
 - [Changelog](CHANGELOG.md) and [security policy](SECURITY.md).
 - The portal's own *Guide* page (`/guide`): how to read the signals, and the short path to a portal of your own.

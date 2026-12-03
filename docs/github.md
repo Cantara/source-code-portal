@@ -18,13 +18,13 @@ Use a GitHub App (recommended: its own rate limit of up to 12,500 requests an ho
 
 - It tells the portal which permissions and events it was given, so a missing one is named before anything stays empty.
 - Its installation says which repositories the portal reads:
-  [app repository selection](#app-repository-selection).
+  [the App's selection is the subscription](#the-apps-selection-is-the-subscription).
 - It keeps a log of its webhook deliveries, which the portal reads to find what it missed while it was down, and which brings
   events to a portal GitHub cannot reach ([Events without a receiver](#events-without-a-receiver)).
 
 The portal only reads: every permission below is *Read-only*, and it never writes to GitHub.
 
-## Feature prerequisites
+## What each feature needs
 
 A feature whose permissions are missing stays empty; the events give updates within seconds (without them, or without a webhook, each
 feature refreshes on its schedule).
@@ -42,7 +42,7 @@ The diff stats of recent commits ([Commits and the work that counts](commits.md)
 requests ([Pull requests and issues](pulls-and-issues.md)) come from GitHub's GraphQL API with the same credential and no other
 permission. GraphQL has its own rate limit, apart from the REST one.
 
-### Missing permissions and events
+### When something is missing
 
 The portal says so. It reads the App's grants from its installations at every listing and warns where it matters: the page of the
 feature (`/pulls`, `/issues`) says the feature is off, the *Admin* page's *GitHub* section (*GitHub prerequisites*) and
@@ -50,7 +50,7 @@ feature (`/pulls`, `/issues`) says the feature is off, the *Admin* page's *GitHu
 `prerequisites unmet` line when that changes. With a token, which GitHub does not let the portal ask, the warning comes when GitHub
 refuses a feature's reads (403) for most repositories. `GET /api/v1/prerequisites` gives the same; only an administrator sees the
 missing permissions, the accounts and the fix. Events are checked only for a source GitHub tells of its changes
-([Sync modes](#sync-modes)).
+([How each source is kept fresh](#how-each-source-is-kept-fresh)).
 
 ### After changing an App's permissions
 
@@ -61,7 +61,7 @@ request*). Until then the installation keeps its old permissions and the warning
 gh api /orgs/<org>/installations --jq '.installations[] | {app_slug, permissions, events}'
 ```
 
-### Without pull requests or issues
+### Doing without pull requests or issues
 
 An App without the *Pull requests*, *Checks* and *Commit statuses* permissions, or without *Issues*, can switch the feature off
 instead of leaving it empty: `features.pulls: false`, `features.issues: false`. GitHub is then never asked for it and its row above
@@ -118,7 +118,7 @@ github:
 - **`base_url`** is the REST base, ending in `/`. The default is `https://api.github.com/`; GitHub Enterprise Server is
   `https://<host>/api/v3/`. The other addresses of an Enterprise host are in [Enterprise](enterprise.md).
 
-### App repository selection
+### The App's selection is the subscription
 
 With an App the portal lists the repositories the installation was given, on an organisation and on a user account alike: with *Only
 select repositories*, exactly those (the organisation's other public repositories stay out), with *All repositories*, all of them.
@@ -130,10 +130,10 @@ does not know yet also lists its account at once. The *Admin* page's *GitHub* se
 selected repositories or all of them. Private repositories still need `include_private` on the source: selecting one on GitHub does
 not by itself publish it.
 
-### Exclusions
+### What a source leaves out
 
 - **`include_private`** (default `false`) lists private and internal repositories too. Who then sees them is in
-  [Visibility](visibility.md#private-repositories).
+  [Who sees what](visibility.md#private-repositories).
 - **`include_archived`** (default `true`) lists archived repositories. They show in the [Archive](archive.md).
 - **`exclude`** (default none, at most 64 matchers) keeps repositories out of the catalogue even where the credential reads them:
   matchers as in the groups (`exact`, `prefix`, `glob`, `regexp`, `topic`; [Matchers](groups.md#matchers)). An excluded repository
@@ -155,9 +155,9 @@ Forks are always read. Unless the source sets `include_forks: true` (default `fa
 until the reader asks for it: *Show forks (N)* on the dashboard and the group page, the *Forks* choice in *Settings*, `?forks=show`
 in the API. The exception is a fork a group names: its `default_repo`, or an `exact` matcher. Such a fork is an ordinary repository
 in every view. Because hidden forks are read like the others, showing them is instant. The dashboard and the group page say how
-many are hidden, and `scp config groups` lists them ([Products and groups](groups.md#previewing-groups)).
+many are hidden, and `scp config groups` lists them ([Products and groups](groups.md#try-the-groups-before-you-deploy)).
 
-### Removed repositories
+### When a repository leaves
 
 A repository GitHub no longer lists (deleted, transferred, taken out of the App's selection) is removed after two complete listings
 in a row miss it; the second runs 30 seconds after the first. One that is listed but no longer admitted (it turned private without
@@ -184,7 +184,7 @@ webhook:
 A delivery must have the content type `application/json` and may be up to 25 MiB, GitHub's own cap; a proxy in front must let that
 through ([Run the portal](running.md)). A delivery GitHub sends twice is acted on once.
 
-### Events
+### What each event does
 
 | GitHub's event | What the portal reads again |
 |---|---|
@@ -200,7 +200,7 @@ through ([Run the portal](running.md)). A delivery GitHub sends twice is acted o
 An event of a repository the portal does not know yet (a new one, or one newly given to the App) lists its account at once (at most
 once every 15 seconds, and once more when those 15 seconds end).
 
-### Delivery handling
+### What happens to a delivery
 
 GitHub sends a delivery once and does not send it again. The portal writes every event to its store before it answers GitHub (an
 event it cannot keep within 5 seconds is answered 503, inside GitHub's 10, so GitHub's delivery log shows it failed), passes it on,
@@ -229,7 +229,7 @@ behind a firewall), and it needs no secret. It needs a source with `app`. The Ap
 webhook URL (it need not be reachable). Events then arrive up to two minutes late. With a receiver the log is read anyway, as the
 net for what the portal missed.
 
-### Sync modes
+### How each source is kept fresh
 
 Each source is in one of two modes. It is kept fresh by *events* when GitHub tells the portal of its changes: the portal has a
 receiver for it (`webhook.secret_file`, or the App's own secret), or it is an App and `webhook.catch_up` is on. Otherwise it is
@@ -261,7 +261,7 @@ the rate limit.
 Set the new secret in `webhook.secret_file` and the old one in `webhook.previous_secret_file`, restart, change the secret on GitHub,
 then remove the previous one.
 
-## Rate limits
+## At a rate limit
 
 `sync.concurrency` (default `4`, from 1 to 64) is how many GitHub jobs run at once.
 

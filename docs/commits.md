@@ -11,14 +11,14 @@ The portal reads every repository's commits and says of each who made it: a pers
 automation. This page is the home of those rules, of what is read of a history and of the pages that show commits. It is for readers
 who want to know what the numbers count, and for operators who add assistants of their own.
 
-## Commit origin
+## Who made a commit
 
 Every commit has one origin, the first of these that holds:
 
 | Origin | When | Counted as |
 |---|---|---|
 | automation | the subject starts with `[maven-release-plugin]` | automation |
-| agent | the author is a coding agent: Claude, Copilot's coding agent, Devin, Jules, Codex, Cursor or OpenHands by their GitHub accounts, or an author of your [own assistants](#custom-assistants) | people's work, with AI |
+| agent | the author is a coding agent: Claude, Copilot's coding agent, Devin, Jules, Codex, Cursor or OpenHands by their GitHub accounts, or an author of your [own assistants](#your-own-assistants) | people's work, with AI |
 | automation | the author is a bot: a login or name ending in `[bot]`, ` bot`, `-bot` or `_bot`, or Renovate, Dependabot, GitHub Actions, Jenkins or `snyk-bot` | automation |
 | assisted | a `Co-authored-by` trailer names an AI (as Claude Code, Copilot and Cursor write them), or the message has an AI tool's footer (Claude Code's *Generated with Claude Code* line) | people's work, with AI |
 | automation | a `Co-authored-by` trailer names a bot: a bot's pull request merged by a person | automation |
@@ -64,7 +64,7 @@ A screen fixes it in its address (`/present?work=hand,ai`, [The presentation pag
 takes the same `work` ([JSON API](api.md)). Health does not follow the reader's choice: it always judges by people's work, by hand
 and with AI.
 
-## Custom assistants
+## Your own assistants
 
 The portal knows the public assistants by the traces they leave: their own accounts as authors, their `Co-authored-by` trailers and
 their footers. An assistant of your own (an internal agent, an assistant committing through your GitHub Enterprise) is added to the
@@ -89,7 +89,7 @@ commits:
 - The change counts at the next start for every commit the portal holds; nothing is read again from GitHub. `scp config check`
   refuses an assistant without a name or entries, an entry with `<`, `>` or a line break, and an entry named twice.
 
-## History limits
+## What is read of a history
 
 | Read | How much |
 |---|---|

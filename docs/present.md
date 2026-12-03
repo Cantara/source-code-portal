@@ -11,7 +11,7 @@ order: 31
 products as tiles and the newest commits on one screen that never scrolls. This page is for whoever sets up such a screen and for the
 administrator who arranges it.
 
-## Layout
+## What the screen shows
 
 - **A strip** across the top with the portal's name and the same signals as the [dashboard's telemetry](dashboard.md#telemetry), each
   as an icon and its value.
@@ -25,7 +25,7 @@ administrator who arranges it.
 The page has no header, search box or Settings. It follows the reader's theme; a screen told it is on a wall is dark unless the reader
 chose. Search engines are told not to index it.
 
-## Freshness
+## How current it is
 
 The page follows the portal's event stream and shows new data within seconds. The strip ends with how current it is, at all times, as
 a word and a colour:
@@ -63,7 +63,7 @@ own choice.
   it for each profile, so a width dragged on the desk leaves the tablet's alone, and a double tap brings back the profile's own.
 - The left side then keeps what matters most: the products that need a look and how current the page is stay, the people and the
   counts give way first; the products then fold the good ones, then shrink and fold the mildest to watch.
-- A switched-off feature's section is not there ([Pull requests and issues](pulls-and-issues.md#feature-switches)).
+- A switched-off feature's section is not there ([Pull requests and issues](pulls-and-issues.md#switching-them-off)).
 
 ## One screen per team
 
@@ -76,7 +76,7 @@ The address chooses what a screen shows, so each screen is a bookmark:
 | `/present?profile=wall` | tells the screen it is on a wall |
 | `/present?profile=auto` | forgets that |
 
-## Unattended operation
+## What keeps it going
 
 - **Awake.** The page keeps the screen awake while it is visible, where the browser has a wake lock. Safari grants it after the first
   tap.
@@ -84,12 +84,12 @@ The address chooses what a screen shows, so each screen is a bookmark:
   design mode is open.
 - **Burn-in.** The page shifts a pixel or two every 10 minutes against burn-in.
 
-## Controls
+## Its controls
 
 A tap or a key shows the page's controls at the bottom for a few seconds: the profile and the window's size, *On a wall* (or *Not a
 wall*), *Dashboard* (back to it), *Theme*, *Full screen* where the browser has it and, for an administrator, *Design this page*.
 
-## Design mode
+## Its design mode
 
 An administrator designs the page as the dashboard ([Layouts and the design mode](dashboard.md#layouts-and-the-design-mode)), with
 the draft drawn in the page's frame. It is a layout of its own, the page `present`, saved in the store or set in `scp.yaml`:
@@ -110,18 +110,18 @@ layouts:
 That is the built-in layout. The elements `latest-commits`, `pulls` and `issues` are the side column's sections, in the layout's
 order. The products are tiles here whatever the reader chose on the dashboard, and a `card` on this page is refused.
 
-## Installation as an app
+## Installing it as an app
 
 On an iPad, *Share*, *Add to Home Screen* opens it full screen without the browser (the page's web app manifest starts at `/present`).
 Turn off auto-lock or rely on the page's wake lock, which Safari grants after the first tap.
 
 ## A screen behind sign-in
 
-With `access.require_auth` ([Visibility](visibility.md)), sign in once on the tablet: through single sign-on, or on `/signin` with a
+With `access.require_auth` ([Who sees what](visibility.md)), sign in once on the tablet: through single sign-on, or on `/signin` with a
 token of its own from `auth.tokens` ([Sign-in and administrators](sign-in.md)). A screen is not a person: give it a name such as
 `wall-payments` and only the groups it should show. The page reloads every hour, which renews the session within `auth.session_ttl`.
 
-## Stored preferences
+## What the screen remembers
 
 The screen's choices are cookies in its browser, kept for a year, apart from the dashboard's:
 

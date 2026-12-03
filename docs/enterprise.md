@@ -93,7 +93,7 @@ through the portal's pages only (see [Agents: MCP and WebMCP](agents.md)). An ad
 [*Who sees what*](visibility.md#the-audience-of-each-product-and-repository) lists only the repositories their own tokens read, and a
 save leaves the choices on the others as they are.
 
-### Configuration
+### Configure and run it
 
 ```yaml
 store: {path: /var/lib/scp/scp.db}
@@ -125,7 +125,7 @@ enterprise:
 Run it with `scp enterprise -c scp.yaml` (the container: `scp enterprise` as the command). `scp config check` checks the same
 configuration. The portal is ready before anyone has linked a token: it has no catalogue until then.
 
-### Linking a token
+### What each person does
 
 Once per organisation. The portal's page *Your GitHub access* (`/github`, the key icon in the header, and the empty dashboard's
 link) walks them through it:
@@ -159,4 +159,4 @@ the portal's outbound address must be allowed, or every token is refused (`unaut
 
 **Rate limits.** Each person's token has GitHub's 5,000 requests an hour, shared with whatever else they run. The portal spreads a
 repository's reads over the people who can read it, choosing the token with the most left, and polls (see
-[Connect GitHub](github.md#sync-modes)): with few people and many repositories the first read takes longer.
+[Connect GitHub](github.md#how-each-source-is-kept-fresh)): with few people and many repositories the first read takes longer.

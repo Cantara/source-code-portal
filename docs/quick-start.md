@@ -12,7 +12,7 @@ account. It takes a token, a short `scp.yaml` and one command. For a public port
 [Production setup](production.md); for a portal of your own with every repository you can read and no configuration to write, see
 [The personal edition](personal-edition.md).
 
-## Prerequisites
+## What you need
 
 - Docker, or the release's binary with Node.js 26 (below).
 - A GitHub token that can read the repositories you want to see.
@@ -29,7 +29,7 @@ printf '%s\n' 'github_pat_...' > secrets/github-token
 
 The portal only reads: it never writes to GitHub. Secrets are always read from files, never from `scp.yaml` itself. A GitHub App is
 the better credential for a portal that stays, and private repositories need more than a token; both are in
-[Connect GitHub](github.md) and [Visibility](visibility.md).
+[Connect GitHub](github.md) and [Who sees what](visibility.md).
 
 ## Write scp.yaml
 
@@ -123,17 +123,17 @@ Open `http://localhost:9090`. The first sync of a large organisation takes a few
 A product that shows no repositories has matchers that select none: `scp config groups` shows which group each repository lands
 in without calling GitHub ([Products and groups](groups.md)).
 
-## Webhooks
+## Updates within seconds
 
 Without a webhook the portal still refreshes on its schedule: it lists every account every few minutes and notices pushes from
 that listing. For updates within seconds GitHub must deliver events to `POST /webhooks/github`. For a portal on your own machine, a
 tunnel such as `ngrok http 9090` gives GitHub an https address to deliver to. The secret, the events to tick and the ways to get
 events without a reachable address are in [Connect GitHub](github.md).
 
-## Next steps
+## Where to go next
 
 - [Concepts](concepts.md): the words the portal and these pages use.
 - [Products and groups](groups.md): sort the repositories into the products your organisation knows.
 - [Connect GitHub](github.md): a GitHub App instead of the token, what each feature needs, webhooks.
-- [Visibility](visibility.md) and [Sign-in and administrators](sign-in.md): private repositories, sign-in and the admin page.
+- [Who sees what](visibility.md) and [Sign-in and administrators](sign-in.md): private repositories, sign-in and the admin page.
 - [Production setup](production.md): the same portal on a host of its own, behind https.

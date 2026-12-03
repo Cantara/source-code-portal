@@ -10,7 +10,7 @@ order: 30
 The dashboard is the portal's landing page (`/`). This page tells a reader what each part of it says and where their own choices
 are kept, and an administrator how to arrange it. The filter panel that the list pages share is described here too.
 
-## Elements
+## What the dashboard shows
 
 The dashboard shows signals, not every attribute of every repository. It is a list of elements, in this order until an administrator
 changes it:
@@ -65,11 +65,11 @@ shows only the exceptions; the members are listed on the product's page, and dra
 The table has a row per product and sorts by any column: *Product*, *Repositories*, *Modules*, the commits of the last 30 days,
 *Share with AI*, *By automation*, *People*, the last change, *Pull requests*, *Findings* and *Health*.
 
-### Card styles
+### How a card is drawn
 
 A product card is made of parts: the score (a ring or a pill), the work (counts by kind with weekly bars, people against automation as
 a bar, or one line), the people and the last change, the repositories changed last (in a line or as a list), a tile per repository,
-the modules (each monorepo's tree, or a line each; the tree's rules are in [Modules](modules.md#display)), the
+the modules (each monorepo's tree, or a line each; the tree's rules are in [Modules](modules.md#where-readers-see-them)), the
 findings (a list or chips) and what the members share. Four styles choose them:
 
 | Style | Score | Work | People | Changed last | Repositories | Modules | Findings | Shared facts |
@@ -121,7 +121,7 @@ reader's browser, never on the server, and the pages follow it.
 |---|---|
 | *Work that counts* | any of *By hand*, *With AI* and *By automation* (maintenance: the bots and sweeps); all three until you choose, and one at least ([Commits and the work that counts](commits.md#the-work-that-counts)) |
 | *Products* | *Cards* or *Table*, and the card style: *As the portal's default*, *Full*, *Modules*, *Distilled* or *Compact* |
-| *Forks* | *Hidden* or *Shown*: whether you see the forks the configuration does not show by itself ([Repository guide](repository-guide.md#licence-topics-forks-and-archived-repositories)) |
+| *Forks* | *Hidden* or *Shown*: whether you see the forks the configuration does not show by itself ([What the portal reads from a repository](repository-guide.md#licence-topics-forks-and-archived-repositories)) |
 | *Page sizes* | 25, 50, 100 or 200 items a page for the commit timelines, the repository histories, the pull requests, the issues, the releases and the archive; *Default* forgets the choice |
 | *Theme* | *System*, *Dark* or *Light* |
 
@@ -139,10 +139,10 @@ The choices are cookies of the portal's own, kept for a year, so the server draw
 | `scp-side-commits` | the side panel open or folded, and its width |
 | `scp-side-sections` | the side panel's hidden sections |
 | `scp-filters` | the filter panel of the list pages shown or hidden |
-| `scp-announcements` | the announcements dismissed ([Announcements](announcements.md#display)) |
+| `scp-announcements` | the announcements dismissed ([Announcements](announcements.md#what-a-reader-sees)) |
 
 The theme is kept in the browser's local storage (`scp-theme`), not in a cookie. The presentation page keeps cookies of its own
-([The presentation page](present.md#stored-preferences)).
+([The presentation page](present.md#what-the-screen-remembers)).
 
 ## The filter panel of the list pages
 
@@ -197,7 +197,7 @@ The parts of a card, as `card.parts` names them and as *Parts of the card* shows
 *Save* keeps the layout for every viewer. *Discard changes* drops the draft, and *Done* leaves the design mode (it asks before
 dropping unsaved changes). *Back to the layout in scp.yaml* (or *to the built-in layout* when the file has none) removes the saved
 change. The presentation page has a layout and a design mode of its own
-([The presentation page](present.md#design-mode)).
+([The presentation page](present.md#its-design-mode)).
 
 ### Layouts in scp.yaml
 
@@ -218,7 +218,7 @@ layouts:
 the design mode is a change to it: [The admin page](admin.md) tells how the two meet and how to download the file with the changes
 written in.
 
-### Layout storage
+### Where saved layouts are kept
 
 Saved layouts (and announcements) live in the store, the SQLite file at `store.path`
 ([Upgrade, roll back and back up](upgrading.md#the-store)): they survive a restart or a crash, and a save is synced to disk before
@@ -230,4 +230,4 @@ it is acknowledged.
   the built-in one, is shown, and `/api/v1/status` and the design mode say why.
 - Resetting the store loses the layouts saved there and not yet written into `scp.yaml`.
 - Only an upgrade from a release that kept them in files uses `layout.dir`
-  ([Upgrade, roll back and back up](upgrading.md#settings-imported-from-files)).
+  ([Upgrade, roll back and back up](upgrading.md#settings-that-once-lived-in-files)).

@@ -1,11 +1,11 @@
 ---
-title: "Visibility"
+title: "Who sees what"
 description: "Show private repositories to some people only, close the public view, and choose in Admin who sees each product and repository."
 group: Access
 order: 20
 ---
 
-# Visibility
+# Who sees what
 
 This page is for the operator and the administrators who decide what each visitor may see. It covers private repositories
 (`include_private`, `access.private_groups`), a portal with no public view (`access.require_auth`) and the administrators' *Who sees
@@ -53,7 +53,7 @@ only what GitHub lets them read, run [the enterprise mode](enterprise.md#the-ent
 For a portal whose repositories are nearly all private, set `access.require_auth: true`: there is no public view, and every page, API
 answer, badge, image, Markdown and `llms`/KCP file, the sitemap and the event stream answer only an identified viewer (the proxy's
 headers, a session or a token). An anonymous request is refused, and a browser is sent to sign in and back to the page it asked for;
-the few addresses that stay open are listed in the [Security model](security-model.md#guarantees). Badges then show
+the few addresses that stay open are listed in the [Security model](security-model.md#what-the-portal-guarantees). Badges then show
 in a README only to readers signed in to the portal.
 
 `scp config check` refuses `access.require_auth` without a way to know the viewer (`server.trusted_proxies`, sign-in or
@@ -78,7 +78,7 @@ This is not the access control of private repositories: they are private by `acc
 repository. It is not `github.sources[].exclude` either: `exclude` keeps a repository out of the catalogue, so it is never read and its
 events are dropped, while *No one* keeps it read and hidden.
 
-### Resolution order
+### Where a choice comes from
 
 A repository's own choice wins; then the first rule whose pattern matches its address; then its products (a repository in two
 products takes the wider audience; a product with no choice counts as everyone); then the default, everyone and offered to search
@@ -108,7 +108,7 @@ shows it to everyone. An item not everyone sees is never offered. A product's ow
 Submit `/sitemap.xml` to Search Console as usual. `/sitemap.xml` lists the public view for every reader, you signed in included. A
 page a search engine already holds is dropped after it fetches the page again and reads the `noindex` (days, not minutes); there is no
 `robots.txt` rule on purpose, which would stop it from reading it. The sitemap and the rest of what search engines read are in
-[Search engines](search-engines.md).
+[For search engines](search-engines.md).
 
 ### Working in the card
 
@@ -139,7 +139,7 @@ visibility:
 The file is the base. What is chosen in Admin is kept in the store as changes to it (the document `visibility`, saved before it is
 acknowledged), and each row says *set in scp.yaml*, *set here* or *changed here* with *reset to scp.yaml* as the way back to the
 file. How the file and the store combine, and the download of `scp.yaml` with the changes written in, are in [The admin
-page](admin.md#scpyaml-as-the-baseline). `scp config check` and the start refuse a `visibility:` that
+page](admin.md#scpyaml-as-the-base-of-what-administrators-change). `scp config check` and the start refuse a `visibility:` that
 does not parse, with its path.
 
 `/api/v1/status` counts the repositories no one sees (`snapshot.parked`) and the public ones only viewers who see private

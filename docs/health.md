@@ -88,7 +88,7 @@ repository, without a default repository.
 Health is worked out for each request from what the viewer may see: a product's score for a signed-in viewer counts the private
 repositories that viewer sees, and the public's score does not.
 
-## Display
+## Where it shows
 
 - **The repository's page** has a *Health* card: the score, its level and each finding, ending with its next step as a link to the
   place on GitHub where it is taken. A finding's mark on a card or a product's page links to this card (`#finding-<code>`).
@@ -97,11 +97,11 @@ repositories that viewer sees, and the public's score does not.
 - **Badges**: a health badge for a repository and for a product ([Badges](badges.md)).
 - **The JSON API**: `health` on a repository, a group and the dashboard ([JSON API](api.md)).
 
-## Rules API
+## Where the rules are served
 
 Every threshold and penalty on this page is served by `GET /api/v1/rules`, in words built from the values the portal applies:
 `windowDays`, the `levels` with the scores they start at, the `severities`, the `activity` levels, and every kind of `findings`
 with its `code`, `label`, why it matters (`about`), its `penalties` (the points and when) and its next step (`action`: a label and
 a path below the repository's page on GitHub). The pages of the portal explain from this answer and hold no threshold of their own.
-The answer also lists the problems of reading [modules](modules.md#read-problems) (`modules`), none of which costs health,
+The answer also lists the problems of reading [modules](modules.md#problems-of-reading) (`modules`), none of which costs health,
 and leaves out the findings of a feature that is switched off.

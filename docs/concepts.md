@@ -38,7 +38,7 @@ GitHub, is in [Connect GitHub](github.md).
 A repository is one GitHub repository that a source lists and admits to the catalogue. The portal knows it by GitHub's own
 identity, so it survives a rename or a transfer: the old address leads to the new one. For each repository the portal reads its
 README and documents, its commits, releases, build files, open pull requests and issues;
-[Repository guide](repository-guide.md) says what and how much. A repository's owner can add an optional file
+[What the portal reads from a repository](repository-guide.md) says what and how much. A repository's owner can add an optional file
 named `scp.yaml` to it, [the descriptor](descriptor.md), to state a title, owners and the like. It shares its name with the portal's
 configuration file but is a different file: one lives in a repository, the other with the person who runs the portal.
 
@@ -90,10 +90,10 @@ serves the matching view of the snapshot, on every surface alike (pages, API, ba
   only; a viewer who is signed in but in no such group sees what the public sees.
 - **An administrator** is a private viewer who may also change things in the pages: who sees what, the layouts, the announcements.
 
-[Visibility](visibility.md) covers private repositories and the administrators' choices,
+[Who sees what](visibility.md) covers private repositories and the administrators' choices,
 [Sign-in and administrators](sign-in.md) how a viewer is known, and [Security model](security-model.md) what is guaranteed.
 
-## Modes
+## Three ways to run
 
 One program runs the portal in three ways, chosen by the command and never by the configuration. A store belongs to one of them
 from its first use, and the others refuse it.

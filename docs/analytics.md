@@ -10,7 +10,7 @@ order: 43
 The portal can count its visits in Plausible Analytics, its service or one you host. One key turns it on, and nothing is counted
 without it. This page is for the operator: the keys, what leaves the portal and who is counted.
 
-## Setup
+## Turn it on
 
 ```yaml
 web:
@@ -33,7 +33,7 @@ who is not signed in; "I've installed it" finds the tracker after the first page
 **The site check.** Plausible's installation check looks for a script tag, and the tracker is part of the portal's scripts, so it
 can show "we detected an issue with your site's cache" until the first page view arrives; it clears then.
 
-## Data sent to Plausible
+## What is sent
 
 The tracker posts to the portal itself (`/_v/m`), and the portal forwards each event to Plausible with the visitor's browser and
 address and nothing else, no cookie or token. The pages load no script from another host and the page policy is unchanged; the
@@ -49,7 +49,7 @@ every visit is the proxy's. Trusting a proxy also makes the portal believe its i
 `/_v/m` answers before sign-in, also with `access.require_auth`, so the sign-in page is counted too. It refuses a request another
 site made, one without a body or with more than 8 KiB, and more than 16 at a time.
 
-## Counted visitors
+## Who is counted
 
 - **Counted.** Pages, for visitors who see no private repository.
 - **Never counted.** A viewer who sees private repositories (an administrator included), so no private repository's name goes to

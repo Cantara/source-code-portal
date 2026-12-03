@@ -11,7 +11,7 @@ order: 38
 it is built on, what it leans on, where knowledge sits with one person and what has gone quiet. This page tells a reader what each
 answer is derived from, and an operator that there is nothing to set up.
 
-## Overview
+## What the page is
 
 Insights reads nothing more from GitHub and needs no setting. Every answer is derived on request from the data the other features
 already keep (the releases, the build files, the commits), in the view of the person asking: a private repository counts only for
@@ -44,7 +44,7 @@ marked: where the fleet is behind.
 
 It counts only what build files say. A repository with no build file that names a language is counted apart, as one that named no
 language, and a version without a number in it is left out. What the portal reads of a build file is in
-[Repository guide](repository-guide.md).
+[What the portal reads from a repository](repository-guide.md).
 
 ## What does the fleet lean on?
 
@@ -72,7 +72,7 @@ dormant; the bands are told in [Health](health.md#activity)), for the fleet and 
 candidates for retirement, the longest quiet first and at most 50. Here a repository's last change is its newest commit on the
 default branch, whoever made it, else its last push.
 
-## Exclusions
+## What is left out
 
 - Retired repositories (archived, or marked deprecated) are left out of all five insights but the libraries, where a retired library
   still in use is the point.

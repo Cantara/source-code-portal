@@ -9,17 +9,17 @@ order: 53
 
 A repository can describe itself to the portal in an optional file, `scp.yaml`. This page is for repository owners: where the file
 goes, every field it takes and what a mistake does. The descriptor changes what the repository's page displays; group membership
-and access come from the portal's configuration ([Products and groups](groups.md), [Visibility](visibility.md)).
+and access come from the portal's configuration ([Products and groups](groups.md), [Who sees what](visibility.md)).
 
 It shares its name with the portal's configuration file ([Configuration reference](configuration.md)) but is a different file: this
 one lives in a repository, the other with the person who runs the portal.
 
-## File location
+## Where the file goes
 
 Place `scp.yaml` (or `scp.yml`, not both) in `.github/` or at the repository root; `.github/` wins when both exist. Both names in
 the directory that wins is a problem (`descriptor.ambiguous`), and the repository then has no descriptor.
 
-The file is read from the default branch: when it changes ([how soon](repository-guide.md#update-latency)) and once a day.
+The file is read from the default branch: when it changes ([how soon](repository-guide.md#how-soon-a-change-shows)) and once a day.
 
 ## An example
 
@@ -49,7 +49,7 @@ modules:                          # what the build files cannot say of the modul
 | `owners` | a list of at most 20, each `@user` or `@org/team` | shown in the *About* card as written; the portal does not check them with GitHub |
 | `tags` | a list of at most 20, each 1 to 63 characters of lower-case letters, digits and `-`, starting with a letter or a digit | shown in the *About* card; `topic:` in [search](search.md) matches them like the repository's topics |
 | `links` | a list of at most 20, each `{title, url}`: a title of 1 to 80 characters and an `https` address | listed in the *About* card |
-| `modules` | a mapping of at most 50 entries, a module's directory or a glob to `{role, uses}` | a module's role and the modules it uses that no build file names: [Modules](modules.md#declared-modules) |
+| `modules` | a mapping of at most 50 entries, a module's directory or a glob to `{role, uses}` | a module's role and the modules it uses that no build file names: [Modules](modules.md#what-the-repository-declares) |
 
 `title` and `description` are text: quote a value that YAML would read as a number, a date or a boolean (`title: "2026"`). A value
 given twice in `owners` or `tags` is kept once. A link's `url` must be `https` with a host and without a user name, and a link

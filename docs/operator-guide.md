@@ -15,7 +15,7 @@ that hold it; nothing is explained here. To go from nothing to a public portal o
 
 Give the portal read access with a GitHub App or a token, name the organisations and user accounts it reads, and let webhooks bring
 changes: [Connect GitHub](github.md). What each feature needs of GitHub is in its table,
-[Feature prerequisites](github.md#feature-prerequisites).
+[What each feature needs](github.md#what-each-feature-needs).
 
 ## 2. Configure
 
@@ -23,7 +23,7 @@ The portal reads one file, `scp.yaml`: [Configuration reference](configuration.m
 every key. The parts of it, each on its own page:
 
 - the products: [Products and groups](groups.md);
-- access: [Visibility](visibility.md), [Sign-in and administrators](sign-in.md), [Enterprise](enterprise.md);
+- access: [Who sees what](visibility.md), [Sign-in and administrators](sign-in.md), [Enterprise](enterprise.md);
 - the pages: [The dashboard](dashboard.md), [The presentation page](present.md), [Announcements](announcements.md),
   [Commits and the work that counts](commits.md), [Pull requests and issues](pulls-and-issues.md), [Releases](releases.md),
   [Published packages](packages.md), [Archive](archive.md), [Insights](insights.md), [Search](search.md);

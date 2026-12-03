@@ -12,7 +12,7 @@ Docker, a reverse proxy that holds the TLS certificate, a GitHub App, single sig
 the admin page, and the assistant. Each step does the thing and links to the page that explains it; the
 [Configuration reference](configuration.md) lists every key. Kubernetes and several instances are in [Run the portal](running.md).
 
-## Prerequisites
+## What you need
 
 A Linux host with Docker and ports 80 and 443 open, the DNS name of the portal (here `scp.example.org`) pointing at it, owner rights
 on the GitHub organisation, an administrator at the organisation's OpenID Connect provider, and an API key of a language model
@@ -46,14 +46,14 @@ In GitHub, the organisation's *Settings*, *Developer settings*, *GitHub Apps*, *
 
 Each permission serves a feature: *Contents* and *Metadata* the catalogue, *Issues* the open issues, *Pull requests*, *Checks* and
 *Commit statuses* the open pull requests and whose turn each is. Without one, that feature stays empty, and the portal says so on its
-page and on the *Admin* page ([Connect GitHub](github.md#feature-prerequisites)). A portal that should do without pull requests or
+page and on the *Admin* page ([Connect GitHub](github.md#what-each-feature-needs)). A portal that should do without pull requests or
 issues leaves their permissions and events out and switches the feature off in `scp.yaml`: `features: {pulls: false}` or
 `{issues: false}`; then nothing warns. Changing them later needs the installation to accept them
 ([Connect GitHub](github.md#after-changing-an-apps-permissions)).
 
 Create it, note the *App ID*, generate a private key and store it as `/srv/scp/secrets/scp-app.pem` (group 65532, mode 0640). Then
 *Install App* on the organisation, *All repositories* (or the ones the portal shows: the
-[selection is what the portal reads](github.md#app-repository-selection)).
+[selection is what the portal reads](github.md#the-apps-selection-is-the-subscription)).
 
 ## Sign-in
 
@@ -65,7 +65,7 @@ Register the portal at the organisation's OpenID Connect provider (Google Worksp
 Store the client secret as `/srv/scp/secrets/oidc-secret`. Decide who sees private repositories (`access.private_groups`) and who is
 an administrator (`auth.admin_emails` or `auth.admin_groups`). Without groups from the provider, `private_groups: ["*"]` admits
 everyone who signs in. [Sign-in and administrators](sign-in.md) explains the keys, and
-[Visibility](visibility.md#private-repositories) the private repositories.
+[Who sees what](visibility.md#private-repositories) the private repositories.
 
 ## The configuration
 
@@ -118,7 +118,7 @@ portal from believing a user and groups named in the request's headers, which Ca
 in [Sign-in and administrators](sign-in.md). The assistant's keys are in [The assistant](assistant.md).
 
 Shape the groups before going live: list the organisation's repositories and see where each lands
-([Products and groups](groups.md#previewing-groups)):
+([Products and groups](groups.md#try-the-groups-before-you-deploy)):
 
 ```bash
 gh api --paginate "orgs/example/repos?per_page=100" > /srv/scp/repos.json
@@ -128,7 +128,7 @@ portal config check -c /srv/scp/scp.yaml
 ```
 
 `config check` must exit 0 and print no warning; it prints the effective settings
-([Configuration reference](configuration.md#validation)).
+([Configuration reference](configuration.md#check-the-file)).
 
 ## Run
 

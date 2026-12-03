@@ -30,13 +30,13 @@ The addresses are `server.public_addr` and `server.admin_addr`, each a `host:por
 | `scp serve` | Runs the portal until SIGINT or SIGTERM |
 | `scp enterprise` | Runs a portal read with its people's own tokens ([Enterprise](enterprise.md)) |
 | `scp personal` | Runs a portal of your own on your computer ([The personal edition](personal-edition.md)) |
-| `scp config check` | Validates the configuration as `serve` does and prints the effective settings ([Configuration reference](configuration.md#validation)) |
-| `scp config groups` | Shows which group each repository lands in, without calling GitHub ([Products and groups](groups.md#previewing-groups)) |
+| `scp config check` | Validates the configuration as `serve` does and prints the effective settings ([Configuration reference](configuration.md#check-the-file)) |
+| `scp config groups` | Shows which group each repository lands in, without calling GitHub ([Products and groups](groups.md#try-the-groups-before-you-deploy)) |
 | `scp version` | Prints the version, the build, the Go version and the platform; `--json` prints them as JSON |
 
 Every command takes `--config <file>` (or `-c`) and `--log-level debug|info|warn|error`. `serve` and `enterprise` also take
 `--public-addr` and `--admin-addr`. A flag wins over the environment and the file
-([Configuration reference](configuration.md#loading)).
+([Configuration reference](configuration.md#how-it-is-loaded)).
 
 A command exits 0 on success, 1 on a runtime failure (a file it cannot read, an address it cannot bind, a shutdown that did not end
 cleanly) and 2 on refused input (a bad command line or an invalid configuration). An error is printed once on standard error as
@@ -134,7 +134,7 @@ Tell the portal which proxies stand in front of it and which address people use:
   `access.proxy_identity` is `false`, the same proxies are also believed when they name a user and groups
   ([Sign-in and administrators](sign-in.md)).
 - `server.public_url` is the absolute base URL of the public listener, such as `https://scp.example.org`, without a query. The portal
-  writes absolute links with it (`/llms.txt`, Markdown, the sitemap: [Search engines](search-engines.md)); an `https` address also
+  writes absolute links with it (`/llms.txt`, Markdown, the sitemap: [For search engines](search-engines.md)); an `https` address also
   turns on HSTS; sign-in through OIDC needs it, because the redirect URI is under it. Set it whenever a proxy ends TLS: the portal
   compares a browser's origin with it before it takes a change or a tool call. Empty gives root-relative links.
 
@@ -157,7 +157,7 @@ A start loads the store and serves it at once, then lists every account and star
 store) the pages say the portal is loading and fill in as data arrives; `/readyz` turns 200 once every source has a complete listing
 and the web UI server answers ([Monitor and troubleshoot](monitoring.md#liveness-and-readiness)). A cold start of 1,000 repositories
 needs about 5,500 GitHub requests; with a token it can wait for the hourly rate-limit reset to finish. How the rate limit is shared
-out between a first read, the scheduled refreshes and the pushes is in [Connect GitHub](github.md#rate-limits).
+out between a first read, the scheduled refreshes and the pushes is in [Connect GitHub](github.md#at-a-rate-limit).
 
 An invalid configuration stops the start with exit code 2 and every problem listed; an address that cannot be bound, or a store that
 belongs to another mode ([Upgrade, roll back and back up](upgrading.md#the-store)), stops it with exit code 1.

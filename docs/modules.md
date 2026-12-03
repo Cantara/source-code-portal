@@ -11,9 +11,9 @@ A repository that holds several projects (a Maven parent with its modules, a Car
 backend, a Go tool and a web app side by side) is shown with its modules. This page is for the owner of such a repository: how the
 portal finds the modules, what it calls them, how it links them and where readers see them. The portal reads the modules from the
 build files alone. The build files it knows, and what each gives of technology and dependencies, are in
-[Repository guide](repository-guide.md#build-files).
+[What the portal reads from a repository](repository-guide.md#build-files).
 
-## Definition
+## What a module is
 
 - **A module is a directory with a build file.** Two build files in one directory are one module with two ecosystems. An Xcode
   project's module is the directory that holds the `.xcodeproj`.
@@ -32,7 +32,7 @@ build files alone. The build files it knows, and what each gives of technology a
   workspace. It is a heading for its members, not a module. At the root, an aggregator is the repository itself.
 - **A monorepo** is a repository with two or more modules that count ([roles](#roles) say which do).
 
-## Member lists
+## Where members are listed
 
 A parent lists its members. Patterns take `*`, `?` and `**`, and match the directories that hold a build file of the parent's
 kind.
@@ -58,8 +58,8 @@ kind.
 | Julia's `Project.toml` | a `[workspace]`'s `projects` |
 
 Gradle's, sbt's, Mix's, CMake's and Meson's files are read as text, never run: a member written another way (a variable, a
-function, a loop) is not guessed, and the module shows the problem *Read as text* ([below](#read-problems)). The forms
-understood for dependencies are in [Repository guide](repository-guide.md#build-files-read-as-text).
+function, a loop) is not guessed, and the module shows the problem *Read as text* ([below](#problems-of-reading)). The forms
+understood for dependencies are in [What the portal reads from a repository](repository-guide.md#build-files-read-as-text).
 
 **Modules nest at any depth.** A module's parent is the nearest parent that lists it, else the nearest module whose directory holds
 it, else the repository. A parent may itself be listed by another. Members that list each other are shown under the repository with
@@ -73,7 +73,7 @@ or `docsite` documentation; below `tck`, `test` or `tests`, or named `-tck`, `-t
 role decides. A module with a role is shown with it, and left out of the count of modules and of the repository's languages.
 
 The repository can give a module another role, or the role `bridge-client`, in its own `scp.yaml`
-([below](#declared-modules)).
+([below](#what-the-repository-declares)).
 
 ## Links between modules
 
@@ -96,7 +96,7 @@ another module declares (which is how an npm `workspace:` dependency is found). 
 
 **The task runner** at the root is named too: Nx, Turborepo, Lerna, `just`, Task, mise or `make`.
 
-## Limits
+## What is read and the limits
 
 Every member a parent lists is read, up to twelve directories deep. The others are read up to 100 per repository, shallowest first
 and at most four directories deep, and up to 1,000 build files in all. A run of the portal reads at most 300 build files and reads
@@ -106,7 +106,7 @@ Build files are never read inside `node_modules`, `vendor`, `testdata`, `fixture
 inside `test` and `tests` only when a parent lists them. A symbolic link is not read. A build file over 512 KiB (2 MiB for an Xcode
 project and the lock files) is listed with the problem *Build file too large*.
 
-## Declared modules
+## What the repository declares
 
 What the build files cannot say, the repository says in its own `scp.yaml` ([The scp.yaml descriptor](descriptor.md)): a module's
 role, and the modules of the repository it uses that no build file names, such as a client in Go, Python, Rust or TypeScript that
@@ -134,7 +134,7 @@ modules:
   repository page as a problem (*Declared module not found*, `module-declared`), and the other entries still apply. Links to other
   repositories come from the build files alone.
 
-## Display
+## Where readers see them
 
 - **The product card** draws the tree of each member with modules (the largest two, then a count of the rest): the repository, then
   its modules, each a link to its page. A folder that holds two or more modules is a branch of its own (`crates/`); more than eight
@@ -163,11 +163,11 @@ A module has a page at `/repos/{owner}/{name}/modules/{path}`, the path being it
 - its *Dependencies*, a dependency on another module of the repository a link to that module;
 - its own `README.md`, the one beside its build file. Up to 100 modules a repository have their README read, shallowest first, up
   to twelve directories deep and 256 KiB each; a larger one is not read. It is rendered as the documents are
-  ([Repository guide](repository-guide.md#rendering)) and is not in the list of documents.
+  ([What the portal reads from a repository](repository-guide.md#rendering)) and is not in the list of documents.
 
 An aggregator has no page; the root module is the repository's page.
 
-## Read problems
+## Problems of reading
 
 A problem is told in words on the repository's page with its next step. None costs [health](health.md). The same list is served by
 `GET /api/v1/rules` (`modules`).

@@ -30,7 +30,7 @@ For operators. The [operator guide](operator-guide.md) is the path through these
 
 ## Access
 
-- [Visibility](visibility.md): private repositories, and who sees each product and repository.
+- [Who sees what](visibility.md): private repositories, and who sees each product and repository.
 - [Sign-in and administrators](sign-in.md): OpenID Connect, administrators, tokens, an authenticating proxy.
 - [Enterprise](enterprise.md): GitHub Enterprise, Entra ID, and the mode where each person reads with their own token.
 - [Security model](security-model.md): what the portal guarantees, what the operator provides, and its limits.
@@ -50,7 +50,7 @@ What readers see, and how an operator or administrator sets it.
 
 For the owners of the repositories a portal shows.
 
-- [Repository guide](repository-guide.md): the README, documents, build files and more.
+- [What the portal reads from a repository](repository-guide.md): the README, documents, build files and more.
 - [Modules](modules.md): the tree of modules read from the build files.
 - [Health](health.md): the levels, every finding with its penalty and next step.
 - [The scp.yaml descriptor](descriptor.md): the optional file a repository adds.
@@ -62,6 +62,6 @@ For integrators.
 - [JSON API](api.md): the `/api/v1` contract.
 - [Badges](badges.md): SVG badges for repositories and groups.
 - [Markdown, llms.txt and knowledge.yaml](markdown.md): the catalogue for scripts and agents.
-- [Search engines](search-engines.md): the sitemap, `robots.txt`, canonical addresses and JSON-LD.
+- [For search engines](search-engines.md): the sitemap, `robots.txt`, canonical addresses and JSON-LD.
 
 In the portal itself, *Guide* in the header explains the dashboard's signals with pictures.

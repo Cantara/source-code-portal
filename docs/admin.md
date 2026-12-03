@@ -11,7 +11,7 @@ An administrator opens `/admin` and sees first what needs action, then reaches e
 administrator and the operator: what each section holds, how `scp.yaml` is the base of what is changed in the pages, and how to
 download the file with those changes written in.
 
-## Access
+## Opening it
 
 The viewer menu in the header shows *Admin* to an administrator. Who is an administrator is in
 [Sign-in and administrators](sign-in.md). Anyone else who opens `/admin` is told to sign in as an administrator, or that the account
@@ -26,7 +26,7 @@ needs action.
 | Section | Address | What it holds | Its home page |
 |---|---|---|---|
 | *Overview* | `/admin` | the warnings, a tile per area, the configuration with its download, the instance and the snapshot | [Monitor and troubleshoot](monitoring.md) |
-| *Who sees what* | `/admin#visibility` | every product and repository with who sees it, the rules and the search-engine switch | [Visibility](visibility.md) |
+| *Who sees what* | `/admin#visibility` | every product and repository with who sees it, the rules and the search-engine switch | [Who sees what](visibility.md) |
 | *Announcements* | `/admin#announcements` | the announcements: written, previewed, published or held, removed | [Announcements](announcements.md) |
 | *GitHub* | `/admin#github` | the sources, the webhook and the prerequisites | [Connect GitHub](github.md) |
 | *Assistant* | `/admin#assistant` | the provider, the model, who may ask, and *Test the provider* | [The assistant](assistant.md) |
@@ -58,7 +58,7 @@ with the interval of each kind of data) and the share of its rate limit that is 
 portal, the last delivery and the count of deliveries by result. *GitHub prerequisites* lists what a feature lacks from GitHub,
 each with its fix. The dot on *GitHub* marks an unmet prerequisite or a listing that is not fresh.
 
-## scp.yaml as the baseline
+## scp.yaml as the base of what administrators change
 
 Who sees what, the announcements and the pages' layouts can all be set in `scp.yaml`, and changed in Admin. The file is the base; the
 store keeps only what administrators changed. For each item, a product or repository, the list of rules, an announcement by its id,
@@ -79,7 +79,7 @@ announcements:
   - {id: maintenance, title: Planned maintenance, tone: notice, until: "2026-12-01T00:00:00Z"}
 ```
 
-What each section may hold is on its home page: `visibility:` in [Visibility](visibility.md), `layouts:` in
+What each section may hold is on its home page: `visibility:` in [Who sees what](visibility.md), `layouts:` in
 [The dashboard](dashboard.md) and `announcements:` in [Announcements](announcements.md).
 
 - **Marked.** Admin marks each item that differs from the file (*changed here*, *added here*, *removed here*) with a way back to

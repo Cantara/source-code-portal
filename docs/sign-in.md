@@ -10,11 +10,11 @@ order: 21
 This page is for the operator who decides how the portal knows its viewers. The portal signs people in itself through your
 organisation's OpenID Connect provider (Entra ID, Google, Okta, Keycloak, Authentik, ...), lets scripts and people without the
 provider in with access tokens, and can believe an authenticating proxy in front of it. What a known viewer then sees is in
-[Visibility](visibility.md).
+[Who sees what](visibility.md).
 
 Sign-in is off until `auth.session_key_file` is set. Without it nobody signs in; configured tokens still work as bearer credentials.
 
-## Viewer identity
+## Who the viewer is
 
 Every request has one viewer, decided once by the server. Behind a proxy that names its users, all of these work together: a page
 from the portal's web UI, then a token or a sign-in cookie, then the proxy's headers decide who the viewer is. A request with none of
@@ -137,7 +137,7 @@ them from the client's request** before it sets its own: a proxy that passes the
   (IPv6) while private repositories are served on an address other than loopback: any host in it could claim any user.
 - **Signing out.** A viewer named by the proxy signs out at the proxy; the header shows no *Sign out* for them.
 - **Caches.** How answers to known viewers are kept out of shared caches is in the
-  [Security model](security-model.md#guarantees).
+  [Security model](security-model.md#what-the-portal-guarantees).
 
 ### Public and private on one address
 

@@ -125,13 +125,13 @@ The key that seals the credential lives in the operating system's keychain (macO
 Credential Manager). Without one (a server with no desktop) it is the file `vault.key`, readable by you only, and the first run
 says so; then anyone who can read your files can read the credential, so keep the directory private.
 
-## My work
+## Your own work
 
 Because `personal.yaml` gives your GitHub login to your sign-in (`login:` of the owner token), the Pull requests and Issues pages
 show the *Mine* filters: what you opened, what asks your review and what is assigned to you
 ([Pull requests and issues](pulls-and-issues.md#mine)).
 
-## Changing the setup
+## Changing things
 
 - **The accounts, products, features**: edit `personal.yaml` and start again (the products are `catalog.groups`). The key
   `github.sources[].credential: true` means "the token is in the vault", and `app.credential: true` the same of an App's key.
@@ -142,14 +142,14 @@ show the *Mine* filters: what you opened, what asks your review and what is assi
   you in again, with questions in the terminal; it does not refresh tokens.
 - **Sign out of GitHub**: revoke the token or the app's authorisation on GitHub, delete `scp.db` and `vault.key`.
 
-## Separation from a shared portal
+## Kept apart from a shared portal
 
 `scp personal` and `scp serve` are modes of one program (the third is `scp enterprise`, [Enterprise](enterprise.md)), chosen by the
 command and by nothing in a configuration. A store belongs to one of them from its first use (the store records it): `scp serve`
 refuses a store that `scp personal` made, and `scp personal` refuses a shared portal's store, before reading or changing anything, so
 pointing `--dir` or `store.path` at the other's file cannot mix them. Give each its own directory.
 
-## Limitations
+## What it is not
 
 One person, one computer, one host. It does not share your private repositories with anyone: the portal refuses every request that is
 not yours. A portal for a team is `scp serve`, with its own sign-in, groups and a credential the operator chooses; see the

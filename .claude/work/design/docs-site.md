@@ -12,10 +12,9 @@ as static files on GitHub Pages. The site is apart from the portal: nothing unde
   pages stay in one directory and below that count.
 - **Frontmatter** on every page: `title`, `description` (at most 160 characters), `group` (Start, Set up, Access, The portal,
   Repositories, Reference) and `order`. The site's sidebar is built from it; nothing else lists the pages.
-- **Form.** British English, sentence-case headings without numbers, each a noun phrase that names its subject ("Rate limits",
-  not a clause that starts with what, how or who; a UI label that is such a clause is quoted as the label), relative links
-  between pages (`page.md#heading`, GitHub's heading ids), full GitHub addresses for files outside `docs/`, made-up names in
-  examples, no dashes as punctuation. The text says what a part is and how it works; it does not sell (owner, P-154).
+- **Form.** British English, sentence-case headings without numbers, relative links between pages (`page.md#heading`, GitHub's
+  heading ids), full GitHub addresses for files outside `docs/`, made-up names in examples, no dashes as punctuation. The text
+  says what a part is and how it works; it does not sell (owner, P-154).
 - **Three names are kept** because released portals link to them: `operator-guide.md` (now the path through the set-up pages; its
   heading `1. Connect GitHub` keeps the anchor the admin page uses), `production.md` and `repository-guide.md`.
 

@@ -34,7 +34,7 @@ enterprise mode it does not wait for a catalogue, which is there only once a per
 ([Enterprise](enterprise.md)).
 
 `/readyz` stays 200 when GitHub fails or the rate limit runs out: the portal keeps serving the last good data and marks what is
-late ([Connect GitHub](github.md#rate-limits)). Use it as the startup and readiness probe and `/livez` as the liveness probe
+late ([Connect GitHub](github.md#at-a-rate-limit)). Use it as the startup and readiness probe and `/livez` as the liveness probe
 ([Run the portal](running.md#kubernetes)).
 
 ## Status
@@ -48,7 +48,7 @@ late ([Connect GitHub](github.md#rate-limits)). Use it as the startup and readin
 | `snapshot` | The served data: `version`, `builtAt`, `ageSeconds`, `catalogued`, `repos`, and of those `parked` (no one sees them) and `signedIn` (only viewers who see private repositories see them) |
 | `queue` | GitHub jobs `waiting` and `running` |
 | `sources[]` | Per source: `id`, `repos`, the listing's `freshness` (`fresh`, `stale`, `error`, `unknown`) and `checkedAt`, `rateRemaining` (the fraction of the rate limit left), `mode` (`events` or `poll`), `cadenceSeconds` per kind of data, and for a GitHub App its `accounts` with what each was given (`selected` or `all`) |
-| `webhook` | `enabled`, `receiver`, `catchUp`, `deliveries` by result, `lastDelivery`, and the `answers` and `catchUps` that [Connect GitHub](github.md#delivery-handling) explains |
+| `webhook` | `enabled`, `receiver`, `catchUp`, `deliveries` by result, `lastDelivery`, and the `answers` and `catchUps` that [Connect GitHub](github.md#what-happens-to-a-delivery) explains |
 | `cluster` | The cluster role: `enabled`, `connected`, `leader` |
 | `search` | The search index: `segments`, `terms`, `bytes`, and `buildMs` of its last build |
 | `config` | Whether the portal started from a `file`, and how many `changes` of administrators are kept only in the store |
@@ -68,11 +68,11 @@ An empty `warnings` list means nothing needs action. Each warning is one sentenc
 | Warning starts with | Means | Look at |
 |---|---|---|
 | `source <id>: listing is ...` | The source's listing of repositories is not fresh (`stale`, `error`, or `unknown` before the first one) | The log for `401` and `403`; [Connect GitHub](github.md) |
-| `source <id>: N% of the GitHub rate limit left` | Less than 10% of the credential's hourly limit is left | [Connect GitHub](github.md#rate-limits) |
+| `source <id>: N% of the GitHub rate limit left` | Less than 10% of the credential's hourly limit is left | [Connect GitHub](github.md#at-a-rate-limit) |
 | `webhook: not configured` | Nothing tells the portal of changes, so pushes show after the next scheduled listing | [Connect GitHub](github.md#webhooks-and-events) |
-| `webhook: source <id>: the delivery log ...` | An App's delivery log is not being read, was last read more than 10 minutes ago, or was longer than one read | [Connect GitHub](github.md#delivery-handling) |
-| `webhook: N deliveries were answered after GitHub's 10 seconds` | GitHub shows those deliveries failed; the catch-up passes them on again | [Connect GitHub](github.md#delivery-handling) |
-| A feature's name and a source, such as `Pull requests (github): ...` | A prerequisite on GitHub is unmet: the sentence says what is missing and how to fix it | [Connect GitHub](github.md#missing-permissions-and-events) |
+| `webhook: source <id>: the delivery log ...` | An App's delivery log is not being read, was last read more than 10 minutes ago, or was longer than one read | [Connect GitHub](github.md#what-happens-to-a-delivery) |
+| `webhook: N deliveries were answered after GitHub's 10 seconds` | GitHub shows those deliveries failed; the catch-up passes them on again | [Connect GitHub](github.md#what-happens-to-a-delivery) |
+| A feature's name and a source, such as `Pull requests (github): ...` | A prerequisite on GitHub is unmet: the sentence says what is missing and how to fix it | [Connect GitHub](github.md#when-something-is-missing) |
 | `configuration: N changes are kept only in the store` | Administrators changed who sees what, announcements or layouts, and `scp.yaml` does not hold the changes yet | [The admin page](admin.md#download-scpyaml) |
 | `layout <page>: ...`, `announcements: ...` or `visibility: ...` | What administrators saved in the store can no longer be read: the layout or the announcements of `scp.yaml` (else the built-in ones) are served, and for who sees what the configuration's choices apply, until it is saved again | [The admin page](admin.md) |
 
@@ -80,7 +80,7 @@ The prerequisites are also written to the log when they change: a line `prerequi
 missing `permissions` and `events` and the `fix`, and `prerequisites hold` when all are met again.
 
 At the start, `serve` and `scp config check` print the warnings of the configuration itself on standard error
-([Configuration reference](configuration.md#validation)).
+([Configuration reference](configuration.md#check-the-file)).
 
 ## Metrics
 
@@ -111,7 +111,7 @@ At the start, `serve` and `scp config check` print the warnings of the configura
 The `pattern` label is the route's pattern, such as `GET /repos/{owner}/{name}`, never an address with a repository's name in it; a
 request that matches no route is `unmatched`.
 
-## Recommended alerts
+## Alerts worth having
 
 Useful alerts: `scp_github_rate_remaining_ratio < 0.1` for 15 minutes; `scp_items{freshness="error"}` above zero for an hour;
 an increase of `scp_webhook_deliveries_total{result="invalid_signature"}` (a wrong secret or a sender that is not GitHub);
@@ -152,4 +152,4 @@ With `ops.pprof: true` the admin listener serves Go's profiles under `/debug/ppr
 | Pushes, issues or pull requests show only after minutes | the webhook: GitHub's delivery log for the App, organisation or repository (a delivery shown as failed is read from that log within minutes: `scp_webhook_deliveries_total{result="caught_up"}`), `scp_webhook_deliveries_total` by result; the App must subscribe to *Issues*, *Pull request* and *Pull request review* (the *GitHub prerequisites* card) |
 | The assistant answers with an error | *Test the provider* in the *Admin* page's *Assistant* section; `scp_assistant_requests_total` by outcome; the log's `assistant provider` lines carry the provider's message |
 | Pages show *Delayed* | `scp_github_rate_remaining_ratio`; with a token, consider a GitHub App |
-| After an upgrade the pages say the portal is loading | the log's `store unusable; moved aside, starting empty`: the store was of an earlier generation or could not be used ([Upgrade, roll back and back up](upgrading.md#stores-of-an-earlier-generation)) |
+| After an upgrade the pages say the portal is loading | the log's `store unusable; moved aside, starting empty`: the store was of an earlier generation or could not be used ([Upgrade, roll back and back up](upgrading.md#when-the-portal-moves-a-store-aside)) |

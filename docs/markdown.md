@@ -9,7 +9,7 @@ order: 62
 
 The portal answers its pages as Markdown too, and lists what it holds in three files an agent can start from: `/llms.txt`,
 `/llms-full.txt` and `/knowledge.yaml`. This page is for a developer who feeds the catalogue to an LLM agent or a script. All of it is
-on the public listener, read-only, and answers from the viewer's view as the pages do ([Visibility](visibility.md)).
+on the public listener, read-only, and answers from the viewer's view as the pages do ([Who sees what](visibility.md)).
 
 ## The addresses
 
@@ -91,7 +91,7 @@ whole; the groups and the links stay.
 
 The file stops before 2 MiB and then says how many repositories are left and where to find them.
 
-Links in `/llms.txt` are absolute when `server.public_url` is set ([Search engines](search-engines.md#set-serverpublic_url)), and
+Links in `/llms.txt` are absolute when `server.public_url` is set ([For search engines](search-engines.md#set-serverpublic_url)), and
 root-relative without it. Both files are `text/plain; charset=utf-8`.
 
 ## knowledge.yaml

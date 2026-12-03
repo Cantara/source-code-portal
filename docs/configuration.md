@@ -42,7 +42,7 @@ A longer example with every section is
 [`deploy/config.example.yaml`](https://github.com/Cantara/source-code-portal/blob/main/deploy/config.example.yaml); the release
 archives hold a copy.
 
-## Loading
+## How it is loaded
 
 A setting comes from four places, and the later one wins:
 
@@ -61,7 +61,7 @@ Durations are written with their unit: `20s`, `5m`, `12h`.
 **Unknown keys are refused.** A key in the file that the portal does not know is an error, and so is a set `SCP_*` variable that names
 no key. A misspelt key stops the start; it is never ignored. Every problem is reported in one go, each with its key.
 
-## Validation
+## Check the file
 
 `scp config check -c scp.yaml` validates the file exactly as `serve` does, lists every problem with its key, and prints the effective
 settings as YAML (the paths of the secret files, never their contents). It exits 0 when the configuration is valid, 2 when it is not,
@@ -71,13 +71,13 @@ The check reads what the start reads: every secret file must be there and not em
 `web.theme_dir` must be a directory, the groups' matchers must compile, and `visibility:` and `layouts:` must parse.
 
 Some settings are valid but worth a second look. For those the command, and `serve`, print a line starting `scp: warning:` on standard
-error and carry on: a group that is allowed but looks unintended ([Products and groups](groups.md#start-up-checks)),
+error and carry on: a group that is allowed but looks unintended ([Products and groups](groups.md#what-is-checked-at-the-start)),
 and, while private repositories are served, a trusted proxy range wider than one network, identity headers believed from a proxy
 although viewers sign in, and administrators matched on an email address the provider does not verify
 ([Sign-in and administrators](sign-in.md)).
 
 `scp config groups` tries the groups against a listing of repositories without calling GitHub: see
-[Products and groups](groups.md#previewing-groups).
+[Products and groups](groups.md#try-the-groups-before-you-deploy).
 
 ## Secrets
 
@@ -109,7 +109,7 @@ A secret is never logged or printed: where one would show, the portal writes `[r
 | Key | Default | What it does | Explained in |
 |---|---|---|---|
 | `store.path` | `/data/scp.db` | The SQLite file, where everything the portal keeps is | [Upgrade, roll back and back up](upgrading.md#the-store) |
-| `sync.concurrency` | `4` | GitHub jobs running at once, 1 to 64 | [Connect GitHub](github.md#rate-limits) |
+| `sync.concurrency` | `4` | GitHub jobs running at once, 1 to 64 | [Connect GitHub](github.md#at-a-rate-limit) |
 
 ### GitHub sources
 
@@ -129,15 +129,15 @@ A source sets one of `app`, `token_file` or `credential`.
 | `github.sources[].token_file` | none | A token file, instead of `app` | [Connect GitHub](github.md#sources) |
 | `github.sources[].credential` | `false` | `true`: the token is in the vault of `scp personal`; `scp serve` refuses it | [The personal edition](personal-edition.md) |
 | `github.sources[].include_forks` | `false` | Show forks by default; forks are always read | [Connect GitHub](github.md#forks) |
-| `github.sources[].include_archived` | `true` | List archived repositories | [Connect GitHub](github.md#exclusions) |
-| `github.sources[].exclude` | `[]` | Repositories kept out of the catalogue even where the credential reads them: at most 64 matchers (`exact`, `prefix`, `glob`, `regexp`, `topic`) | [Connect GitHub](github.md#exclusions) |
-| `github.sources[].include_private` | `false` | List private and internal repositories too | [Visibility](visibility.md#private-repositories) |
+| `github.sources[].include_archived` | `true` | List archived repositories | [Connect GitHub](github.md#what-a-source-leaves-out) |
+| `github.sources[].exclude` | `[]` | Repositories kept out of the catalogue even where the credential reads them: at most 64 matchers (`exact`, `prefix`, `glob`, `regexp`, `topic`) | [Connect GitHub](github.md#what-a-source-leaves-out) |
+| `github.sources[].include_private` | `false` | List private and internal repositories too | [Who sees what](visibility.md#private-repositories) |
 
 ### Catalogue and groups
 
 | Key | Default | What it does | Explained in |
 |---|---|---|---|
-| `catalog.reconcile_interval` | `5m` | How often every account is listed, `1m` to `24h` | [Connect GitHub](github.md#sync-modes) |
+| `catalog.reconcile_interval` | `5m` | How often every account is listed, `1m` to `24h` | [Connect GitHub](github.md#how-each-source-is-kept-fresh) |
 | `catalog.groups[]` | none | The groups in dashboard order, at most 500 | [Products and groups](groups.md) |
 | `catalog.groups[].id` | required | URL id, `[a-z0-9-]`, at most 63 characters | [Products and groups](groups.md) |
 | `catalog.groups[].name` | required | Display name, at most 120 characters | [Products and groups](groups.md) |
@@ -158,16 +158,16 @@ A source sets one of `app`, `token_file` or `credential`.
 
 | Key | Default | What it does | Explained in |
 |---|---|---|---|
-| `features.pulls` | `true` | The open pull requests; `false`: switched off, as if the portal had none | [Pull requests and issues](pulls-and-issues.md#feature-switches) |
-| `features.issues` | `true` | The open issues; `false`: switched off | [Pull requests and issues](pulls-and-issues.md#feature-switches) |
-| `commits.assistants[]` | `[]` | Your own AI assistants beside the built-in ones: `name`, `authors`, `co_authors` | [Commits and the work that counts](commits.md#custom-assistants) |
+| `features.pulls` | `true` | The open pull requests; `false`: switched off, as if the portal had none | [Pull requests and issues](pulls-and-issues.md#switching-them-off) |
+| `features.issues` | `true` | The open issues; `false`: switched off | [Pull requests and issues](pulls-and-issues.md#switching-them-off) |
+| `commits.assistants[]` | `[]` | Your own AI assistants beside the built-in ones: `name`, `authors`, `co_authors` | [Commits and the work that counts](commits.md#your-own-assistants) |
 
 ### Access
 
 | Key | Default | What it does | Explained in |
 |---|---|---|---|
-| `access.private_groups` | `[]` | Groups whose members see private repositories; `"*"` is every authenticated user | [Visibility](visibility.md#private-repositories) |
-| `access.require_auth` | `false` | No public view: an anonymous request is refused | [Visibility](visibility.md#no-public-view) |
+| `access.private_groups` | `[]` | Groups whose members see private repositories; `"*"` is every authenticated user | [Who sees what](visibility.md#private-repositories) |
+| `access.require_auth` | `false` | No public view: an anonymous request is refused | [Who sees what](visibility.md#no-public-view) |
 | `access.proxy_identity` | `true` | `false`: the trusted proxies' identity headers are never believed, and `server.trusted_proxies` then only tells the client's address | [Sign-in and administrators](sign-in.md#an-authenticating-proxy) |
 | `access.user_header` | `X-Forwarded-User` | Header in which the authenticating proxy names the user | [Sign-in and administrators](sign-in.md#an-authenticating-proxy) |
 | `access.groups_header` | `X-Forwarded-Groups` | Header with the user's groups, comma-separated | [Sign-in and administrators](sign-in.md#an-authenticating-proxy) |
@@ -196,8 +196,8 @@ A source sets one of `app`, `token_file` or `credential`.
 | `llm.model` | the provider's | The model | [The assistant](assistant.md#providers-and-models) |
 | `llm.base_url` | the provider's | The provider's API base (https; http only on loopback or without a key) | [The assistant](assistant.md#providers-and-models) |
 | `llm.api_key_file` | empty | The provider's API key; required except for `ollama` | [The assistant](assistant.md#providers-and-models) |
-| `assistant.access` | `signed-in` | Who may ask: `signed-in`, `admin` or `everyone` | [The assistant](assistant.md#access) |
-| `assistant.concurrency` | `4` | Answers at once per instance, 1 to 64 | [The assistant](assistant.md#access) |
+| `assistant.access` | `signed-in` | Who may ask: `signed-in`, `admin` or `everyone` | [The assistant](assistant.md#who-may-ask) |
+| `assistant.concurrency` | `4` | Answers at once per instance, 1 to 64 | [The assistant](assistant.md#who-may-ask) |
 | `assistant.max_turns` | `8` | Model turns for one answer, 1 to 32 | [The assistant](assistant.md#the-budgets-of-one-answer) |
 | `assistant.max_tool_calls` | `16` | Tool calls for one answer, 0 to 64 | [The assistant](assistant.md#the-budgets-of-one-answer) |
 | `assistant.max_tokens` | `16000` | Tokens for one answer, 256 to 200,000 | [The assistant](assistant.md#the-budgets-of-one-answer) |
@@ -216,25 +216,25 @@ A source sets one of `app`, `token_file` or `credential`.
 | `web.plausible_domain` | empty | Turns on Plausible Analytics: the site as Plausible knows it; empty: nothing is counted | [Usage analytics](analytics.md) |
 | `web.plausible_endpoint` | Plausible's service | Where the portal forwards the events; it needs `web.plausible_domain` | [Usage analytics](analytics.md) |
 
-### Baseline for administrators
+### What administrators also change in the pages
 
 These keys are the base of what administrators change in the portal: see [The admin page](admin.md).
 
 | Key | Default | What it does | Explained in |
 |---|---|---|---|
-| `visibility` | none | Who sees what: `groups`, `repos` and `rules` | [Visibility](visibility.md#in-scpyaml) |
+| `visibility` | none | Who sees what: `groups`, `repos` and `rules` | [Who sees what](visibility.md#in-scpyaml) |
 | `layouts` | none | The pages' layouts by page, `dashboard` and `present` | [The dashboard](dashboard.md#layouts-in-scpyaml) |
 | `announcements[]` | `[]` | The deployment's announcements, at most 20: `id`, `title`, `text`, `tone`, `starts`, `ends`, `place`, `link` (`label`, `url`), `lang`, `pages`, `audience`, `from`, `until`, `published` | [Announcements](announcements.md#the-fields) |
-| `layout.dir` | empty | Only for an upgrade: a directory with the layouts and announcements an administrator saved before they lived in the store | [Upgrade, roll back and back up](upgrading.md#settings-imported-from-files) |
+| `layout.dir` | empty | Only for an upgrade: a directory with the layouts and announcements an administrator saved before they lived in the store | [Upgrade, roll back and back up](upgrading.md#settings-that-once-lived-in-files) |
 
 ### Published packages
 
 | Key | Default | What it does | Explained in |
 |---|---|---|---|
-| `packages.registries[]` | `[]` | Package registries asked for what a repository publishes: `id`, `ecosystem`, `url` | [Published packages](packages.md#configured-registries) |
-| `packages.registries[].network` | `public` | `public`: reached through the public-only guard; `private`: on your network | [Published packages](packages.md#configured-registries) |
-| `packages.registries[].auth` | none | `user` and `password_file`, or `token_file`, with `header` to send the token in another header | [Published packages](packages.md#configured-registries) |
-| `packages.public` | `true` | Ask the public registries too; `false`: only the configured ones and those the build files name | [Published packages](packages.md#configured-registries) |
+| `packages.registries[]` | `[]` | Package registries asked for what a repository publishes: `id`, `ecosystem`, `url` | [Published packages](packages.md#your-own-registries) |
+| `packages.registries[].network` | `public` | `public`: reached through the public-only guard; `private`: on your network | [Published packages](packages.md#your-own-registries) |
+| `packages.registries[].auth` | none | `user` and `password_file`, or `token_file`, with `header` to send the token in another header | [Published packages](packages.md#your-own-registries) |
+| `packages.public` | `true` | Ask the public registries too; `false`: only the configured ones and those the build files name | [Published packages](packages.md#your-own-registries) |
 
 ### Enterprise
 
@@ -242,7 +242,7 @@ These keys are the base of what administrators change in the portal: see [The ad
 |---|---|---|---|
 | `enterprise.enabled` | `false` | Turns on the settings GitHub Enterprise and Entra ID need; while `false` the section's `github`, `oidc` and `token_key_file` keys are refused | [Enterprise](enterprise.md#the-enterprise-section) |
 | `enterprise.github[]` | `[]` | Per source: `source`, `web_url`, `graphql_url`, `people`, `login` | [Enterprise](enterprise.md#github-enterprise-addresses) |
-| `enterprise.token_key_file` | none | With `people`: the key (at least 32 bytes) that seals the people's tokens in the store | [Enterprise](enterprise.md#configuration) |
+| `enterprise.token_key_file` | none | With `people`: the key (at least 32 bytes) that seals the people's tokens in the store | [Enterprise](enterprise.md#configure-and-run-it) |
 | `enterprise.access.refresh` | `15m` | With `people`: how often a person's access is read from GitHub, `1m` to `24h` | [Enterprise](enterprise.md#access-lists) |
 | `enterprise.access.max_age` | `1h` | With `people`: how old a person's access may be before they see nothing until it is read again | [Enterprise](enterprise.md#access-lists) |
 | `enterprise.oidc.identity_claim` | `email` | The claim matched against `auth.admin_emails` and shown as the viewer | [Enterprise](enterprise.md#entra-id) |

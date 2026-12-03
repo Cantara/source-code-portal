@@ -11,7 +11,7 @@ A repository's release is often a package, not a GitHub release: a Java library 
 TypeScript one to npm. This page tells repository owners what the portal reads to find a package, and operators how to add their own
 registries.
 
-## Overview
+## What the portal does
 
 The portal reads the repository's build files and asks the registries for the newest release, which then shows where a GitHub release
 would: as the release, with its registry (`3.0.21`, from Maven), in the repository page's *Packages* panel, in the product's released
@@ -19,7 +19,7 @@ count and in the health's unreleased check ([Health](health.md)). The [Releases]
 
 The newest release is the newest stable one: no pre-release, nothing yanked.
 
-## Package managers
+## What is read, per package manager
 
 | Build file | The package | Where it is looked up |
 |---|---|---|
@@ -49,7 +49,7 @@ Build files are read up to 12 directories deep, the shallowest first: at most 10
 a repository. Symbolic links, hidden directories and the directories `node_modules`, `vendor`, `testdata`, `test`, `tests`, `example`,
 `examples`, `fixtures`, `samples` and `docs` are skipped.
 
-## Registries
+## Where a package is looked up
 
 1. The registries the build file names, in its order.
 2. The registries you configure for that package manager (`packages.registries[]`), in their order.
@@ -59,14 +59,14 @@ The first registry that knows the package answers. A **private** repository's pa
 Central, npm, PyPI, crates.io, the Go proxy, CocoaPods trunk, nuget.org, rubygems.org, Packagist, pub.dev, hex.pm): only to the
 registries its build files name and those the portal is configured with; a private Go module's versions are its tags.
 
-## Lookup behaviour
+## How lookups behave
 
 A registry a build file names is reached only over https and only at public addresses: a repository cannot make the portal call into
 your network. Lookups run at most four at a time per registry host; a registry that answers 429 or 503 is paused (its `Retry-After`,
 else one minute doubling to fifteen), and one that fails keeps the release last known and is asked again 30 minutes later. Packages
-are looked up every six hours and on every push and tag ([update latency](repository-guide.md#update-latency)).
+are looked up every six hours and on every push and tag ([how soon a change shows](repository-guide.md#how-soon-a-change-shows)).
 
-## Configured registries
+## Your own registries
 
 ```yaml
 packages:

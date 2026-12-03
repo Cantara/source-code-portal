@@ -1,17 +1,17 @@
 ---
-title: "Repository guide"
+title: "What the portal reads from a repository"
 description: "For repository owners: the README and documents, the build files, languages, dependencies, licence, topics, forks and archived repositories."
 group: Repositories
 order: 50
 ---
 
-# Repository guide
+# What the portal reads from a repository
 
 The portal shows every public repository of the configured organisations and user accounts, and the private ones when it is set up
-for them ([Visibility](visibility.md)). This page is for repository owners: what the portal reads from a repository, the limits
+for them ([Who sees what](visibility.md)). This page is for repository owners: what the portal reads from a repository, the limits
 of each read and how the result is shown. It only reads: nothing in a repository is run, built or changed.
 
-## Overview
+## What is read
 
 | What | Read from |
 |---|---|
@@ -113,13 +113,13 @@ Manifests are read, never run: the portal shows what they declare. These build f
 | Zig, Nim, Clojure, Erlang | `build.zig.zon`, `*.nimble`, `deps.edn` and `project.clj`, `rebar.config`: recognised for their module, language and build tool alone, no dependencies | |
 
 Which of a repository's build files are read (how deep, how many, the directories never read) is in
-[Modules](modules.md#limits). A build file that is too large or does not parse is listed with the problem. At
+[Modules](modules.md#what-is-read-and-the-limits). A build file that is too large or does not parse is listed with the problem. At
 most 1,000 dependencies a file are kept.
 
 The repository's page shows the result in its *Technology* card (languages, build tools, toolchains, *Uses*, *Used by*) and its
 table of dependencies.
 
-### Build file reference
+### What each build file gives
 
 From `go.mod` the module path, the `go` and `toolchain` versions, `require` (`// indirect` shown as indirect) and `tool`; from
 `package.json` the name, version, `engines.node`, `packageManager` (or the lockfile beside it) and the four dependency fields (the
@@ -144,7 +144,7 @@ package references, its language Swift (Objective-C when its sources are); from 
 beside it is locked to.
 
 How a build file lists the members of a workspace or a parent, and how a dependency with a local path links two modules, is in
-[Modules](modules.md#member-lists).
+[Modules](modules.md#where-members-are-listed).
 
 ### Build files read as text
 
@@ -176,7 +176,7 @@ forms are understood:
   `libraryDependencies += "g" %% "a" % "v"` and `++= Seq(...)` of those.
 
 A dependency written another way (a variable, a function, a loop) is not guessed: the module shows the problem *read as text: N
-dependencies or members not resolved* ([the problems of reading modules](modules.md#read-problems)).
+dependencies or members not resolved* ([the problems of reading modules](modules.md#problems-of-reading)).
 
 ## Languages
 
@@ -204,7 +204,7 @@ Only declared dependencies count: no registry is asked what a dependency itself 
 - **Archived**: an archived repository has no health score, leaves its product and is listed on the *Archive* page
   ([Archive](archive.md)). Its page carries the mark *Archived*.
 
-## Update latency
+## How soon a change shows
 
 Changes show within seconds when the portal's webhook is set up (within a couple of minutes when it reads the GitHub App's delivery
 log instead, `webhook.catch_up`), otherwise after the next scheduled check: a push is noticed within the listing interval, five

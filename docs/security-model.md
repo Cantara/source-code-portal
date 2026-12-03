@@ -11,13 +11,13 @@ What the portal guarantees about private repositories, what you as the operator 
 a portal whose repositories are mostly private, where a leak is a confidentiality incident; a portal of public repositories needs
 none of the operator duties below except the network layout.
 
-## Guarantees
+## What the portal guarantees
 
 - **Two views.** Each snapshot is built twice: the full view, and the public view without private and internal repositories (their
   names, descriptions, topics, READMEs, documents, commits, releases, dependency links and group memberships). A request is answered from
   the public view unless its viewer is in `access.private_groups` or is an administrator. The decision is made once per request, by
   the server, from the viewer's identity. What administrators show to signed-in viewers only is left out of the public view the same
-  way, and what they show to no one is in neither view ([Visibility](visibility.md)).
+  way, and what they show to no one is in neither view ([Who sees what](visibility.md)).
 - **Every surface is the same.** Pages, the JSON API, badges, the image proxy, the Markdown answers, `/llms.txt`, `/llms-full.txt`,
   `/knowledge.yaml`, the sitemap, the event stream, the search (its hits, counts, corrections and suggestions: a view's index holds
   only that view's repositories), the assistant, the agents' tools (`/api/v1/tools`, `/mcp`, WebMCP) and the old
@@ -88,13 +88,13 @@ none of the operator duties below except the network layout.
   registry a build file names and never across a redirect that leaves it (`internal/feature/packages/private_test.go`). A private
   repository's package names are asked only of those registries, never of a public one.
 
-## Operator responsibilities
+## What you provide
 
 - **One instance per audience.** The portal knows one boundary: private or not. Run one instance for each group of people who may see
   the same repositories, with its own GitHub App installed on **only those repositories** (*Selected repositories*), with read-only
   permissions and nothing else: *Contents* and *Metadata* (the catalogue), *Issues* (the open issues), *Pull requests*, *Checks* and
   *Commit statuses* (the open pull requests); leave out the ones whose feature you do not want
-  ([Connect GitHub](github.md#feature-prerequisites)). The installation is the boundary GitHub enforces; `exclude` is a second
+  ([Connect GitHub](github.md#what-each-feature-needs)). The installation is the boundary GitHub enforces; `exclude` is a second
   fence. Whoever holds the App's private key can read everything those permissions cover in every installed repository, issue and
   pull request discussions included, though the portal itself keeps only their titles, labels and logins.
 - **Who is an administrator.** An administrator sees every private repository. Prefer `auth.admin_groups` to `auth.admin_emails`,
@@ -117,7 +117,7 @@ none of the operator duties below except the network layout.
 - **Assistant.** If you turn on the assistant, the provider you configure receives the questions and the repository text the
   assistant reads for a viewer. Choose a provider your confidentiality terms allow, or run a local one (`ollama`).
 
-## Limits
+## What the portal does not do
 
 - Visibility per group or per GitHub team within one instance: with `scp serve`, everyone who sees private repositories sees all of
   them. Visibility per person is the enterprise mode's, which is a portal of its own ([Enterprise](enterprise.md#the-enterprise-mode)).

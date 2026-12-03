@@ -62,7 +62,7 @@ Any MCP client (Claude Desktop, IDE agents) connects the same way.
 - **Who sees what.** An MCP call without a token answers from the public view (refused with `401` when `access.require_auth` is
   set). With an access token of `auth.tokens` it answers from the token's view, private repositories included when its groups
   allow: give a team's agents a token whose `groups` are in `access.private_groups`
-  ([Sign-in and administrators](sign-in.md), [Visibility](visibility.md)).
+  ([Sign-in and administrators](sign-in.md), [Who sees what](visibility.md)).
 - **Never a provider sign-in's cookie.** `/mcp` never takes the identity of a session opened by signing in at the provider, so a
   page of another site cannot ride a reader's session into it. With `access.require_auth` a call that carries only such a cookie
   is refused with `401`.
@@ -78,7 +78,7 @@ Any MCP client (Claude Desktop, IDE agents) connects the same way.
 Every tool is announced as read-only. `/llms.txt` names `/mcp` and `/api/v1/tools` for agents that start there
 ([Markdown, llms.txt and knowledge.yaml](markdown.md)).
 
-## JSON tool API
+## As JSON
 
 `GET /api/v1/tools` lists the tools with their titles, descriptions and input schemas; the listing is the same for every viewer.
 `POST /api/v1/tools/{name}` with `{"input": {...}}` calls one and answers `{"source", "text", "isError"}`:

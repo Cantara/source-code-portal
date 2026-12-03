@@ -1,20 +1,20 @@
 ---
-title: "Search engines"
+title: "For search engines"
 description: "What the portal gives search engines and link previews: the sitemap, robots.txt, canonical addresses, JSON-LD and OpenSearch."
 group: Reference
 order: 63
 ---
 
-# Search engines
+# For search engines
 
 The portal is a technical site: it gives search engines and link previews what they read, and nothing more. This page is for the
 operator of a public portal and for anyone who reads its pages by machine: what every page carries, the sitemap, `robots.txt`,
 OpenSearch, and the one key to set, `server.public_url`.
 
 Which repositories and products are offered to search engines is an administrator's choice, on the admin page: see
-[Visibility](visibility.md).
+[Who sees what](visibility.md).
 
-## Page metadata
+## What every page carries
 
 Every page is complete HTML from the server, readable without JavaScript, with its own title and description. An unknown page
 answers with the status `404`.
@@ -59,7 +59,7 @@ The sitemap is the public view for every reader, a signed-in one included: searc
 never in it.
 
 A repository or product an administrator does not offer to search engines is left out of the sitemap, and its pages answer
-`X-Robots-Tag: noindex, nofollow` ([Visibility](visibility.md)).
+`X-Robots-Tag: noindex, nofollow` ([Who sees what](visibility.md)).
 
 ## robots.txt
 

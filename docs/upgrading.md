@@ -97,12 +97,12 @@ of the migration, and the log says `store: copied before the migration`). To go 
 the older version. What administrators saved after the upgrade is not in the copy.
 
 An older version that meets a store with a newer schema does not use it: it moves the store aside
-([below](#stores-of-an-earlier-generation)) and reads the catalogue again from GitHub. That works without the copy, and loses
+([below](#when-the-portal-moves-a-store-aside)) and reads the catalogue again from GitHub. That works without the copy, and loses
 what administrators saved in the portal, so put the copy back first.
 
 A release that did not change the schema needs none of this: start the older version on the same store.
 
-## Stores of an earlier generation
+## When the portal moves a store aside
 
 The portal moves a store aside by itself when it cannot use it: a file that is damaged (`quick_check` fails), one whose schema is
 newer than the running version or cannot be migrated, or one made by an earlier generation of the schema (it carries no `SCP1` mark
@@ -121,7 +121,7 @@ Reset a store that misbehaves: stop the portal, move `scp.db` (and `-wal`, `-shm
 ([Run the portal](running.md#start)). What administrators saved in the moved file (who sees what, the layouts, the announcements) is
 not in the new one; move the file back (with the portal stopped) to get it again.
 
-## Crash recovery
+## What survives a crash
 
 A process that dies or is killed comes back with everything it had acknowledged:
 
@@ -133,7 +133,7 @@ A process that dies or is killed comes back with everything it had acknowledged:
 - A sign-in survives a restart: a session is a sealed cookie in the browser, valid for as long as `auth.session_key_file` stays the
   same ([Sign-in and administrators](sign-in.md)).
 
-## Settings imported from files
+## Settings that once lived in files
 
 `layout.dir` is only for an upgrade: a directory with the `dashboard.json`, `present.json` and `announcements.json` an administrator
 saved before they lived in the store. Each one the store does not hold yet is imported once at the start (the log says which); after
