@@ -34,7 +34,7 @@ scheduled sync, and built for organisations from a handful to thousands of repos
 - README and up to 50 Markdown documents under `docs/`, rendered with syntax highlighting, GitHub alerts and an outline, sanitised once.
 - Images in documents served through the portal's image proxy, so pages stay within a strict Content Security Policy.
 - Technology and dependencies from `go.mod`, `package.json` and `pom.xml`, with links between repositories that use each other.
-- An optional `scp.yaml` descriptor in the repository: title, owners, lifecycle, tags and links ([repository guide](docs/repository-guide.md)).
+- An optional `scp.yaml` descriptor in the repository: title, owners, lifecycle, tags and links ([the descriptor](docs/descriptor.md)).
 
 **Badges and integrations**
 - SVG badges: `/badges/repos/{owner}/{name}/{last-commit,release,license,issues}.svg` and `/badges/groups/{group}/repos.svg`.
@@ -53,7 +53,7 @@ scheduled sync, and built for organisations from a handful to thousands of repos
 
 ## Quick start
 
-You need a GitHub App or a token that can read the organisation's repositories ([operator guide, section 1](docs/operator-guide.md#1-connect-github)).
+You need a GitHub App or a token that can read the organisation's repositories ([Connect GitHub](docs/github.md)).
 A minimal `scp.yaml`:
 
 ```yaml
@@ -175,10 +175,17 @@ Tests never touch the network: GitHub is a fake in `internal/platform/github/git
 
 ## Documentation
 
-- [Operator guide](docs/operator-guide.md): connect GitHub, configure, run, several instances, monitor, troubleshoot.
-- [Repository guide](docs/repository-guide.md): what the portal reads from a repository and the `scp.yaml` descriptor.
-- [Security model](docs/security-model.md): the guarantees for private repositories and the operator's part.
-- [API guide](docs/api.md): the JSON API, badges and Markdown for agents.
+The documentation is published at <https://cantara.github.io/source-code-portal/>, built from [`docs/`](docs/README.md): one page per
+part of the portal.
+
+- [Quick start](docs/quick-start.md) and [concepts](docs/concepts.md).
+- [Operator guide](docs/operator-guide.md): the path through connecting GitHub, the
+  [configuration reference](docs/configuration.md), running, upgrading and monitoring; [production setup](docs/production.md) for
+  one host from nothing.
+- [Visibility](docs/visibility.md), [sign-in](docs/sign-in.md) and the [security model](docs/security-model.md): the guarantees
+  for private repositories and the operator's part.
+- [Repository guide](docs/repository-guide.md) and the [`scp.yaml` descriptor](docs/descriptor.md).
+- [JSON API](docs/api.md), [badges](docs/badges.md) and [Markdown for agents](docs/markdown.md).
 - [Changelog](CHANGELOG.md) and [security policy](SECURITY.md).
 - The portal's own *Guide* page (`/guide`): how to read the signals, and the short path to a portal of your own.
 

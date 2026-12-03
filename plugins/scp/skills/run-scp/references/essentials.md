@@ -1,7 +1,8 @@
 # SCP configuration essentials
 
-A summary of the operator guide for when the release's own documents cannot be fetched. The release's
-`docs/operator-guide.md` is the reference and wins on any difference; `scp config check` is the judge.
+A summary of the configuration reference for when the release's own documents cannot be fetched. The release's
+`docs/configuration.md` (in 2.3.1 and before: `docs/operator-guide.md`) is the reference and wins on any difference;
+`scp config check` is the judge.
 
 ## Starter `scp.yaml`
 
