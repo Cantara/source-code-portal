@@ -14,7 +14,8 @@ to know key names.
 - The configuration is `scp.yaml` (gitignored; start from `deploy/config.example.yaml` when there is none). Secrets are files outside
   the repository (for example `~/.config/scp/`): reference them by path (`token_file`, `app.private_key_file`, `webhook.secret_file`),
   never read, print or copy their contents.
-- The full reference is `docs/operator-guide.md` section 2. Every key is listed there; the portal refuses unknown keys.
+- The full reference is `docs/configuration.md` (every key is listed there; the portal refuses unknown keys), with
+  `docs/groups.md` for the groups and their matchers.
 - Never call GitHub with write access, never change repositories. Reading the organisation's repository list with `gh` is fine.
 - Keep the owner's own names and wording for groups (names and descriptions are shown on the dashboard).
 - After every change: run the checks below and show the preview. Do not say "done" before `config check` passes.
@@ -127,12 +128,12 @@ Run `config groups` on the result and compare with what the old portal showed; l
 
 - **GitHub source** (`github.sources[]`): `id`, `orgs` (organisations and user accounts; an account belongs to one source), and either a GitHub App (`app.id`, `app.private_key_file`; preferred) or
   `token_file`; GitHub Enterprise sets `base_url`. Filters: `include_forks` (default false), `include_archived` (default true),
-  `include_private` (default false; needs `access.private_groups` and `server.trusted_proxies`, operator guide 2.1).
+  `include_private` (default false; needs `access.private_groups` and `server.trusted_proxies`, `docs/visibility.md`).
 - **What GitHub must grant**: the App's (or token's) read permissions decide which features have data: *Contents* and *Metadata* the
   catalogue, *Issues* the open issues, *Pull requests*, *Checks* and *Commit statuses* the open pull requests (`internal/platform/prereq`,
-  the operator guide section 1, the comment above `github:` in `deploy/config.example.yaml`). `scp config check` cannot see them;
+  `docs/github.md`, the comment above `github:` in `deploy/config.example.yaml`). `scp config check` cannot see them;
   the running portal warns on the feature's page and in *Admin*. Say so whenever a source is added or its credential changes.
-- **Webhook**: `webhook.secret_file`; the GitHub side (the events each feature needs) is in the operator guide section 1.
+- **Webhook**: `webhook.secret_file`; the GitHub side (the events each feature needs) is in `docs/github.md`.
 - **Public address**: `server.public_url` (absolute links, HSTS on https).
 
 Finish with `config check` passing, the preview shown, and a one-paragraph summary of what the portal will show.

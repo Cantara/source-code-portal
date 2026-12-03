@@ -40,7 +40,7 @@ Root files: `go.mod` (`module github.com/cantara/source-code-portal`, `go 1.27.2
 | `internal/` | the server packages in four layers, `app/`, `feature/`, `platform/` and `lib/` (`TestLayersHold`), each created with its first code; `testdata/` beside a package's tests |
 | `web/` | the Next.js web UI (pnpm); `pnpm build` assembles `web/bundle` |
 | `deploy/` | `Dockerfile`, `Dockerfile.release`, `config.example.yaml` |
-| `docs/` | user documentation (operator guide, repository guide, API guide) |
+| `docs/` | user documentation, one page per part (`docs/README.md` is the index); published by `site/` (`design/docs-site.md`) |
 | `.claude/work/` | planning: `plan.md`, `decisions.md`, `design/`; finished work in `history/` |
 
 ## CLI and config (with a minimal example YAML)
@@ -64,7 +64,7 @@ Loading (`internal/platform/config.Load(path string, flags *pflag.FlagSet) (Conf
 5. `UnmarshalExact(&cfg)`; then `normalise`, `validate` (every problem with its key path) and `readSecrets` (missing or empty: problem).
 6. All problems are returned together as `*config.Invalid`; `cmd/scp` then compiles the groups (`catalog.Compile`), where errors are
    problems and warnings are printed.
-Each key is added with the code that reads it; `docs/operator-guide.md` lists every key.
+Each key is added with the code that reads it; `docs/configuration.md` lists every key.
 
 ```yaml
 server: { public_addr: ":9090", admin_addr: ":9091", public_url: "https://scp.example.org", shutdown_grace: 20s }

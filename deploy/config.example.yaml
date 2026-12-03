@@ -124,11 +124,11 @@ cluster:
 web:
   dir: "" # web/bundle
   node: node
-  # A deployment's own look (operator guide 2.7): a directory with theme.css (colour tokens), logo.svg and favicon.svg, and the name the
+  # A deployment's own look (docs/theme.md): a directory with theme.css (colour tokens), logo.svg and favicon.svg, and the name the
   # pages use instead of "Source Code Portal". Both are read at the start; empty: the built-in look.
   theme_dir: ""
   product_name: ""
-  # Visit counting with Plausible Analytics (operator guide 2.10): the site as Plausible knows it; empty: nothing is counted. The portal
+  # Visit counting with Plausible Analytics (docs/analytics.md): the site as Plausible knows it; empty: nothing is counted. The portal
   # forwards the events itself; plausible_endpoint is only for a self-hosted Plausible.
   plausible_domain: ""
   # plausible_endpoint: https://plausible.example.org/api/event
@@ -151,11 +151,11 @@ announcements: []
 #    pages: [dashboard, present] # one or both
 #    audience: everyone # or signed-in
 #    published: true # false: held as a draft
-# The parts a portal may do without (operator guide, section 1): a switched-off one is not read and has no page, tool or finding.
+# The parts a portal may do without (docs/pulls-and-issues.md): a switched-off one is not read and has no page, tool or finding.
 features:
   pulls: true # the open pull requests (/pulls)
   issues: true # the open issues (/issues)
-# Your own AI assistants beside the built-in ones (operator guide 2.4.7): their commits count as work with AI, not as a person's
+# Your own AI assistants beside the built-in ones (docs/commits.md): their commits count as work with AI, not as a person's
 # alone or as automation. Entries match without regard to case; quote one with [ in a bracketed list.
 commits:
   assistants: []

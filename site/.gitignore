@@ -1,0 +1,13 @@
+node_modules/
+dist/
+out/
+.next/
+.svelte-kit/
+.krantho/
+public/_krantho/
+.env.local
+*.db
+*.db-journal
+public/guide/
+public/images/
+next-env.d.ts

@@ -39,7 +39,7 @@ Never write a number or rule from memory. Read it where the pages take it, and k
   `entities/health/findings.tsx` (`FindingMark`). The latest commits' choice of kinds: `features/dashboard/show.tsx`.
 - The presentation page's profiles and screens: `web/src/lib/preferences.ts` (`profileOf`, `columnDefaults`) and
   `web/e2e/screens.ts`.
-- Running a portal: `docs/operator-guide.md`, `docs/production.md` and `deploy/config.example.yaml`. The page keeps a short path
+- Running a portal: `docs/github.md`, `docs/configuration.md`, `docs/running.md`, `docs/production.md` and `deploy/config.example.yaml`. The page keeps a short path
   (access, groups, check, run, the options) and links to the docs for the rest.
 
 When one of these changed, update the text first, then the pictures.

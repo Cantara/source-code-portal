@@ -54,7 +54,7 @@ webhooks every feature still refreshes on its schedule (15 minutes for pull requ
 
 ## Documentation
 
-`docs/operator-guide.md` section 1 and `docs/production.md` hold the table; `deploy/config.example.yaml` says above
+`docs/github.md` holds the table and `docs/production.md` names every permission and event; `deploy/config.example.yaml` says above
 `github.sources` what the App or token needs and what each event gives; the Guide's step "Create the App"; the operators' plugin
 (`run-scp`: the setup step and a "features are off" check) and `configure-scp`. A new feature that reads GitHub adds its row to
 `prereq.Needs` and to these in the same commit.

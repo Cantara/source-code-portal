@@ -1,7 +1,7 @@
 # Theming a portal
 
 A portal can wear its owner's colours, logo and name without a build: the release binary, bundle and image stay the signed ones, and
-the deployment's own files say how it looks. It needs a release that has the operator guide's section 2.7 (*A theme for your
+the deployment's own files say how it looks. It needs a release that documents it (`docs/theme.md`; in 2.3.1 and before, the operator guide's section 2.7, *A theme for your
 deployment*; keys `web.theme_dir` and `web.product_name`, released after v2.2.10): read that section of the running version first.
 An older portal refuses the keys at `scp config check`, so upgrade it before theming.
 
@@ -46,7 +46,7 @@ Set each token in `:root:not(.dark)` (light) and in `.dark` (dark). The theme lo
 :root            { --radius: 0.25rem; }
 ```
 
-The operator guide's table lists every token and what it paints.
+The table in `docs/theme.md` (before: the operator guide) lists every token and what it paints.
 
 ## Mount it
 

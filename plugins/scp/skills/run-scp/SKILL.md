@@ -17,9 +17,12 @@ listener `:9091` (`/readyz`, `/livez`, `/metrics`, `/api/v1/status`).
 
 - **The release decides.** Settle the version first: the one running (`scp version`, the image tag, or the header of the portal), or
   for a new portal the latest release (`gh release view -R Cantara/source-code-portal --json tagName -q .tagName`). Read that
-  release's documents, not your memory, before you write a key: `https://raw.githubusercontent.com/Cantara/source-code-portal/<tag>/docs/operator-guide.md`
-  (every key and its default, running, monitoring, troubleshooting), `docs/production.md` (one host from nothing),
-  `docs/security-model.md` and `docs/repository-guide.md`. The portal refuses unknown keys, so a key from another release fails.
+  release's documents, not your memory, before you write a key, from `https://raw.githubusercontent.com/Cantara/source-code-portal/<tag>/docs/`.
+  A release after 2.3.1 has one page per part, listed in `README.md` there: `configuration.md` (every key and its default),
+  `github.md` (the App or token, what each feature needs, webhooks), `groups.md`, `running.md`, `upgrading.md`, `monitoring.md`
+  (with the troubleshooting table), `production.md` (one host from nothing), `visibility.md`, `sign-in.md`, `security-model.md`
+  and `repository-guide.md`. In 2.3.1 and before, `operator-guide.md` holds the keys, running, monitoring and troubleshooting in
+  one page. The portal refuses unknown keys, so a key from another release fails.
   [references/essentials.md](references/essentials.md) summarises them for when you cannot fetch them; the documents win.
 - **Secrets are files.** The configuration names files (`token_file`, `app.private_key_file`, `app.webhook_secret_file`,
   `webhook.secret_file`, `webhook.previous_secret_file`, `auth.session_key_file`, `auth.oidc.client_secret_file`, `llm.api_key_file`,
@@ -65,12 +68,12 @@ them with `sha256sum -c scp_<version>_checksums.txt --ignore-missing`, unpack.
    *Check suite* or *Status*: every comment and CI update, not needed), installed on the
    accounts with *Only select repositories* (the portal reads exactly those; adding one on GitHub makes it appear at once) or
    *All repositories*. One App per account (an App only for its own account) gets one source each, with the same webhook secret or
-   each its own (`app.webhook_secret_file`). Each permission serves a feature, and a missing one leaves it empty (the table is the operator guide's section 1):
+   each its own (`app.webhook_secret_file`). Each permission serves a feature, and a missing one leaves it empty (the table is in `docs/github.md`; in 2.3.1 and before, the operator guide's section 1):
    *Contents* and *Metadata* the catalogue, *Issues* `/issues`, *Pull requests*, *Checks* and *Commit statuses* `/pulls`. Tell
    them that the portal only reads (every permission *Read-only*) and that a later change must be accepted on each installation by an
    organisation owner (Organization settings, GitHub Apps, *Review request*). If they do without pull requests or issues, leave
    those permissions and events out and set `features: {pulls: false}` or `{issues: false}` (released after 2026-11-06; check the
-   operator guide of their version): the feature is then gone, not empty, and nothing warns. A token (fine-grained, public repositories read; or a
+   documents of their version): the feature is then gone, not empty, and nothing warns. A token (fine-grained, public repositories read; or a
    classic one without scopes) is fine to start.
    Walk them through the GitHub pages; they create it.
 3. **Secrets.** In a directory only root and UID 65532 read:
@@ -113,7 +116,7 @@ them with `sha256sum -c scp_<version>_checksums.txt --ignore-missing`, unpack.
 - Configuration changes apply at a restart; `config check` first, always. Roles (who sees private repositories, administrators)
   follow the configuration on every request.
 - **Upgrade**: read the release notes between the two versions (`gh release view <tag> -R Cantara/source-code-portal`) and the new
-  version's operator guide for renamed or new keys; `config check` with the new image; then change the image tag (or replace the
+  version's `docs/upgrading.md` and configuration reference for renamed or new keys; `config check` with the new image; then change the image tag (or replace the
   binary and the bundle together) and restart. The cache carries over or is rebuilt from GitHub. Published tags never move.
   Upgrading to 2.3.0: no key is required and the store's schema is unchanged, but every repository's build files and documents
   are read once more (new parser versions, so a busier rate limit for a while; from 2.3.1 at the start, before that within each
@@ -127,8 +130,8 @@ them with `sha256sum -c scp_<version>_checksums.txt --ignore-missing`, unpack.
 | Symptom | Look at |
 |---|---|
 | `config check` exits 2 | each problem names its key; unknown keys and unknown `SCP_*` variables are errors |
-| A repository should vanish from the portal but keep being read (it should have been archived on GitHub) | *Admin*, *Who sees what*: set it to *No one*, *Review and save*; it is shown nowhere, to anyone, and its events and data are kept, so choosing again brings it back whole (`docs/operator-guide.md` 2.11). `github.sources[].exclude` instead stops reading it |
-| A repository should be seen only by signed-in people, or kept from Google | *Admin*, *Who sees what*: *Signed in* hides it from the public (marked *Not public* for signed-in viewers); *Everyone* with the search switch off keeps it visible but out of `sitemap.xml` with noindex (`docs/operator-guide.md` 2.11) |
+| A repository should vanish from the portal but keep being read (it should have been archived on GitHub) | *Admin*, *Who sees what*: set it to *No one*, *Review and save*; it is shown nowhere, to anyone, and its events and data are kept, so choosing again brings it back whole (`docs/visibility.md`; in 2.3.1 and before, `docs/operator-guide.md` 2.11). `github.sources[].exclude` instead stops reading it |
+| A repository should be seen only by signed-in people, or kept from Google | *Admin*, *Who sees what*: *Signed in* hides it from the public (marked *Not public* for signed-in viewers); *Everyone* with the search switch off keeps it visible but out of `sitemap.xml` with noindex (`docs/visibility.md`; in 2.3.1 and before, `docs/operator-guide.md` 2.11) |
 | `/pulls` or `/issues` says the feature is off, or stays empty | *Admin*, *GitHub prerequisites* (or `/api/v1/status` warnings, the log's `prerequisites unmet`): the missing permissions and events and the installation; grant them in the App's *Permissions & events*, accept them on the installation, then check with `gh api /orgs/<org>/installations --jq '.installations[] \| {app_slug, permissions, events}'` |
 | `/readyz` stays 503 | `/api/v1/status` sources and warnings; the log for 401/403 (credential, App not installed, missing permission) |
 | GitHub's *Recent Deliveries* show failed deliveries or redeliveries | `/api/v1/status` `webhook.catchUps[].failed` by answer (`401`: the webhook secret differs, set `webhook.previous_secret_file` to the old one before rotating; `502`: a restart; `0`: no answer in time) and `webhook.answers` (`late`: answered after GitHub's 10 s); the catch-up passes every failed delivery on within about two minutes, so no hand redelivery is needed |

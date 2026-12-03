@@ -96,7 +96,7 @@ func TestPrerequisitesOfAToken(t *testing.T) {
 }
 
 // TestPrerequisitesDocumented keeps what the documentation says each feature needs of GitHub equal to internal/platform/prereq: the
-// operator guide's table row by row, and every permission and event named where operators set them up.
+// table of docs/github.md row by row, and every permission and event named where operators set them up.
 func TestPrerequisitesDocumented(t *testing.T) {
 	read := func(p string) string {
 		t.Helper()
@@ -106,11 +106,11 @@ func TestPrerequisitesDocumented(t *testing.T) {
 		}
 		return string(b)
 	}
-	guide := read("docs/operator-guide.md")
+	guide := read("docs/github.md")
 	_, table, ok := strings.Cut(guide, "<!-- prerequisites:")
 	table, _, ok2 := strings.Cut(table, "<!-- /prerequisites -->")
 	if !ok || !ok2 {
-		t.Fatal("docs/operator-guide.md: no prerequisites table between its markers")
+		t.Fatal("docs/github.md: no prerequisites table between its markers")
 	}
 	var rows [][]string
 	for _, line := range strings.Split(table, "\n") {
@@ -121,12 +121,12 @@ func TestPrerequisitesDocumented(t *testing.T) {
 		rows = append(rows, cells)
 	}
 	if len(rows) != len(prereq.Needs) {
-		t.Fatalf("the operator guide's table has %d rows, internal/platform/prereq %d features", len(rows), len(prereq.Needs))
+		t.Fatalf("the table of docs/github.md has %d rows, internal/platform/prereq %d features", len(rows), len(prereq.Needs))
 	}
 	for i, n := range prereq.Needs {
 		perms, events := strings.Join(names(n.Permissions, prereq.PermissionName), ", "), strings.Join(names(n.Events, prereq.EventName), ", ")
 		if len(rows[i]) != 3 || !strings.HasPrefix(rows[i][0], n.Title) || rows[i][1] != perms || rows[i][2] != events {
-			t.Errorf("operator guide row %d = %q; want %s | %s | %s", i+1, rows[i], n.Title, perms, events)
+			t.Errorf("docs/github.md row %d = %q; want %s | %s | %s", i+1, rows[i], n.Title, perms, events)
 		}
 	}
 	for _, p := range []string{"docs/production.md", "deploy/config.example.yaml", "plugins/scp/skills/run-scp/SKILL.md",

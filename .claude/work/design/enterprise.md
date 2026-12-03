@@ -226,7 +226,7 @@ name only where the request named it; a mutation that serves the full snapshot f
 repositories and Generate, paste and Link), the linked token's login, end and when the access was read, a warning 14 days before the
 end, GitHub's refusal in words; removing the token. A portal of another mode answers it with the not-found page (its tokens API is
 absent). The header's key icon leads to it, and the status banner (while there is no catalogue yet) and the empty dashboard say to link
-a token, all only when `/api/v1/rules` says `features.people` (the contract's switch for the mode). The operator guide's section 2.9 (the configuration, what each person does,
+a token, all only when `/api/v1/rules` says `features.people` (the contract's switch for the mode). `docs/enterprise.md` (the configuration, what each person does,
 access, network, rate limits), the plugin's reference and the Guide's paragraph describe the mode.
 
 Acceptance: `web/src/app/github.test.tsx` (a reader without a token reaches a linked one through the page; a refusal and an ending

@@ -39,7 +39,7 @@ repository holds `scp.yaml`, `theme/theme.css`, a logo and a favicon, and starts
 - A token a theme sets in plain `:root` also wins in dark mode (the theme comes later): the guide tells authors to use
   `:root:not(.dark)` and `.dark` (seen in the real-browser check).
 - The portal's colour tokens (`--background`, `--primary`, the activity, announcement and diff tokens, `--radius`) are the stable
-  surface of a theme: the operator guide lists them. A theme sets them in `:root` and `.dark`; it does not restyle components.
+  surface of a theme: `docs/theme.md` lists them. A theme sets them in `:root` and `.dark`; it does not restyle components.
 
 ## Not in this step (and why)
 

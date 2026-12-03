@@ -9,8 +9,11 @@ on:
   pull_request:
     paths:
       - "**"
-      # Documents, plans and the operators' plugin build nothing: a change of only these runs no CI.
+      # Documents, the documentation site (its own workflow, pages.yml), plans and the operators' plugin build nothing: a change of only
+      # these runs no CI.
       - "!docs/**"
+      - "!site/**"
+      - "!.github/workflows/pages.yml"
       - "!.claude/**"
       - "!plugins/**"
       - "!.claude-plugin/**"
@@ -20,7 +23,7 @@ on:
       - "!AGENTS.md"
       - "!LICENSE"
       # but the documents a test reads (cmd/scp TestPrerequisitesDocumented): they must agree with the code.
-      - "docs/operator-guide.md"
+      - "docs/github.md"
       - "docs/production.md"
       - "docs/security-model.md"
       - "plugins/scp/skills/run-scp/SKILL.md"
@@ -31,6 +34,8 @@ on:
       - "**"
       # The same as for a pull request. Documents, plans and the operators' plugin build nothing: a change of only these runs no CI.
       - "!docs/**"
+      - "!site/**"
+      - "!.github/workflows/pages.yml"
       - "!.claude/**"
       - "!plugins/**"
       - "!.claude-plugin/**"
@@ -40,7 +45,7 @@ on:
       - "!AGENTS.md"
       - "!LICENSE"
       # but the documents a test reads (cmd/scp TestPrerequisitesDocumented): they must agree with the code.
-      - "docs/operator-guide.md"
+      - "docs/github.md"
       - "docs/production.md"
       - "docs/security-model.md"
       - "plugins/scp/skills/run-scp/SKILL.md"

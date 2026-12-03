@@ -1,7 +1,7 @@
 # Deployment recipes
 
 Replace `<version>` with the release (for example `2.1.0`, without the `v`) and `scp.example.org` with the portal's address. The
-release's `docs/production.md` and the operator guide's section 3 are the reference.
+release's `docs/production.md` and `docs/running.md` (in 2.3.1 and before: the operator guide's section 3) are the reference.
 
 ## One host: Docker Compose and Caddy (the default)
 
@@ -145,7 +145,7 @@ claude mcp add --transport http scp https://portal.example.org/mcp --header "Aut
 
 `/mcp` refuses an `Origin` other than `server.public_url`'s: set the public URL when the proxy serves another host name.
 
-To show WebMCP in a browser, walk the operator through the operator guide's *Testing WebMCP in Chrome* (section 2.6): Chrome's flag
+To show WebMCP in a browser, walk the operator through *Testing WebMCP in Chrome* in `docs/agents.md` (in 2.3.1 and before: the operator guide's section 2.6): Chrome's flag
 `chrome://flags/#enable-webmcp-testing`, the *Model Context Tool Inspector* extension, and a Gemini API key from Google AI Studio,
 which stays in the extension. A badge of 0 means the flag is off or Chrome was not relaunched.
 
@@ -163,7 +163,7 @@ renews the session. An administrator arranges it like the dashboard; its layout 
 
 The owner's colours, logo and name come from `web.theme_dir` (`theme.css`, `logo.svg`, `favicon.svg`) and `web.product_name`, read at the
 start, without a build; their brand stays in the deployment's own repository, never in SCP's. Needs a release after v2.2.10 (the
-operator guide's section 2.7). [theme.md](theme.md) has what to ask, the layout, the tokens for light and dark, mounting and the checks.
+`docs/theme.md`; in 2.3.1 and before, the operator guide's section 2.7). [theme.md](theme.md) has what to ask, the layout, the tokens for light and dark, mounting and the checks.
 
 ## Announcements
 
