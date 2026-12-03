@@ -169,6 +169,7 @@ repository; a milestone's row and note arrive with the pull request that builds 
 | MR4 | Gradle (with its version catalog and lock file, nested builds), sbt and .NET (solutions, project files, central versions, `global.json`) read as modules with their dependencies and links; text readers count what they leave unresolved; a package per published Gradle subproject (`design/manifests.md`, P-135) | `TestGradle`, `TestSbt`, `TestDotnet`, `FuzzParsers`, `TestBuildFilesAgree`, packages `TestGradle` | built |
 | MR3 | Languages and the links between them (`design/manifests.md`, P-134): GitHub's languages per repository (the prerequisite *Languages*), `languages` on the summary, `lang:` and the shared language over them; typed links (UniFFI, Tauri, napi-rs, maturin, wasm-pack, contracts) from files alone; the runner; Swift packages and Xcode projects as modules | `TestBridges`, `TestContractsAndRunner`, `TestLanguages`, `TestLanguageFilter`, `TestPrerequisitesDocumented`, `e2e/modules.spec.ts` | built |
 | EN8 | Enterprise, the onboarding page, the operator guide, the plugin and the Guide | a person with no token reaches the portal in three steps | done |
+| DS1 | The documentation and its site (`design/docs-site.md`, P-154): `docs/` as one page per part with frontmatter, one home per fact; `site/`, a static site (Next.js export, krantho) with a landing page, published to GitHub Pages by `pages.yml` | the site builds, `node check-links.mjs` finds every link's page and heading, `TestPrerequisitesDocumented` reads `docs/github.md` | done |
 
 ## 5. How we work
 

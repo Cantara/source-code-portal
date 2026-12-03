@@ -29,6 +29,7 @@ What Source Code Portal is and how it is built. It describes only what is built;
 | `design/layout.md` | L1 to L4, built: the landing page of signals, layouts and the design mode, AI-assisted commits, the work that counts and Settings. |
 | `design/packages.md` | R1 to R4, built: published packages, one provider per package manager (Maven, npm, PyPI, Cargo, Go, Swift, NuGet, RubyGems, Packagist), the registries a build file names, configured private registries with their credentials, structured concurrency per job. |
 | `design/search.md` | Q1 to Q3, built: search over what the portal holds, an in-memory index of a segment per repository in the reader's view; no source code, no external store. |
+| `design/docs-site.md` | DS1, built: the documentation as one page per part in `docs/`, and `site/`, its static site on GitHub Pages. |
 | `history/` | Finished work: the M0..M11 plan and decision log, the earlier detailed design, the UI brief and screenshots. Not kept in sync. |
 
 New decisions go into `decisions.md` and the note they change, in the same commit as the code that follows them. A milestone's
