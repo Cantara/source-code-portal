@@ -131,7 +131,7 @@ func TestRenderBounds(t *testing.T) {
 }
 
 // lockDigest pins the pipeline output for renderCorpus. When it changes, bump pipelineVersion and set the new digest.
-const lockDigest = "037f4213d7d8a6ad522e087391759b148ec1254de167239130cd05d59eab3534"
+const lockDigest = "a7d80987f5abe6436d5d3b350911964ad32420d3b4715a710a68081f53b088da"
 
 // Front matter in a file with Windows line endings is front matter: its title, order and hidden are read and none of it is drawn.
 func TestFrontMatterWithCRLF(t *testing.T) {
@@ -161,6 +161,8 @@ var renderCorpus = []string{ //nolint:gochecknoglobals // test table
 	"[a](./b.md) [c](../README.md#x) ![i](i.png) <img src=\"j.png\" width=\"40\">\n",
 	"| a |\n|---|\n| 1 |\n\n- [ ] t\n\nx[^n]\n\n[^n]: y\n",
 	"<details><summary>s</summary>\n\nbody\n</details>\n",
+	"<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"d.png\"><img src=\"l.png\" alt=\"logo\"></picture>\n\n" +
+		"![x](a.png#gh-dark-mode-only) :tada: :octocat:\n",
 	"Euler $e^{i\\pi}+1=0$.\n\n$$\n\\int_0^1 x\\,dx\n$$\n\n```math\n\\frac{a}{b}\n```\n",
 }
 
@@ -181,4 +183,47 @@ func FuzzRender(f *testing.F) {
 			t.Fatalf("javascript: appeared from nowhere: %q", got.HTML)
 		}
 	})
+}
+
+// TestThemedImages: GitHub's two ways of a picture per theme, and emoji shortcodes.
+func TestThemedImages(t *testing.T) {
+	r := &pipeline{policy: safehtml.New()}
+	render := func(src string) string { return r.render("docs/x.md", []byte(src), testLinks("docs")).HTML.String() }
+	tests := []struct {
+		src      string
+		want     []string
+		mustNot  []string
+		pictures int
+	}{
+		{`<picture><source media="(prefers-color-scheme: dark)" srcset="dark.png 2x, dark1.png"><source media="(prefers-color-scheme: light)" srcset="light.png"><img src="fallback.png" alt="Logo" width="200"></picture>`,
+			[]string{`<img src="/images/acme/x/` + imageID(Image{Path: "docs/dark.png"}) + `" alt="Logo" width="200" class="md-dark-only"`,
+				`<img src="/images/acme/x/` + imageID(Image{Path: "docs/light.png"}) + `" alt="Logo" width="200" class="md-light-only"`},
+			[]string{"picture", "source", "srcset", "fallback"}, 2},
+		{`<picture><source media="(prefers-color-scheme:dark)" srcset="https://e.org/d.svg"><img src="l.png" alt="L"></picture>`,
+			[]string{`/images/acme/x/` + imageID(Image{URL: "https://e.org/d.svg"}) + `" alt="L" class="md-dark-only"`,
+				`/images/acme/x/` + imageID(Image{Path: "docs/l.png"}) + `" alt="L" class="md-light-only"`}, nil, 2},
+		{`<picture><source media="(min-width: 600px)" srcset="wide.png"><img src="narrow.png" alt="N"></picture>`,
+			[]string{imageID(Image{Path: "docs/narrow.png"})}, []string{"md-dark-only", "md-light-only", "wide"}, 1},
+		{"![Dark](https://e.org/a.png#gh-dark-mode-only)![Light](https://e.org/b.png#gh-light-mode-only)",
+			[]string{imageID(Image{URL: "https://e.org/a.png"}) + `" alt="Dark" loading="lazy" referrerpolicy="no-referrer" class="md-dark-only"`,
+				imageID(Image{URL: "https://e.org/b.png"}) + `" alt="Light" loading="lazy" referrerpolicy="no-referrer" class="md-light-only"`},
+			[]string{"gh-dark-mode-only"}, 2},
+		{"Done :tada: :+1: and :octocat:, `:tada:` in code, 10:30:45.", []string{"Done 🎉 👍 and", ":octocat:", "<code>:tada:</code>", "10:30:45"}, nil, 0},
+	}
+	for _, tc := range tests {
+		got := render(tc.src)
+		for _, w := range tc.want {
+			if !strings.Contains(got, w) {
+				t.Errorf("%s:\n got %s\nwant it to contain %s", tc.src, got, w)
+			}
+		}
+		for _, w := range tc.mustNot {
+			if strings.Contains(got, w) {
+				t.Errorf("%s: %s contains %s", tc.src, got, w)
+			}
+		}
+		if n := strings.Count(got, "<img"); n != tc.pictures {
+			t.Errorf("%s: %d images, want %d: %s", tc.src, n, tc.pictures, got)
+		}
+	}
 }

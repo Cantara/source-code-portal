@@ -18,6 +18,8 @@ import (
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
+	emoji "github.com/yuin/goldmark-emoji/v2"
+	"github.com/yuin/goldmark-emoji/v2/definition"
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
 	"github.com/yuin/goldmark/v2/parser"
@@ -35,7 +37,7 @@ import (
 
 // pipelineVersion is part of every stored document; a different value renders the stored source again. Bump it whenever the output
 // for the same input changes (TestPipelineLock).
-const pipelineVersion = 5
+const pipelineVersion = 6
 
 const (
 	maxDocBytes      = 512 << 10 // rendered; the rest is cut at a line boundary
@@ -219,12 +221,14 @@ func (r *pipeline) markdown(body []byte, l links) (safehtml.SafeHTML, string, st
 	defer formulas.close()
 	hl := &highlighter{deadline: deadline, math: formulas}
 	p := parser.New(
-		parser.WithExtensions(extension.NewGFMParser(), extension.NewFootnoteParser(), mathExtension{formulas}),
+		parser.WithExtensions(extension.NewGFMParser(), extension.NewFootnoteParser(), mathExtension{formulas},
+			emoji.NewParser(emoji.WithEmojis(definition.Github()))),
 		parser.WithAutoHeadingID(),
 		parser.WithASTTransformers(util.Prioritized[parser.ASTTransformer](alerts{}, 100)),
 	)
 	md := gmhtml.New(
-		gmhtml.WithExtensions(extension.NewGFMHTMLRenderer(), extension.NewFootnoteHTMLRenderer(), mathExtension{formulas}),
+		gmhtml.WithExtensions(extension.NewGFMHTMLRenderer(), extension.NewFootnoteHTMLRenderer(), mathExtension{formulas},
+			emoji.NewHTMLRenderer(emoji.WithRenderingMethod(emoji.Unicode))),
 		gmhtml.WithUnsafe(),
 		gmhtml.WithNodeRendererDecorator(ast.KindCodeBlock, func(gmhtml.NodeRenderer) gmhtml.NodeRenderer {
 			return renderer.NodeRendererFunc(hl.render)
@@ -351,76 +355,106 @@ type rewritten struct {
 // (images without a usable source become their alt text), and collects the first H1, the first paragraph and the h2/h3 headings. It
 // works on the HTML, so raw HTML in Markdown is treated like rendered Markdown.
 func rewrite(in []byte, l links) (rewritten, error) {
-	var out rewritten
-	var buf bytes.Buffer
+	w := rewriter{l: l}
 	z := xhtml.NewTokenizer(bytes.NewReader(in))
-	var capture *strings.Builder // text of the heading or paragraph being collected
-	var captureTag, captureID string
 	for {
 		tt := z.Next()
 		if tt == xhtml.ErrorToken {
 			if errors.Is(z.Err(), io.EOF) {
-				out.html = buf.Bytes()
-				return out, nil
+				w.out.html = w.buf.Bytes()
+				return w.out, nil
 			}
-			return out, z.Err()
+			return w.out, z.Err()
 		}
 		tok := z.Token()
 		switch tt {
 		case xhtml.CommentToken, xhtml.DoctypeToken:
 			continue
 		case xhtml.TextToken:
-			if capture != nil {
-				capture.WriteString(tok.Data)
+			if w.capture != nil {
+				w.capture.WriteString(tok.Data)
 			}
 		case xhtml.StartTagToken, xhtml.SelfClosingTagToken:
-			if l.notes {
-				switch tok.Data {
-				case "img":
-					buf.WriteString(html.EscapeString(attr(tok.Attr, "alt")))
-					continue
-				case "h1", "h2", "h3", "h4", "h5", "h6":
-					buf.WriteString("<p><strong>")
-					continue
-				}
-			}
-			as, keep := rewriteAttrs(tok.Data, tok.Attr, l)
-			if !keep {
-				if tok.Data == "img" {
-					buf.WriteString(html.EscapeString(attr(tok.Attr, "alt")))
-				}
+			if !w.start(&tok, tt == xhtml.StartTagToken) {
 				continue
-			}
-			tok.Attr = as
-			if capture == nil && tt == xhtml.StartTagToken && (tok.Data == "h1" && out.title == "" || tok.Data == "h2" || tok.Data == "h3" ||
-				tok.Data == "p" && out.description == "") {
-				capture, captureTag, captureID = &strings.Builder{}, tok.Data, attr(tok.Attr, "id")
 			}
 		case xhtml.EndTagToken:
-			if tok.Data == "source" || tok.Data == "picture" {
+			if !w.end(tok) {
 				continue
-			}
-			if l.notes && len(tok.Data) == 2 && tok.Data[0] == 'h' && tok.Data[1] >= '1' && tok.Data[1] <= '6' {
-				buf.WriteString("</strong></p>")
-				continue
-			}
-			if capture != nil && tok.Data == captureTag {
-				t := untrusted.Text(capture.String(), maxTOCText+1)
-				switch captureTag {
-				case "h1":
-					out.title = untrusted.Text(t, maxTitle)
-				case "p":
-					out.description = untrusted.Text(capture.String(), maxDescription)
-				default:
-					if captureID != "" && t != "" {
-						out.toc = append(out.toc, Heading{Level: int(captureTag[1] - '0'), ID: captureID, Text: untrusted.Text(t, maxTOCText)})
-					}
-				}
-				capture = nil
 			}
 		}
-		buf.WriteString(tok.String())
+		w.buf.WriteString(tok.String())
 	}
+}
+
+// rewriter is rewrite's state over the tokens of one document.
+type rewriter struct {
+	l       links
+	out     rewritten
+	buf     bytes.Buffer
+	capture *strings.Builder // text of the heading or paragraph being collected
+	tag, id string           // the collected element's tag and id
+	pic     *picture         // the <picture> being read: its sources for the dark and light themes
+}
+
+// start rewrites a start tag in place, and reports whether it is written.
+func (w *rewriter) start(tok *xhtml.Token, opens bool) bool {
+	if w.l.notes {
+		switch tok.Data {
+		case "img":
+			w.buf.WriteString(html.EscapeString(attr(tok.Attr, "alt")))
+			return false
+		case "h1", "h2", "h3", "h4", "h5", "h6":
+			w.buf.WriteString("<p><strong>")
+			return false
+		}
+	}
+	if pictureTag(&w.pic, tok, &w.buf, w.l) {
+		return false
+	}
+	as, keep := rewriteAttrs(tok.Data, tok.Attr, w.l)
+	if !keep {
+		if tok.Data == "img" {
+			w.buf.WriteString(html.EscapeString(attr(tok.Attr, "alt")))
+		}
+		return false
+	}
+	tok.Attr = as
+	if w.capture == nil && opens && (tok.Data == "h1" && w.out.title == "" || tok.Data == "h2" || tok.Data == "h3" ||
+		tok.Data == "p" && w.out.description == "") {
+		w.capture, w.tag, w.id = &strings.Builder{}, tok.Data, attr(tok.Attr, "id")
+	}
+	return true
+}
+
+// end handles an end tag: the collected heading or paragraph ends; it reports whether the tag is written.
+func (w *rewriter) end(tok xhtml.Token) bool {
+	switch {
+	case tok.Data == "picture":
+		w.pic = nil
+		return false
+	case tok.Data == "source":
+		return false
+	case w.l.notes && len(tok.Data) == 2 && tok.Data[0] == 'h' && tok.Data[1] >= '1' && tok.Data[1] <= '6':
+		w.buf.WriteString("</strong></p>")
+		return false
+	}
+	if w.capture == nil || tok.Data != w.tag {
+		return true
+	}
+	t := untrusted.Text(w.capture.String(), maxTOCText+1)
+	switch w.tag {
+	case "h1":
+		w.out.title = untrusted.Text(t, maxTitle)
+	case "p":
+		w.out.description = untrusted.Text(w.capture.String(), maxDescription)
+	default:
+		if w.id != "" && t != "" {
+			w.out.toc = append(w.out.toc, Heading{Level: int(w.tag[1] - '0'), ID: w.id, Text: untrusted.Text(t, maxTOCText)})
+		}
+	}
+	w.capture = nil
+	return true
 }
 
 func attr(as []xhtml.Attribute, key string) string {
@@ -443,7 +477,7 @@ func rewriteAttrs(tag string, as []xhtml.Attribute, l links) ([]xhtml.Attribute,
 		}
 	}
 	out := as[:0:0]
-	external := false
+	external, marked := false, ""
 	for _, a := range as {
 		switch a.Key {
 		case "name", "srcset", "rel", "loading", "referrerpolicy":
@@ -463,6 +497,7 @@ func rewriteAttrs(tag string, as []xhtml.Attribute, l links) ([]xhtml.Attribute,
 			if tag != "img" {
 				continue
 			}
+			marked = themeMark(a.Val)
 			if a.Val = l.image(a.Val); a.Val == "" {
 				return nil, false
 			}
@@ -477,6 +512,9 @@ func rewriteAttrs(tag string, as []xhtml.Attribute, l links) ([]xhtml.Attribute,
 			out = append(out, xhtml.Attribute{Key: "alt"})
 		}
 		out = append(out, xhtml.Attribute{Key: "loading", Val: "lazy"}, xhtml.Attribute{Key: "referrerpolicy", Val: "no-referrer"})
+		if marked != "" {
+			out = withClass(out, marked)
+		}
 	case tag == "a" && external:
 		out = append(out, xhtml.Attribute{Key: "rel", Val: "noopener noreferrer nofollow ugc"})
 	}
@@ -538,6 +576,7 @@ func (l links) image(src string) string {
 	case err != nil || src == "":
 		return ""
 	case u.Scheme == "https" && u.Host != "":
+		u.Fragment, u.RawFragment = "", ""
 		img.URL = u.String()
 	case u.Scheme != "" || u.Host != "":
 		return ""
@@ -591,3 +630,79 @@ func (l links) resolve(p string) (string, bool, bool) {
 }
 
 func escapePath(p string) string { return (&url.URL{Path: p}).EscapedPath() }
+
+// picture is what a <picture> says of its pictures for the two themes: the first address of the srcset of its sources whose media
+// asks for prefers-color-scheme dark or light (GitHub's way of a picture per theme).
+type picture struct{ dark, light string }
+
+func (p *picture) read(as []xhtml.Attribute) {
+	if p == nil {
+		return
+	}
+	media := strings.ToLower(strings.ReplaceAll(attr(as, "media"), " ", ""))
+	first, _, _ := strings.Cut(strings.TrimSpace(attr(as, "srcset")), ",")
+	src, _, _ := strings.Cut(strings.TrimSpace(first), " ")
+	switch {
+	case src == "":
+	case strings.Contains(media, "prefers-color-scheme:dark") && p.dark == "":
+		p.dark = src
+	case strings.Contains(media, "prefers-color-scheme:light") && p.light == "":
+		p.light = src
+	}
+}
+
+// pictureTag handles the tags a <picture> is made of, and reports whether it took the token: a picture's start and its sources are
+// read into pic; its img, when a source is for the dark theme, is written first as the dark theme's picture, then becomes the light
+// theme's (the light source, else the img itself), each shown in its theme only.
+func pictureTag(pic **picture, tok *xhtml.Token, buf *bytes.Buffer, l links) bool {
+	switch {
+	case tok.Data == "picture":
+		*pic = &picture{}
+		return true
+	case tok.Data == "source":
+		(*pic).read(tok.Attr)
+		return true
+	case tok.Data == "img" && *pic != nil && (*pic).dark != "":
+		if as, keep := rewriteAttrs("img", themedImage(tok.Attr, (*pic).dark, "md-dark-only"), l); keep {
+			buf.WriteString((&xhtml.Token{Type: xhtml.StartTagToken, Data: "img", Attr: as}).String())
+		}
+		tok.Attr = themedImage(tok.Attr, (*pic).light, "md-light-only")
+	}
+	return false
+}
+
+// themedImage is an img's attributes with src (when given) and the class that shows it in one theme only.
+func themedImage(as []xhtml.Attribute, src, class string) []xhtml.Attribute {
+	out := make([]xhtml.Attribute, 0, len(as)+1)
+	for _, a := range as {
+		if a.Key == "src" && src != "" {
+			a.Val = src
+		}
+		out = append(out, a)
+	}
+	return withClass(out, class)
+}
+
+// themeMark is the class GitHub's address markers ask for: an image shown in the dark or the light theme only.
+func themeMark(src string) string {
+	switch {
+	case strings.HasSuffix(src, "#gh-dark-mode-only"):
+		return "md-dark-only"
+	case strings.HasSuffix(src, "#gh-light-mode-only"):
+		return "md-light-only"
+	}
+	return ""
+}
+
+// withClass adds a class to the attributes, to the class attribute there is or to a new one.
+func withClass(as []xhtml.Attribute, class string) []xhtml.Attribute {
+	for i, a := range as {
+		if a.Key == "class" {
+			if !slices.Contains(strings.Fields(a.Val), class) {
+				as[i].Val = strings.TrimSpace(a.Val + " " + class)
+			}
+			return as
+		}
+	}
+	return append(as, xhtml.Attribute{Key: "class", Val: class})
+}

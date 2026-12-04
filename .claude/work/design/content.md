@@ -23,7 +23,7 @@ Status: as built. Binding order: ../plan.md > this note.
 - bluemonday behind `safehtml.Policy.Sanitize`; `Sanitize` and `Text` are the only constructors of `SafeHTML`: the type proves sanitisation.
 - Stored HTML is untrusted bytes; it is sanitised again at publish: the cache cannot inject script.
 - Heading and author ids are prefixed `doc-`; `name` attributes are removed: document ids stay apart from the page's own.
-- `pipelineVersion` (5) and `safehtml.PolicyVersion` (3) are stored with every document; a different value renders the stored source
+- `pipelineVersion` (6) and `safehtml.PolicyVersion` (4) are stored with every document; a different value renders the stored source
   again. `TestPipelineLock` fails until the version is bumped when output changes.
 - A linear shape guard runs before goldmark (nesting 64, one inline stream 40 KiB, sum of squared stream lengths 2e9); a document that
   fails it renders as text: rendering time stays linear in input size.
@@ -43,7 +43,7 @@ type SafeHTML struct{ s string }                       // zero value = empty; St
 func New() *Policy                                     // the one policy, shared
 func (p *Policy) Sanitize(b []byte) (SafeHTML, error)  // only constructor from HTML; input cap 8 MiB
 func Text(s string) SafeHTML                           // escaped text in one <pre>
-const PolicyVersion = 3
+const PolicyVersion = 4
 
 // internal/platform/snapshot (shared value types)
 type Commit struct{ SHA, Subject, AuthorName, AuthorLogin, URL string; CommittedAt time.Time }
@@ -127,6 +127,13 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     (`TestStylesheet`) and the cell padding the page's reset removes. The sanitiser (policy 3) allows the MathML Core elements but
     `maction`, `mglyph`, `malignmark` and `annotation-xml`, whose content it drops, and the presentation attributes with fixed value
     forms (colours as hex).
+19. Pictures and emoji (P-157): `rewrite` (`rewriter`, `pictureTag`) reads a `<picture>`'s `<source>`s; when one's `media` asks
+    for `prefers-color-scheme: dark`, the first address of its `srcset` is written as an `<img class="md-dark-only">` before the
+    picture's `<img>`, which becomes `md-light-only` with the light source's address when there is one (`themedImage`); other
+    sources are dropped. An image address ending in `#gh-dark-mode-only` or `#gh-light-mode-only` gets the class (`themeMark`), and
+    the marker is not part of the fetched URL. `docs.css` hides `md-light-only` under `html.dark` and `md-dark-only` otherwise, so the
+    portal's theme decides, not the system's. Emoji shortcodes: `goldmark-emoji` with GitHub's table, written as the characters;
+    one without a character (`:octocat:`) stays its shortcode.
 
 ### Commits
 1. Job `commits` per repository: TTL 2 h (safety net), plus `EventPush`.

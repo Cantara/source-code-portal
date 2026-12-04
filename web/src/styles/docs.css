@@ -137,3 +137,10 @@
   flex: 1;
   height: auto;
 }
+
+/* A picture for one theme (GitHub's <picture> with prefers-color-scheme, and its #gh-dark-mode-only and #gh-light-mode-only
+ * markers): shown in the portal's theme, which a reader may set apart from the system's. */
+html.dark .md-light-only,
+html:not(.dark) .md-dark-only {
+  display: none;
+}
