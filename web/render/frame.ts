@@ -152,7 +152,7 @@ zoomBar.addEventListener("click", (e) => {
   else if (b?.dataset.zoom === "full") post({ scp: "full" }) // expand or close: the page opens the dialog
 })
 
-// A wheel zooms with Ctrl or ⌘ (and a trackpad's pinch, which browsers send so), or in full screen; otherwise the page scrolls.
+// A wheel zooms with Ctrl or ⌘ (and a trackpad's pinch, which browsers send so), or expanded; otherwise the page scrolls.
 view.addEventListener(
   "wheel",
   (e) => {

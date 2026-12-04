@@ -203,9 +203,12 @@ export default function Diagram({ block }: { block: Block }) {
     if (ready && box.current) send({ scp: "render", kind, source, theme: themeOf(box.current, dark) })
   }, [ready, dark, kind, source, send])
 
-  // The frame fills what it is given while expanded, full screen or not.
+  // The frame fills what it is given while expanded, full screen or not; told only once the dialog has opened.
+  const opened = useRef(false)
   useEffect(() => {
-    if (ready) send({ scp: "mode", full: open })
+    if (!ready || (!open && !opened.current)) return
+    opened.current = true
+    send({ scp: "mode", full: open })
   }, [ready, open, send])
 
   useEffect(() => {

@@ -147,6 +147,20 @@ html.diagram-open {
   border-radius: 0.75rem;
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
 }
+/* An ancestor with a transform, a filter, a backdrop filter (a .panel's blur), containment or a stacking context of its own would hold
+ * the fixed dialog inside itself, under the sticky header, faded with a list's placeholder: none of that while it is open. */
+html.diagram-open :has(.diagram-modal) {
+  transform: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+  container-type: normal !important;
+  will-change: auto !important;
+  opacity: 1 !important;
+  isolation: auto !important;
+  z-index: auto !important;
+}
 .diagram.diagram-modal iframe,
 .diagram:fullscreen iframe {
   flex: 1;

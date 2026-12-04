@@ -108,3 +108,25 @@ test("reset zoom shows only once zoomed", async ({ page }) => {
   await graph.getByRole("button", { name: "Reset zoom" }).click()
   await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeHidden()
 })
+
+test("expand covers the screen from inside a panel too: a graph in release notes on /releases", async ({ page }) => {
+  // a .panel's backdrop blur would otherwise hold the fixed dialog inside the list
+  await page.goto("/releases")
+  const notes = page.getByRole("list", { name: "Releases" }).locator(":scope > li").first().locator("details")
+  await notes.getByText("Release notes", { exact: true }).click()
+  const figure = notes.locator("figure.diagram")
+  await figure.scrollIntoViewIfNeeded()
+  await expect(page.frameLocator('iframe[title="Graphviz graph"]').locator("svg").first()).toContainText("core")
+  await figure.getByRole("button", { name: "Expand" }).click()
+  const dialog = page.getByRole("dialog", { name: "Graphviz graph" })
+  await expect(dialog).toBeVisible()
+  const box = await dialog.boundingBox()
+  const size = page.viewportSize()
+  expect(box && size && box.x <= 24 && box.y <= 24 && box.width >= size.width - 48 && box.height >= size.height - 48).toBe(true)
+  await expect(dialog).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, 40)?.closest("figure.diagram-modal") !== null)).toBe(
+    true,
+  ) // over the header
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
