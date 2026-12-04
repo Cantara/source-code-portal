@@ -1,0 +1,830 @@
+/* Formulas (MathML from Temml through internal/lib/texmath): Temml 0.14.0's Temml-Local.css, MIT (internal/lib/texmath/LICENSE.temml),
+ * without its font (the bundle has none: the system's math font draws), the rules that only set that font, and \cancelto's arrow (a
+ * data: picture the pages' policy blocks). Equation numbers count per document. Formulas that fail stay their source (md-math-error). */
+math {
+  font-family: "Cambria Math", "STIXTwoMath-Regular", "NotoSansMath-Regular", math;
+  font-style: normal;
+  font-weight: normal;
+  line-height: normal;
+  font-size-adjust: none;
+  text-indent: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  word-wrap: normal;
+  direction: ltr;
+  /* Prevent Firefox from omitting the dot on i or j. */
+  font-feature-settings: "dtls" off;
+}
+
+math * {
+  border-color: currentColor;
+}
+
+/* display: block is necessary in Firefox and Safari.
+ * Not in Chromium, which recognizes display: "block math" written inline. */
+math.tml-display {
+  display: block;
+  width: 100%;
+}
+
+*.mathcal {
+  /* NotoSans */
+  font-feature-settings: "ss01";
+}
+
+/* Cramped superscripts in WebKit */
+mfrac > :nth-child(2),
+msqrt,
+mover > :first-child {
+  math-shift: compact;
+}
+
+.menclose {
+  display: inline-block;
+  position: relative;
+  padding: 0.5ex 0ex;
+}
+
+@supports (-moz-appearance: none) {
+  /* \vec w/o italic correction for Firefox */
+  .tml-vec {
+    transform: scale(0.75);
+  }
+  /* Fix \cancelto in Firefox */
+  .ff-narrow {
+    width: 0em;
+  }
+  .ff-nudge-left {
+    margin-left: -0.2em;
+  }
+  /* Squash hidden mrows in \bordermatrix. Messes with centering, but necessary to squash. */
+  .ff-squash mtd {
+    display: block;
+    height: 0;
+  }
+}
+
+@supports (not (-moz-appearance: none)) {
+  /* Chromium and WebKit */
+  /* prime vertical alignment */
+  /* Italic correction on superscripts */
+  .tml-sml-pad {
+    padding-left: 0.05em;
+  }
+  .tml-med-pad {
+    padding-left: 0.1em;
+  }
+  .tml-lrg-pad {
+    padding-left: 0.15em;
+  }
+}
+
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  /* WebKit vertical & italic correction on accents */
+  .wbk-acc {
+    /* lower by x-height distance */
+    transform: translate(0em, 0.431em);
+  }
+  .wbk-sml {
+    transform: translate(0.07em, 0);
+  }
+  .wbk-sml-acc {
+    transform: translate(0.07em, 0.431em);
+  }
+  .wbk-sml-vec {
+    transform: scale(0.75) translate(0.07em, 0);
+  }
+  .wbk-med {
+    transform: translate(0.14em, 0);
+  }
+  .wbk-med-acc {
+    transform: translate(0.14em, 0.431em);
+  }
+  .wbk-med-vec {
+    transform: scale(0.75) translate(0.14em, 0);
+  }
+  .wbk-lrg {
+    transform: translate(0.21em, 0);
+  }
+  .wbk-lrg-acc {
+    transform: translate(0.21em, 0.431em);
+  }
+  .wbk-lrg-vec {
+    transform: scale(0.75) translate(0.21em, 0);
+  }
+}
+
+/* \cancel & \phase use background images. Get them to print. */
+menclose {
+  -webkit-print-color-adjust: exact; /* Chrome & Edge */
+  print-color-adjust: exact;
+}
+
+/* Array cell justification in Firefox & WebKit */
+.tml-right {
+  text-align: right;
+}
+.tml-left {
+  text-align: left;
+}
+
+/* For CD labels that grow to the left in Firefox and WebKit */
+.tml-shift-left {
+  margin-left: -200%;
+}
+
+/* Styles for Chromium only */
+@supports (not (-webkit-backdrop-filter: blur(1px))) and (not (-moz-appearance: none)) {
+  /* Italic correction on accents */
+  .chr-sml {
+    transform: translate(0.07em, 0);
+  }
+  .chr-sml-vec {
+    transform: scale(0.75) translate(0.07em, 0);
+  }
+  .chr-med {
+    transform: translate(0.14em, 0);
+  }
+  .chr-med-vec {
+    transform: scale(0.75) translate(0.14em, 0);
+  }
+  .chr-lrg {
+    transform: translate(0.21em, 0);
+  }
+  .chr-lrg-vec {
+    transform: scale(0.75) translate(0.21em, 0);
+  }
+
+  /* For CD labels that grow to the left */
+  .tml-shift-left {
+    margin-left: -100%;
+  }
+
+  /* MathML Core & Chromium do not support the MathML 3.0 element <menclose> attributes. */
+  /* So use styles. */
+  menclose {
+    position: relative;
+    padding: 0.5ex 0ex;
+  }
+
+  .tml-overline {
+    padding: 0.1em 0 0 0;
+    border-top: 0.065em solid;
+  }
+
+  .tml-underline {
+    padding: 0 0 0.1em 0;
+    border-bottom: 0.065em solid;
+  }
+
+  .tml-cancel {
+    display: inline-block;
+    position: absolute;
+    left: 0.5px;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: currentColor;
+  }
+  .upstrike {
+    clip-path: polygon(0.05em 100%, 0em calc(100% - 0.05em), calc(100% - 0.05em) 0em, 100% 0.05em);
+  }
+  .downstrike {
+    clip-path: polygon(0em 0.05em, 0.05em 0em, 100% calc(100% - 0.05em), calc(100% - 0.05em) 100%);
+  }
+  .sout {
+    clip-path: polygon(0em calc(55% + 0.0333em), 0em calc(55% - 0.0333em), 100% calc(55% - 0.0333em), 100% calc(55% + 0.0333em));
+  }
+  .tml-xcancel {
+    clip-path: polygon(
+      0.05em 0em,
+      0em 0.05em,
+      calc(50% - 0.05em) 50%,
+      0em calc(100% - 0.05em),
+      0.05em 100%,
+      50% calc(50% + 0.05em),
+      calc(100% - 0.05em) 100%,
+      100% calc(100% - 0.05em),
+      calc(50% + 0.05em) 50%,
+      100% 0.05em,
+      calc(100% - 0.05em) 0%,
+      50% calc(50% - 0.05em)
+    );
+  }
+
+  .longdiv-top {
+    border-top: 0.067em solid;
+    padding: 0.1em 0.2em 0.2em 0.433em;
+  }
+  .longdiv-arc {
+    position: absolute;
+    top: 0;
+    bottom: 0.1em;
+    left: -0.4em;
+    width: 0.7em;
+    border: 0.067em solid;
+    transform: translateY(-0.067em);
+    border-radius: 70%;
+    clip-path: inset(0 0 0 0.4em);
+    box-sizing: border-box;
+  }
+  .menclose {
+    display: inline-block;
+    text-align: left;
+    position: relative;
+  }
+
+  .phasor-bottom {
+    border-bottom: 0.067em solid;
+    padding: 0.2em 0.2em 0.1em 0.6em;
+  }
+  .phasor-angle {
+    display: inline-block;
+    position: absolute;
+    left: 0.5px;
+    bottom: -0.04em;
+    height: 100%;
+    aspect-ratio: 0.5;
+    background-color: currentColor;
+    clip-path: polygon(0.05em 100%, 0em calc(100% - 0.05em), calc(100% - 0.05em) 0em, 100% 0.05em);
+  }
+
+  .tml-fbox {
+    padding: 3pt;
+    border: 1px solid;
+  }
+
+  .circle-pad {
+    padding: 0.267em;
+  }
+  .textcircle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    border: 0.067em solid;
+    border-radius: 50%;
+  }
+
+  .actuarial {
+    padding: 0.03889em 0.03889em 0 0.03889em;
+    border-width: 0.08em 0.08em 0em 0em;
+    border-style: solid;
+    margin-right: 0.03889em;
+  }
+
+  /* Stretch \widetilde */
+  .tml-tilde-2 {
+    transform: scale(2, 1.1);
+  }
+  .tml-tilde-3 {
+    transform: scale(3, 1.1);
+  }
+  .tml-tilde-4 {
+    transform: scale(4, 1.1);
+  }
+  /* Stretch \widehat */
+  .tml-hat-1 {
+    transform: scale(1.9, 1);
+  }
+  .tml-hat-2 {
+    transform: scale(3.9, 1);
+  }
+  .tml-hat-3 {
+    transform: scale(5.8, 1);
+  }
+  .tml-hat-4 {
+    transform: scale(7.8, 1);
+  }
+
+  /* set array cell justification */
+  .tml-right {
+    text-align: -webkit-right;
+  }
+  .tml-left {
+    text-align: -webkit-left;
+  }
+}
+
+.special-fraction {
+  font-family: "STIX TWO", "Times New Roman", Times, Tinos, serif;
+}
+
+/* flex-wrap for line-breaking in Chromium */
+math {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+math > mrow {
+  padding: 0.5ex 0ex;
+}
+
+/* Default mtd top padding is 0.5ex per MathML-Core and user-agent CSS */
+/* We adjust for jot and small */
+mtable.tml-jot > mtr > mtd {
+  padding-top: 0.7ex;
+  padding-bottom: 0.7ex;
+}
+mtable.tml-small mtd {
+  padding-top: 0.35ex;
+  padding-bottom: 0.35ex;
+}
+
+/* Firefox */
+@-moz-document url-prefix() {
+  /* Avoid flex-wrap */
+  math {
+    display: inline;
+  }
+  math > mrow {
+    padding: 0;
+  }
+  /* Adjust Firefox spacing between array rows */
+  mtd,
+  mtable.tml-small mtd {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  mtable.tml-jot > mtr > mtd {
+    padding-top: 0.2ex;
+    padding-bottom: 0.2ex;
+  }
+}
+
+/* AMS environment auto-numbering via CSS counter. */
+.tml-eqn::before {
+  counter-increment: tmlEqnNo;
+  content: "(" counter(tmlEqnNo) ")";
+}
+
+.doc {
+  counter-reset: tmlEqnNo;
+}
+
+.doc .md-math-error {
+  color: var(--danger-fg);
+}
+.doc pre.md-math-error,
+.doc pre.md-math-skipped {
+  white-space: pre-wrap;
+}
+.doc math[display="block"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 0 0 1em;
+}
+
+/* The inline styles Temml writes, as classes (internal/lib/texmath/styles.go; the pages forbid style attributes). */
+.doc math[display="block"] {
+  display: block math;
+}
+/* MathML Core's cell padding, which the page's reset (Tailwind's preflight) sets to 0; Temml's classes still win. */
+:where(.doc) mtd {
+  padding: 0.5ex 0.4em;
+}
+.tml-box {
+  border: 0.0667em solid;
+}
+.tml-pad-box {
+  padding: 3pt;
+}
+.tml-pad-color {
+  padding: 0.3em;
+}
+.tml-bt-double {
+  border-top: 0.15em double;
+}
+.tml-bt-solid {
+  border-top: 0.06em solid;
+}
+.tml-bt-dashed {
+  border-top: 0.06em dashed;
+}
+.tml-bb-double {
+  border-bottom: 0.15em double;
+}
+.tml-bb-solid {
+  border-bottom: 0.06em solid;
+}
+.tml-bb-dashed {
+  border-bottom: 0.06em dashed;
+}
+.tml-bl-double {
+  border-left: 0.15em double;
+}
+.tml-bl-solid {
+  border-left: 0.06em solid;
+}
+.tml-bl-dashed {
+  border-left: 0.06em dashed;
+}
+.tml-br-double {
+  border-right: 0.15em double;
+}
+.tml-br-solid {
+  border-right: 0.06em solid;
+}
+.tml-br-dashed {
+  border-right: 0.06em dashed;
+}
+.tml-center {
+  text-align: center;
+}
+.tml-bold {
+  font-weight: bold;
+}
+.tml-depth-0 {
+  math-depth: 0;
+}
+.tml-depth-2 {
+  math-depth: 2;
+}
+.tml-pre-line {
+  white-space: pre-line;
+}
+.tml-flip {
+  transform: scaleX(-1);
+}
+.tml-w-100 {
+  width: 100%;
+}
+.tml-w-90 {
+  width: 90%;
+}
+.tml-w-7 {
+  width: 7.5%;
+}
+.tml-pl-0 {
+  padding-left: 0;
+}
+.tml-pl-1 {
+  padding-left: 0.1em;
+}
+.tml-pl-2 {
+  padding-left: 0.2em;
+}
+.tml-pl-3 {
+  padding-left: 0.3em;
+}
+.tml-pl-4 {
+  padding-left: 0.4em;
+}
+.tml-pl-5 {
+  padding-left: 0.5em;
+}
+.tml-pl-6 {
+  padding-left: 0.6em;
+}
+.tml-pl-7 {
+  padding-left: 0.7em;
+}
+.tml-pl-8 {
+  padding-left: 0.8em;
+}
+.tml-pl-9 {
+  padding-left: 0.9em;
+}
+.tml-pl-10 {
+  padding-left: 1em;
+}
+.tml-pl-11 {
+  padding-left: 1.1em;
+}
+.tml-pl-12 {
+  padding-left: 1.2em;
+}
+.tml-pl-13 {
+  padding-left: 1.3em;
+}
+.tml-pl-14 {
+  padding-left: 1.4em;
+}
+.tml-pl-15 {
+  padding-left: 1.5em;
+}
+.tml-pl-16 {
+  padding-left: 1.6em;
+}
+.tml-pl-17 {
+  padding-left: 1.7em;
+}
+.tml-pl-18 {
+  padding-left: 1.8em;
+}
+.tml-pl-19 {
+  padding-left: 1.9em;
+}
+.tml-pl-20 {
+  padding-left: 2em;
+}
+.tml-pl-21 {
+  padding-left: 2.1em;
+}
+.tml-pl-22 {
+  padding-left: 2.2em;
+}
+.tml-pl-23 {
+  padding-left: 2.3em;
+}
+.tml-pl-24 {
+  padding-left: 2.4em;
+}
+.tml-pl-25 {
+  padding-left: 2.5em;
+}
+.tml-pl-26 {
+  padding-left: 2.6em;
+}
+.tml-pl-27 {
+  padding-left: 2.7em;
+}
+.tml-pl-28 {
+  padding-left: 2.8em;
+}
+.tml-pl-29 {
+  padding-left: 2.9em;
+}
+.tml-pl-30 {
+  padding-left: 3em;
+}
+.tml-pr-0 {
+  padding-right: 0;
+}
+.tml-pr-1 {
+  padding-right: 0.1em;
+}
+.tml-pr-2 {
+  padding-right: 0.2em;
+}
+.tml-pr-3 {
+  padding-right: 0.3em;
+}
+.tml-pr-4 {
+  padding-right: 0.4em;
+}
+.tml-pr-5 {
+  padding-right: 0.5em;
+}
+.tml-pr-6 {
+  padding-right: 0.6em;
+}
+.tml-pr-7 {
+  padding-right: 0.7em;
+}
+.tml-pr-8 {
+  padding-right: 0.8em;
+}
+.tml-pr-9 {
+  padding-right: 0.9em;
+}
+.tml-pr-10 {
+  padding-right: 1em;
+}
+.tml-pr-11 {
+  padding-right: 1.1em;
+}
+.tml-pr-12 {
+  padding-right: 1.2em;
+}
+.tml-pr-13 {
+  padding-right: 1.3em;
+}
+.tml-pr-14 {
+  padding-right: 1.4em;
+}
+.tml-pr-15 {
+  padding-right: 1.5em;
+}
+.tml-pr-16 {
+  padding-right: 1.6em;
+}
+.tml-pr-17 {
+  padding-right: 1.7em;
+}
+.tml-pr-18 {
+  padding-right: 1.8em;
+}
+.tml-pr-19 {
+  padding-right: 1.9em;
+}
+.tml-pr-20 {
+  padding-right: 2em;
+}
+.tml-pr-21 {
+  padding-right: 2.1em;
+}
+.tml-pr-22 {
+  padding-right: 2.2em;
+}
+.tml-pr-23 {
+  padding-right: 2.3em;
+}
+.tml-pr-24 {
+  padding-right: 2.4em;
+}
+.tml-pr-25 {
+  padding-right: 2.5em;
+}
+.tml-pr-26 {
+  padding-right: 2.6em;
+}
+.tml-pr-27 {
+  padding-right: 2.7em;
+}
+.tml-pr-28 {
+  padding-right: 2.8em;
+}
+.tml-pr-29 {
+  padding-right: 2.9em;
+}
+.tml-pr-30 {
+  padding-right: 3em;
+}
+.tml-pt-0 {
+  padding-top: 0;
+}
+.tml-pt-1 {
+  padding-top: 0.1em;
+}
+.tml-pt-2 {
+  padding-top: 0.2em;
+}
+.tml-pt-3 {
+  padding-top: 0.3em;
+}
+.tml-pt-4 {
+  padding-top: 0.4em;
+}
+.tml-pt-5 {
+  padding-top: 0.5em;
+}
+.tml-pt-6 {
+  padding-top: 0.6em;
+}
+.tml-pt-7 {
+  padding-top: 0.7em;
+}
+.tml-pt-8 {
+  padding-top: 0.8em;
+}
+.tml-pt-9 {
+  padding-top: 0.9em;
+}
+.tml-pt-10 {
+  padding-top: 1em;
+}
+.tml-pt-11 {
+  padding-top: 1.1em;
+}
+.tml-pt-12 {
+  padding-top: 1.2em;
+}
+.tml-pt-13 {
+  padding-top: 1.3em;
+}
+.tml-pt-14 {
+  padding-top: 1.4em;
+}
+.tml-pt-15 {
+  padding-top: 1.5em;
+}
+.tml-pt-16 {
+  padding-top: 1.6em;
+}
+.tml-pt-17 {
+  padding-top: 1.7em;
+}
+.tml-pt-18 {
+  padding-top: 1.8em;
+}
+.tml-pt-19 {
+  padding-top: 1.9em;
+}
+.tml-pt-20 {
+  padding-top: 2em;
+}
+.tml-pt-21 {
+  padding-top: 2.1em;
+}
+.tml-pt-22 {
+  padding-top: 2.2em;
+}
+.tml-pt-23 {
+  padding-top: 2.3em;
+}
+.tml-pt-24 {
+  padding-top: 2.4em;
+}
+.tml-pt-25 {
+  padding-top: 2.5em;
+}
+.tml-pt-26 {
+  padding-top: 2.6em;
+}
+.tml-pt-27 {
+  padding-top: 2.7em;
+}
+.tml-pt-28 {
+  padding-top: 2.8em;
+}
+.tml-pt-29 {
+  padding-top: 2.9em;
+}
+.tml-pt-30 {
+  padding-top: 3em;
+}
+.tml-pb-0 {
+  padding-bottom: 0;
+}
+.tml-pb-1 {
+  padding-bottom: 0.1em;
+}
+.tml-pb-2 {
+  padding-bottom: 0.2em;
+}
+.tml-pb-3 {
+  padding-bottom: 0.3em;
+}
+.tml-pb-4 {
+  padding-bottom: 0.4em;
+}
+.tml-pb-5 {
+  padding-bottom: 0.5em;
+}
+.tml-pb-6 {
+  padding-bottom: 0.6em;
+}
+.tml-pb-7 {
+  padding-bottom: 0.7em;
+}
+.tml-pb-8 {
+  padding-bottom: 0.8em;
+}
+.tml-pb-9 {
+  padding-bottom: 0.9em;
+}
+.tml-pb-10 {
+  padding-bottom: 1em;
+}
+.tml-pb-11 {
+  padding-bottom: 1.1em;
+}
+.tml-pb-12 {
+  padding-bottom: 1.2em;
+}
+.tml-pb-13 {
+  padding-bottom: 1.3em;
+}
+.tml-pb-14 {
+  padding-bottom: 1.4em;
+}
+.tml-pb-15 {
+  padding-bottom: 1.5em;
+}
+.tml-pb-16 {
+  padding-bottom: 1.6em;
+}
+.tml-pb-17 {
+  padding-bottom: 1.7em;
+}
+.tml-pb-18 {
+  padding-bottom: 1.8em;
+}
+.tml-pb-19 {
+  padding-bottom: 1.9em;
+}
+.tml-pb-20 {
+  padding-bottom: 2em;
+}
+.tml-pb-21 {
+  padding-bottom: 2.1em;
+}
+.tml-pb-22 {
+  padding-bottom: 2.2em;
+}
+.tml-pb-23 {
+  padding-bottom: 2.3em;
+}
+.tml-pb-24 {
+  padding-bottom: 2.4em;
+}
+.tml-pb-25 {
+  padding-bottom: 2.5em;
+}
+.tml-pb-26 {
+  padding-bottom: 2.6em;
+}
+.tml-pb-27 {
+  padding-bottom: 2.7em;
+}
+.tml-pb-28 {
+  padding-bottom: 2.8em;
+}
+.tml-pb-29 {
+  padding-bottom: 2.9em;
+}
+.tml-pb-30 {
+  padding-bottom: 3em;
+}

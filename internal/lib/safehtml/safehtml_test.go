@@ -21,7 +21,8 @@ func unsafe(out string) string {
 		case html.StartTagToken, html.SelfClosingTagToken:
 			name, more := z.TagName()
 			switch string(name) {
-			case "script", "style", "svg", "math", "iframe", "object", "embed", "base", "form", "link", "meta", "template":
+			case "script", "style", "svg", "iframe", "object", "embed", "base", "form", "link", "meta", "template", "mglyph", "malignmark",
+				"annotation-xml", "maction", "textarea", "noscript", "xmp", "noembed", "noframes", "title":
 				return string(name)
 			}
 			for more {
@@ -60,7 +61,23 @@ func TestSanitize(t *testing.T) {
 			`<pre class="chroma"><code class="language-go"><span class="kd">func</span></code></pre>`},
 		{`<span class="evil">x</span>`, `<span>x</span>`},
 		{`<details open><summary>s</summary>b</details>`, `<details open=""><summary>s</summary>b</details>`},
-		{`<svg><script>x</script><text>t</text></svg><math><mi>x</mi></math>`, ``},
+		{`<svg><script>x</script><text>t</text></svg><math><mi>x</mi></math>`, `<math><mi>x</mi></math>`},
+		// Formulas (texmath's MathML): the presentation attributes of a fixed form, colours as hex only.
+		{`<math display="block" class="tml-display" style="display:block math;"><mrow><msup><mi>x</mi><mn class="tml-sml-pad">2</mn></msup>` +
+			`<mo fence="true" form="prefix" stretchy="true">(</mo><mi mathcolor="#ff0000" mathvariant="normal">A</mi><mspace width="0.1667em"></mspace>` +
+			`</mrow><annotation encoding="application/x-tex">x^2</annotation></math>`,
+			`<math display="block" class="tml-display"><mrow><msup><mi>x</mi><mn class="tml-sml-pad">2</mn></msup>` +
+				`<mo fence="true" form="prefix" stretchy="true">(</mo><mi mathcolor="#ff0000" mathvariant="normal">A</mi><mspace width="0.1667em"></mspace>` +
+				`</mrow><annotation encoding="application/x-tex">x^2</annotation></math>`},
+		{`<math href="javascript:alert(1)"><mi xlink:href="javascript:alert(2)" mathcolor="red" onclick="x">x</mi></math>`, `<math><mi>x</mi></math>`},
+		{`<math><maction actiontype="statusline"><mi>x</mi><mtext>s</mtext></maction><mi width="expression(alert(1))">y</mi></math>`,
+			`<math><mi>y</mi></math>`},
+		// Mutation attacks between HTML and MathML: whatever the browser makes of the output, no element or attribute that runs.
+		{`<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>`, `<math><mtext><table>`},
+		{`<math><mtext><table><mglyph><style><!--</style><img title="--&gt;&lt;img src=1 onerror=alert(1)&gt;">`, `<math><mtext><table>`},
+		{`<form><math><mtext></form><form><mglyph><svg><mtext><textarea><path id="</textarea><img onerror=alert(1) src=1>">`,
+			``},
+		{`<math><annotation-xml encoding="text/html"><img src=x onerror=alert(1)></annotation-xml></math>`, `<math></math>`},
 		{`<div align="center" data-x="1"><kbd>K</kbd><sub>2</sub></div>`, `<div align="center"><kbd>K</kbd><sub>2</sub></div>`},
 		{`<input type="checkbox" checked disabled>`, `<input type="checkbox" checked="" disabled="">`},
 		{`<!-- c --><base href="https://e.org"><form><input></form>`, ``},
@@ -89,7 +106,9 @@ func safeURL(v string) bool {
 
 func FuzzSanitizeFixpoint(f *testing.F) {
 	for _, s := range []string{`<a href="javascript:x">`, `<img src=x onerror=y>`, `<svg><p><style><img src=x onerror=alert(1)>`,
-		`<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>`, `<details open><summary>x`, `<a href="https://e.org">`} {
+		`<math><mtext><table><mglyph><style><img src=x onerror=alert(1)>`, `<details open><summary>x`, `<a href="https://e.org">`,
+		`<math><mi mathvariant="bold">x</mi><annotation encoding="application/x-tex">x</annotation></math>`,
+		`<math><mtext><mglyph><svg><mtext><textarea><a title="</textarea><img src=x onerror=alert(1)>">`} {
 		f.Add(s)
 	}
 	p := New()

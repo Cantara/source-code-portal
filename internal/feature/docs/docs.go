@@ -21,6 +21,7 @@ import (
 
 	"github.com/cantara/source-code-portal/internal/lib/buildfile"
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
+	"github.com/cantara/source-code-portal/internal/lib/texmath"
 	"github.com/cantara/source-code-portal/internal/platform/github"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 	"github.com/cantara/source-code-portal/internal/platform/store"
@@ -59,9 +60,12 @@ type Docs struct {
 	pipe    *pipeline
 }
 
+// mathRuntimes is how many formulas are rendered at once: each runtime holds Temml (about 15 ms to load, made when first needed).
+const mathRuntimes = 2
+
 // New returns the feature for one GitHub per source id.
 func New(sources map[string]GitHub, policy *safehtml.Policy) *Docs {
-	return &Docs{sources: sources, pipe: &pipeline{policy: policy}}
+	return &Docs{sources: sources, pipe: &pipeline{policy: policy, math: texmath.New(mathRuntimes)}}
 }
 
 // Notes renders a release's notes (Markdown, repository-authored) of the repository e to sanitised HTML for a page that is not a

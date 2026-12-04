@@ -23,7 +23,7 @@ Status: as built. Binding order: ../plan.md > this note.
 - bluemonday behind `safehtml.Policy.Sanitize`; `Sanitize` and `Text` are the only constructors of `SafeHTML`: the type proves sanitisation.
 - Stored HTML is untrusted bytes; it is sanitised again at publish: the cache cannot inject script.
 - Heading and author ids are prefixed `doc-`; `name` attributes are removed: document ids stay apart from the page's own.
-- `pipelineVersion` (2) and `safehtml.PolicyVersion` (2) are stored with every document; a different value renders the stored source
+- `pipelineVersion` (5) and `safehtml.PolicyVersion` (3) are stored with every document; a different value renders the stored source
   again. `TestPipelineLock` fails until the version is bumped when output changes.
 - A linear shape guard runs before goldmark (nesting 64, one inline stream 40 KiB, sum of squared stream lengths 2e9); a document that
   fails it renders as text: rendering time stays linear in input size.
@@ -43,7 +43,7 @@ type SafeHTML struct{ s string }                       // zero value = empty; St
 func New() *Policy                                     // the one policy, shared
 func (p *Policy) Sanitize(b []byte) (SafeHTML, error)  // only constructor from HTML; input cap 8 MiB
 func Text(s string) SafeHTML                           // escaped text in one <pre>
-const PolicyVersion = 2
+const PolicyVersion = 3
 
 // internal/platform/snapshot (shared value types)
 type Commit struct{ SHA, Subject, AuthorName, AuthorLogin, URL string; CommittedAt time.Time }
@@ -114,6 +114,19 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     `deterministicIds`, `maxTextSize` 50,000; `frame.ts` zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
     keeps a diagram's links from navigating the frame, and exports. Served by `webui.Render`: the files of `<web.dir>/render` of the types html, js, css, json and wasm, with
     `webui.RenderPolicy`, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, and `assets/` cached for good.
+18. Formulas (P-156): `math.go` parses GitHub's `$…$` (opens on a `$` not after a letter, a digit or `$` and not before a
+    space; closes on the first `$` of the line not after a space and not before a digit; `$`…`$` too; `\$` and `\\` are skipped),
+    `$$…$$` (over the lines of a paragraph, up to `texmath.MaxFormula`) and the highlighter takes a ```math block as a displayed
+    formula. `mathWriter` renders a document's formulas through `internal/lib/texmath` (Temml 0.14.0 run by goja, `trust` off,
+    `maxExpand` 1,000, 250 ms a formula, 4 KiB, two runtimes in the feature) on one runtime (`texmath.Session`, taken at the first
+    formula and given back when the document is written), within the document's budgets: 1,000 formulas and `formulaBudget` (5 s,
+    counted from when the runtime is free, so a wait for one never counts). A formula refused is `<code class="md-math-error">$…$</code>`
+    (a `<pre>` when displayed); one past a budget is the same with `md-math-skipped`. Temml's inline styles become classes (`texmath/styles.go`: borders, alignment, bold, script depth, widths, and
+    padding in tenths of an em, `tml-pl-0` to `tml-pb-30`) and colours `mathcolor`/`mathbackground`, since the pages' policy forbids
+    style attributes; `web/src/styles/math.css` is Temml's stylesheet without its font and data pictures, with those classes
+    (`TestStylesheet`) and the cell padding the page's reset removes. The sanitiser (policy 3) allows the MathML Core elements but
+    `maction`, `mglyph`, `malignmark` and `annotation-xml`, whose content it drops, and the presentation attributes with fixed value
+    forms (colours as hex).
 
 ### Commits
 1. Job `commits` per repository: TTL 2 h (safety net), plus `EventPush`.

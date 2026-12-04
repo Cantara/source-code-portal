@@ -28,13 +28,14 @@ import (
 	xhtml "golang.org/x/net/html"
 
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
+	"github.com/cantara/source-code-portal/internal/lib/texmath"
 	"github.com/cantara/source-code-portal/internal/lib/untrusted"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 )
 
 // pipelineVersion is part of every stored document; a different value renders the stored source again. Bump it whenever the output
 // for the same input changes (TestPipelineLock).
-const pipelineVersion = 4
+const pipelineVersion = 5
 
 const (
 	maxDocBytes      = 512 << 10 // rendered; the rest is cut at a line boundary
@@ -71,9 +72,13 @@ type rendered struct {
 	State              snapshot.State
 }
 
-// pipeline renders documents: decode, front matter, truncate, shape guard, goldmark, link and image rewrite, chroma, sanitise.
+// pipeline renders documents: decode, front matter, truncate, shape guard, goldmark, formulas as MathML, link and image rewrite,
+// chroma, sanitise.
 type pipeline struct {
 	policy *safehtml.Policy
+	math   *texmath.Renderer // nil: formulas stay their source
+	// mathBudget is the time a document's formulas may take; formulaBudget when zero.
+	mathBudget time.Duration
 }
 
 // render runs the pipeline for the file at p (a repository path) with content b.
@@ -205,14 +210,21 @@ func blockStart(t []byte) bool {
 
 // markdown renders body to sanitised HTML and returns the first H1 text, the first paragraph text and the TOC.
 func (r *pipeline) markdown(body []byte, l links) (safehtml.SafeHTML, string, string, []Heading, error) {
-	hl := &highlighter{deadline: time.Now().Add(highlightBudget)}
+	deadline := time.Now().Add(highlightBudget)
+	budget := r.mathBudget
+	if budget == 0 {
+		budget = formulaBudget
+	}
+	formulas := &mathWriter{tex: r.math, budget: budget}
+	defer formulas.close()
+	hl := &highlighter{deadline: deadline, math: formulas}
 	p := parser.New(
-		parser.WithExtensions(extension.NewGFMParser(), extension.NewFootnoteParser()),
+		parser.WithExtensions(extension.NewGFMParser(), extension.NewFootnoteParser(), mathExtension{formulas}),
 		parser.WithAutoHeadingID(),
 		parser.WithASTTransformers(util.Prioritized[parser.ASTTransformer](alerts{}, 100)),
 	)
 	md := gmhtml.New(
-		gmhtml.WithExtensions(extension.NewGFMHTMLRenderer(), extension.NewFootnoteHTMLRenderer()),
+		gmhtml.WithExtensions(extension.NewGFMHTMLRenderer(), extension.NewFootnoteHTMLRenderer(), mathExtension{formulas}),
 		gmhtml.WithUnsafe(),
 		gmhtml.WithNodeRendererDecorator(ast.KindCodeBlock, func(gmhtml.NodeRenderer) gmhtml.NodeRenderer {
 			return renderer.NodeRendererFunc(hl.render)
@@ -230,8 +242,12 @@ func (r *pipeline) markdown(body []byte, l links) (safehtml.SafeHTML, string, st
 	return h, rw.title, rw.description, rw.toc, err
 }
 
-// highlighter renders code blocks, fenced ones with chroma token classes, within a per-block size and a per-document time budget.
-type highlighter struct{ deadline time.Time }
+// highlighter renders code blocks, fenced ones with chroma token classes, within a per-block size and a per-document time budget; a
+// ```math block is a displayed formula.
+type highlighter struct {
+	deadline time.Time
+	math     *mathWriter
+}
 
 func (h *highlighter) render(w io.Writer, src []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
 	if !entering {
@@ -242,6 +258,10 @@ func (h *highlighter) render(w io.Writer, src []byte, n ast.Node, entering bool,
 	lang := ""
 	if l, ok := cb.Language(src); ok && validLanguage(l) {
 		lang = l
+	}
+	if strings.EqualFold(lang, "math") {
+		h.math.write(w, strings.TrimSpace(code), true)
+		return ast.WalkSkipChildren, nil
 	}
 	if lang == "" {
 		_, _ = io.WriteString(w, "<pre><code>")

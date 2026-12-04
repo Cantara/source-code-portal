@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
+	"github.com/cantara/source-code-portal/internal/lib/texmath"
 	"github.com/cantara/source-code-portal/internal/platform/snapshot"
 )
 
@@ -130,7 +131,7 @@ func TestRenderBounds(t *testing.T) {
 }
 
 // lockDigest pins the pipeline output for renderCorpus. When it changes, bump pipelineVersion and set the new digest.
-const lockDigest = "3a513a429ba213de5251f39683421f2da34cb2c402b519d0b89494d21d9e6b86"
+const lockDigest = "037f4213d7d8a6ad522e087391759b148ec1254de167239130cd05d59eab3534"
 
 // Front matter in a file with Windows line endings is front matter: its title, order and hidden are read and none of it is drawn.
 func TestFrontMatterWithCRLF(t *testing.T) {
@@ -142,7 +143,7 @@ func TestFrontMatterWithCRLF(t *testing.T) {
 }
 
 func TestPipelineLock(t *testing.T) {
-	r := &pipeline{policy: safehtml.New()}
+	r := &pipeline{policy: safehtml.New(), math: texmath.New(1)}
 	h := sha256.New()
 	fmt.Fprintf(h, "%d\n", pipelineVersion)
 	for _, src := range renderCorpus {
@@ -160,6 +161,7 @@ var renderCorpus = []string{ //nolint:gochecknoglobals // test table
 	"[a](./b.md) [c](../README.md#x) ![i](i.png) <img src=\"j.png\" width=\"40\">\n",
 	"| a |\n|---|\n| 1 |\n\n- [ ] t\n\nx[^n]\n\n[^n]: y\n",
 	"<details><summary>s</summary>\n\nbody\n</details>\n",
+	"Euler $e^{i\\pi}+1=0$.\n\n$$\n\\int_0^1 x\\,dx\n$$\n\n```math\n\\frac{a}{b}\n```\n",
 }
 
 func FuzzRender(f *testing.F) {
@@ -167,7 +169,8 @@ func FuzzRender(f *testing.F) {
 		f.Add(s)
 	}
 	f.Add("<a href=\"javascript:x\">[x](javascript:y)</a> ![](data:image/png;base64,x)")
-	r := &pipeline{policy: safehtml.New()}
+	f.Add("$x$ $$\\frac{a}{b}$$ $`y`$ \\$ $\\text{<img src=x onerror=y>}$")
+	r := &pipeline{policy: safehtml.New(), math: texmath.New(2)}
 	f.Fuzz(func(t *testing.T, src string) {
 		got := r.render("docs/x.md", []byte(src), testLinks("docs"))
 		again, err := r.policy.Sanitize([]byte(got.HTML.String()))
