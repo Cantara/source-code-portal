@@ -13,6 +13,8 @@ subjects.
 - **Formulas in documents.** `$…$`, `$$…$$` and ` ```math ` blocks are rendered on the server to MathML, as GitHub writes them;
   prices stay text, and a formula that cannot be read stays its source. Stored documents are rendered again once (pipeline 5,
   sanitiser policy 3, which lets MathML through).
+- **Pictures per theme and emoji.** A `<picture>` with a dark source, and images marked `#gh-dark-mode-only` or
+  `#gh-light-mode-only`, show the picture for the portal's theme; emoji shortcodes such as `:tada:` are the emoji.
 
 ## 2.3.1
 

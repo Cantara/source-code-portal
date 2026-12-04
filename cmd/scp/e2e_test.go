@@ -102,7 +102,8 @@ func TestServeForPlaywright(t *testing.T) {
 		"  A[Browser] --> B{Whydah SSO}\n  B -->|token| C[(Core)]\n  click A call alert(1)\n"+
 		"  classDef start fill:#e3f2fd\n  class A start\n```\n\nA broken one:\n\n```mermaid\nflowchart LR\n  A --> \n```\n\n"+
 		"## Cost\n\nA sign-in costs $O(\\log n)$, at $5 a month.\n\n$$\n\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}\n$$\n\n"+
-		"```math\n\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\quad f(x) = \\begin{cases} 1 & x > 0 \\\\ 0 & \\text{otherwise} \\end{cases}\n```\n\nA broken formula: $\\frac{1}{$.\n")
+		"```math\n\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\quad f(x) = \\begin{cases} 1 & x > 0 \\\\ 0 & \\text{otherwise} \\end{cases}\n```\n\nA broken formula: $\\frac{1}{$.\n\n## Pictures\n\nShipped :rocket:\n\n"+
+		"<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"logo.png\"><img src=\"logo.png\" alt=\"Themed logo\"></picture>\n")
 	gh.SetFile(core, "docs/hostile.md", "# Hostile\n\n```mermaid\nflowchart LR\n  X[\"<img src=x onerror=alert(1)>\"] --> Y[\"<script>alert(2)</script>\"]\n"+
 		"  Z[Away] --> X\n  click X href \"javascript:alert(3)\"\n  click Z href \"https://example.invalid/\"\n```\n")
 	gh.SetFile(sso, "README.md", "# SSO\n")

@@ -104,8 +104,17 @@ on GitHub. `http`, `https` and `mailto` links are kept, and a link of another sc
 Images, relative ones and `https` ones from other hosts, are served by the portal: PNG, JPEG, GIF, WebP, BMP, ICO, AVIF and SVG up
 to 5 MiB. Images outside the root, `.github/` and `docs/` are found in up to five other top-level directories. A symbolic link is
 no image. An image the portal cannot serve (another scheme, a path above the repository's root) is replaced by its alternative
-text, and `srcset`, `<picture>` and `<source>` are dropped. An image from another host is fetched by the portal, over `https` from
-a public address only, and kept for an hour, so a reader's browser never contacts that host.
+text. `srcset` is dropped. An image from another host is fetched by the portal, over `https` from a public address only, and kept
+for an hour, so a reader's browser never contacts that host.
+
+A picture for each theme is written as on GitHub, and shown in the portal's theme (which a reader can set apart from the system's):
+
+- a `<picture>` with a `<source media="(prefers-color-scheme: dark)" srcset="…">`: its first address is the dark theme's picture,
+  a source for `light`, else the `<img>`, the light theme's; a `<picture>` with other sources is its `<img>`;
+- an image whose address ends in `#gh-dark-mode-only` or `#gh-light-mode-only`.
+
+Emoji shortcodes (`:tada:`, `:+1:`) are the emoji, as GitHub lists them; one GitHub draws as a picture only (`:octocat:`) stays its
+shortcode.
 
 Raw HTML in Markdown is rendered like Markdown and then cleaned: scripts, styles, forms and embedded frames are removed, and so are
 inline SVG, audio and video. Only a fixed list of elements and attributes is kept.
