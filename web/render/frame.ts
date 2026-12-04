@@ -1,16 +1,22 @@
-// The diagram frame (/_render/frame.html): draws one diagram a document page sends, inside a sandbox without allow-same-origin, so
-// what the renderer makes of a repository's text never reaches the portal's page. It answers with its height and title, zooms and
-// pans, fills the screen when the page asks, and exports SVG or PNG. design/content.md, "Diagrams".
+// The diagram frame (/_render/frame.html): draws one diagram, graph, map or 3D model a document page sends, inside a sandbox without
+// allow-same-origin, so what the renderer makes of a repository's text never reaches the portal's page. It answers with its height
+// and title, zooms and pans a drawing (a model turns with its own controls), fills the screen when the page asks, and exports SVG or
+// PNG. design/content.md, "Diagrams".
 import { parentMessage, type DiagramKind, type ExportFormat, type FrameMessage, type Theme } from "../src/lib/diagram-protocol"
 import { colours, contrast, parsed, readableOn, type Colours } from "./colours"
 import "./frame.css"
-
-/** A renderer draws a source as SVG; plain asks for SVG text labels only (no HTML in foreignObject), which a canvas can paint. */
-type Renderer = { draw: (source: string, c: Colours, plain?: boolean) => Promise<string> }
+import type { Drawing, Renderer, Scene } from "./renderer"
 
 const renderers: Record<DiagramKind, () => Promise<Renderer>> = {
   mermaid: () => import("./mermaid"),
+  graphviz: () => import("./graphviz"),
+  geojson: async () => (await import("./geo")).geojson,
+  topojson: async () => (await import("./geo")).topojson,
+  stl: () => import("./stl"),
 }
+
+/** The height of a 3D model's view on the page. */
+const sceneHeight = 420
 
 const root = document.documentElement
 const view = document.getElementById("view") as HTMLDivElement
@@ -19,6 +25,7 @@ const zoomBar = document.querySelector(".zoom") as HTMLDivElement
 
 let seq = 0
 let shown: { kind: DiagramKind; source: string; c: Colours } | undefined
+let scene: Scene | undefined // the 3D model shown, when it is one
 let full = false
 const at = { scale: 1, x: 0, y: 0 }
 
@@ -32,8 +39,13 @@ function svg(): SVGSVGElement | null {
 
 function reportHeight() {
   const s = svg()
-  if (full || !s) return
-  post({ scp: "rendered", height: stage.offsetHeight, title: s.querySelector("title")?.textContent?.trim().slice(0, 300) ?? "" })
+  if (full || (!s && !scene)) return
+  const title = scene ? scene.title : (s?.querySelector(":scope > title")?.textContent?.trim() ?? "")
+  post({ scp: "rendered", height: stage.offsetHeight, title: title.slice(0, 300) })
+}
+
+function sceneSize() {
+  scene?.resize(view.clientWidth, full ? innerHeight : sceneHeight)
 }
 
 async function render(kind: DiagramKind, source: string, theme: Theme) {
@@ -44,8 +56,29 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
   root.style.setProperty("--bg", c.card)
   root.style.setProperty("--border", c.border)
   try {
-    const out = await (await renderers[kind]()).draw(source, c)
+    const r = await renderers[kind]()
     if (n !== seq) return
+    if ("scene" in r) {
+      if (scene && shown?.kind === kind && shown.source === source) {
+        // the same model in another theme: recoloured where it stands, so the reader's view of it is kept
+        scene.recolour(c)
+        shown = { kind, source, c }
+        return
+      }
+      takeDown()
+      const s = await r.scene(stage, source, c)
+      if (n !== seq) return s.dispose()
+      scene = s
+      shown = { kind, source, c }
+      zoomBar.hidden = true
+      fit()
+      sceneSize()
+      reportHeight()
+      return
+    }
+    const out = await r.draw(source, c)
+    if (n !== seq) return
+    takeDown()
     stage.innerHTML = out
     shown = { kind, source, c }
     readable(stage)
@@ -54,10 +87,17 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
     reportHeight()
   } catch (e) {
     if (n !== seq) return
-    stage.replaceChildren()
+    takeDown()
     zoomBar.hidden = true
     post({ scp: "failed", message: (e instanceof Error ? e.message : String(e)).slice(0, 2_000) })
   }
+}
+
+/** takeDown removes what the stage shows, a model's scene included. */
+function takeDown() {
+  scene?.dispose()
+  scene = undefined
+  stage.replaceChildren()
 }
 
 const shapes = "rect, polygon, circle, ellipse, path"
@@ -113,7 +153,7 @@ zoomBar.addEventListener("click", (e) => {
 view.addEventListener(
   "wheel",
   (e) => {
-    if (!full && !e.ctrlKey && !e.metaKey) return
+    if (scene || (!full && !e.ctrlKey && !e.metaKey)) return
     e.preventDefault()
     const r = view.getBoundingClientRect()
     zoom(Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top)
@@ -123,7 +163,7 @@ view.addEventListener(
 
 let drag: { id: number; x: number; y: number } | undefined
 view.addEventListener("pointerdown", (e) => {
-  if (at.scale === 1 && !full) return
+  if (scene || (at.scale === 1 && !full)) return
   drag = { id: e.pointerId, x: e.clientX - at.x, y: e.clientY - at.y }
   view.setPointerCapture(e.pointerId)
   root.classList.add("panning")
@@ -142,12 +182,14 @@ view.addEventListener("pointerup", endDrag)
 view.addEventListener("pointercancel", endDrag)
 
 addEventListener("keydown", (e) => {
+  if (scene) return
   if (e.key === "+" || e.key === "=") zoom(1.25)
   else if (e.key === "-") zoom(0.8)
   else if (e.key === "0") fit()
 })
 
 new ResizeObserver(reportHeight).observe(stage)
+new ResizeObserver(sceneSize).observe(view)
 
 // A diagram's links (Mermaid's click … href) do nothing: the frame's document stays this one.
 stage.addEventListener(
@@ -201,7 +243,9 @@ async function png(text: string): Promise<ArrayBuffer> {
 /** plainCopy draws the diagram again with SVG text labels, off screen, and returns it as a standalone document for a canvas. */
 async function plainCopy(): Promise<string> {
   if (!shown) throw new Error("nothing drawn")
-  const out = await (await renderers[shown.kind]()).draw(shown.source, shown.c, true)
+  const r = await renderers[shown.kind]()
+  if ("scene" in r) throw new Error("a model is no drawing")
+  const out = await (r as Drawing).draw(shown.source, shown.c, true)
   const host = document.createElement("div")
   host.className = "offscreen"
   host.innerHTML = out
@@ -219,6 +263,12 @@ async function plainCopy(): Promise<string> {
 async function exportAs(format: ExportFormat) {
   const s = svg()
   try {
+    if (scene) {
+      if (format !== "png") throw new Error("a model is saved as a picture")
+      const data = await scene.png()
+      post({ scp: "exported", format, data }, [data])
+      return
+    }
     if (!s) throw new Error("nothing drawn")
     const data = format === "svg" ? new TextEncoder().encode(exported(s)).buffer : await png(await plainCopy())
     post({ scp: "exported", format, data }, [data])
@@ -237,6 +287,7 @@ addEventListener("message", (e: MessageEvent) => {
     full = m.full
     root.classList.toggle("full", full)
     fit()
+    sceneSize()
     if (!full) reportHeight()
   }
 })

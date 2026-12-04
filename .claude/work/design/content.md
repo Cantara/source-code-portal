@@ -23,7 +23,7 @@ Status: as built. Binding order: ../plan.md > this note.
 - bluemonday behind `safehtml.Policy.Sanitize`; `Sanitize` and `Text` are the only constructors of `SafeHTML`: the type proves sanitisation.
 - Stored HTML is untrusted bytes; it is sanitised again at publish: the cache cannot inject script.
 - Heading and author ids are prefixed `doc-`; `name` attributes are removed: document ids stay apart from the page's own.
-- `pipelineVersion` (6) and `safehtml.PolicyVersion` (4) are stored with every document; a different value renders the stored source
+- `pipelineVersion` (7) and `safehtml.PolicyVersion` (4) are stored with every document; a different value renders the stored source
   again. `TestPipelineLock` fails until the version is bumped when output changes.
 - A linear shape guard runs before goldmark (nesting 64, one inline stream 40 KiB, sum of squared stream lengths 2e9); a document that
   fails it renders as text: rendering time stays linear in input size.
@@ -100,18 +100,25 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     (300 runes).
 15. Raw source (after truncation) is stored in `Doc.Source`; `internal/feature/llms` serves it cleaned (`untrusted.Strip`, comments removed).
 16. Failure: a GitHub error keeps the previous documents and marks them stale; a render error renders the document as text.
-17. Diagrams (P-155): a fenced block whose language is a diagram kind (`lib/diagram-protocol.ts` `diagramKinds`: `mermaid`) stays
-    `<pre class="chroma"><code class="language-mermaid">` in the HTML (chroma skips it). In the web UI, `shared/diagrams.tsx` (around
+17. Diagrams (P-155): a fenced block whose language is a diagram kind (`lib/diagram-protocol.ts` `diagramKinds`: `mermaid`, `dot` and
+    `graphviz`, `geojson`, `topojson`, `stl`) stays `<pre class="chroma"><code class="language-mermaid">` in the HTML (the
+    highlighter skips the languages of `render.go` `diagrams`, held equal to `diagramKinds` by `TestDiagramLanguages`). In the web UI, `shared/diagrams.tsx` (around
     the document's `SafeHtml` in the docs, repository, module and release views) finds each block, and `shared/diagram.tsx` (loaded
     only then) places a `<figure class="diagram">` before it: a toolbar (Source, Copy, SVG, PNG, Full screen) and
     `<iframe sandbox="allow-scripts" src="/_render/frame.html">` made when the block comes within 600 px of the screen. Protocol:
-    the frame says `ready`; the page sends `render` (kind, source up to 50,000 characters, the page's colours and font read from its
+    the frame says `ready`; the page sends `render` (kind, source up to 200,000 characters, the page's colours and font read from its
     CSS variables), again when the theme changes; the frame answers `rendered` (height, capped at 4,000 px, and the `accTitle`) or
     `failed` (the message, shown under the block, which stays visible); a frame that has answered neither within 20 s
-    (`answerTimeout`) counts as failed, so the source comes back; `export` asks for `svg` or `png` and the page saves what comes
-    back as a download, only the format last asked for; `mode` tells the frame it fills the screen. The frame (`web/render/`): `colours.ts` turns the CSS
+    (`answerTimeout`) counts as failed, so the source comes back; `export` asks for `svg` or `png` (`exportFormats`: a model has
+    `png` only) and the page saves what comes back as a download, only the format last asked for; `mode` tells the frame it fills the screen. The frame (`web/render/`): `colours.ts` turns the CSS
     colours into sRGB by painting a pixel; `mermaid.ts` renders with `securityLevel: "strict"`, the base theme from those colours,
-    `deterministicIds`, `maxTextSize` 50,000; `frame.ts` zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
+    `deterministicIds`, `maxTextSize` 50,000; `graphviz.ts` lays out
+    with viz.js (Graphviz in WebAssembly, graphs up to 50,000 characters) with the page's colours as the default graph, node and edge
+    attributes and a transparent background; `geo.ts` reads GeoJSON (RFC 7946) or TopoJSON's objects, turns the rings to d3-geo's
+    winding (outer clockwise), fits the shapes with Mercator, or Equal Earth past 90° of longitude, on world-atlas's 1:110m land and
+    a 10° graticule, takes simplestyle's colours when they are hex, and titles each shape from `name`, `title` or `id`; `stl.ts` is a
+    `Scene` (`renderer.ts`: a live view the frame sizes, recolours in place when only the theme changes, keeping the reader's view, saves as PNG and disposes, giving back its WebGL context) of ASCII STL in three.js with orbit controls,
+    420 px high, the frame's own zoom off; `frame.ts` zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
     keeps a diagram's links from navigating the frame, and exports. Served by `webui.Render`: the files of `<web.dir>/render` of the types html, js, css, json and wasm, with
     `webui.RenderPolicy`, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, and `assets/` cached for good.
 18. Formulas (P-156): `math.go` parses GitHub's `$…$` (opens on a `$` not after a letter, a digit or `$` and not before a

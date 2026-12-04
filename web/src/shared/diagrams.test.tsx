@@ -85,6 +85,39 @@ describe("Diagrams", () => {
     expect(container.querySelector("pre")?.hidden).toBe(false)
   })
 
+  it("names each kind's frame and offers the downloads it has", async () => {
+    const blocks = ["dot", "graphviz", "geojson", "topojson", "stl"]
+      .map((lang) => `<pre class="chroma"><code class="language-${lang}">x</code></pre>`)
+      .join("")
+    const { container } = render(
+      <Diagrams>
+        <SafeHtml html={blocks} className="doc" />
+      </Diagrams>,
+    )
+    await waitFor(() => expect(container.querySelectorAll("iframe")).toHaveLength(5))
+    expect([...container.querySelectorAll("iframe")].map((f) => f.title)).toEqual([
+      "Graphviz graph",
+      "Graphviz graph",
+      "Map",
+      "Map",
+      "3D model",
+    ])
+    const frame = container.querySelectorAll("iframe")[4] as HTMLIFrameElement
+    act(
+      () =>
+        void window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { scp: "rendered", height: 420, title: "4 triangles" },
+            source: frame.contentWindow,
+          }),
+        ),
+    )
+    expect(frame.title).toBe("3D model: 4 triangles")
+    const model = container.querySelectorAll("figure")[4] as HTMLElement
+    expect([...model.querySelectorAll("button")].map((b) => b.textContent)).not.toContain("SVG")
+    expect([...model.querySelectorAll("button")].map((b) => b.textContent)).toContain("PNG")
+  })
+
   it("saves only the download the reader asked for", async () => {
     // jsdom has no object URLs: the download's start is what is counted.
     const made = vi.fn(() => "blob:x")

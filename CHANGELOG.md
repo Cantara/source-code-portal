@@ -11,10 +11,13 @@ subjects.
   screen, zoom and pan. It is drawn in a sandboxed frame (`/_render/`), so the repository's text never reaches the portal's page;
   without JavaScript it stays code. The pages' policy allows frames from the portal (`frame-src 'self'`).
 - **Formulas in documents.** `$…$`, `$$…$$` and ` ```math ` blocks are rendered on the server to MathML, as GitHub writes them;
-  prices stay text, and a formula that cannot be read stays its source. Stored documents are rendered again once (pipeline 5,
-  sanitiser policy 3, which lets MathML through).
+  prices stay text, and a formula that cannot be read stays its source. The sanitiser lets MathML through.
 - **Pictures per theme and emoji.** A `<picture>` with a dark source, and images marked `#gh-dark-mode-only` or
   `#gh-light-mode-only`, show the picture for the portal's theme; emoji shortcodes such as `:tada:` are the emoji.
+- **Graphviz graphs, maps and 3D models in documents.** ` ```dot ` and ` ```graphviz ` blocks are drawn with Graphviz,
+  ` ```geojson ` and ` ```topojson ` as maps on an outline of the land (no map tiles), and ` ```stl ` as a 3D model that turns, all
+  in the same sandboxed frame as Mermaid, with the same source, copy, download and full-screen tools. Stored documents are rendered
+  again once (pipeline 7).
 
 ## 2.3.1
 
