@@ -4,7 +4,11 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
-## Unreleased
+## 2.3.2
+
+Renderers in documents: Mermaid diagrams, Graphviz graphs, maps and 3D models drawn in a sandboxed frame, formulas as MathML
+from the server, pictures per theme and emoji shortcodes. A patch release by the owner's decision (P-159). No key,
+schema or permission changes. Stored documents are rendered again once after the upgrade.
 
 - **Mermaid diagrams in documents.** A ` ```mermaid ` block in a README, a document, a module's README or a release's notes is
   drawn as a diagram in the portal's theme, every diagram type of Mermaid 12.4, with its source, copy, SVG and PNG downloads, full
