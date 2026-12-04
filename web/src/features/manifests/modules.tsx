@@ -18,6 +18,7 @@ import { Bridges } from "@/entities/module/tree-view"
 import { FreshnessBadge } from "@/shared/freshness-badge"
 import { PageHeader } from "@/shared/page-header"
 import { ProblemAlert } from "@/shared/problem-alert"
+import { Diagrams } from "@/shared/diagrams"
 import { SafeHtml } from "@/shared/safe-html"
 import { moduleQuery } from "./api"
 import { trail, trailHref } from "./trail"
@@ -147,7 +148,9 @@ export function ModuleView({ owner, name, path }: { owner: string; name: string;
           <div className="flex min-w-0 flex-col gap-6">
             {data.readme ? (
               <article aria-label={`README of ${label}`}>
-                <SafeHtml html={withoutLeadingH1(data.readme.html)} className="doc" />
+                <Diagrams>
+                  <SafeHtml html={withoutLeadingH1(data.readme.html)} className="doc" />
+                </Diagrams>
               </article>
             ) : (
               <p className="text-sm text-muted-foreground">This module has no README of its own.</p>

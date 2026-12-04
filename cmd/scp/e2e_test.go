@@ -98,6 +98,11 @@ func TestServeForPlaywright(t *testing.T) {
 	gh.SetFile(core, "README.md", "# Whydah Core\n\n![Whydah logo](docs/logo.png)\n\nIdentity. See [setup](docs/setup.md).\n\n> [!NOTE]\n> Read the docs.\n\n"+
 		"```go\nfunc main() { println(\"hi\") }\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
 	gh.SetFile(core, "docs/setup.md", "# Setup\n\n## Install\n\nRun it.\n\n## Configure\n\n<script>alert(1)</script>\n")
+	gh.SetFile(core, "docs/architecture.md", "# Architecture\n\nHow a sign-in flows.\n\n```mermaid\nflowchart LR\n  accTitle: Sign-in flow\n"+
+		"  A[Browser] --> B{Whydah SSO}\n  B -->|token| C[(Core)]\n  click A call alert(1)\n"+
+		"  classDef start fill:#e3f2fd\n  class A start\n```\n\nA broken one:\n\n```mermaid\nflowchart LR\n  A --> \n```\n")
+	gh.SetFile(core, "docs/hostile.md", "# Hostile\n\n```mermaid\nflowchart LR\n  X[\"<img src=x onerror=alert(1)>\"] --> Y[\"<script>alert(2)</script>\"]\n"+
+		"  click X href \"javascript:alert(3)\"\n```\n")
 	gh.SetFile(sso, "README.md", "# SSO\n")
 	// tool is a repository of several modules (design/manifests.md): a Cargo workspace, a Maven aggregator nested three deep
 	// with a folder name that needs escaping, and a TypeScript site its scp.yaml declares uses the command line.

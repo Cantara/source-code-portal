@@ -351,8 +351,9 @@ func (w *gzipWriter) Flush() {
 }
 
 // openPaths answer an anonymous request under access.require_auth: signing in, the sign-in page with its assets and the sign-in
-// methods it reads (/api/v1/me), GitHub's deliveries (signed) and robots.txt.
-var openPaths = []string{"/auth/", "/signin", "/_next/static/", "/favicon.svg", "/theme-init.js", "/theme/", "/_v/m", "/api/v1/me", "/webhooks/", "/robots.txt"} //nolint:gochecknoglobals // lookup table
+// methods it reads (/api/v1/me), GitHub's deliveries (signed), robots.txt and the diagram frame's files (the same for everyone, and
+// fetched without credentials from the frame's opaque origin).
+var openPaths = []string{"/auth/", "/signin", "/_next/static/", "/favicon.svg", "/theme-init.js", "/theme/", "/_render/", "/_v/m", "/api/v1/me", "/webhooks/", "/robots.txt"} //nolint:gochecknoglobals // lookup table
 
 func openPath(p string) bool {
 	return slices.ContainsFunc(openPaths, func(o string) bool {

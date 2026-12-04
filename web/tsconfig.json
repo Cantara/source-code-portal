@@ -31,11 +31,12 @@
     "next-env.d.ts",
     ".next/types/**/*.ts",
     "src",
+    "render",
     "scripts",
     "e2e",
     "*.ts",
     "eslint.config.js",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "bundle"]
+  "exclude": ["node_modules", "bundle", "render-dist"]
 }

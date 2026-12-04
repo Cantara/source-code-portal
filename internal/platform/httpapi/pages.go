@@ -26,7 +26,7 @@ const (
 const notFoundPath = "/_scp/not-found"
 
 // reserved prefixes answer a plain 404 instead of a page.
-var reserved = []string{"/auth/", "/badges/", "/images/", "/theme/", "/_v/", "/webhooks/", "/.well-known/"} //nolint:gochecknoglobals // lookup table
+var reserved = []string{"/auth/", "/badges/", "/images/", "/theme/", "/_render/", "/_v/", "/webhooks/", "/.well-known/"} //nolint:gochecknoglobals // lookup table
 
 type pageKey struct{}
 
@@ -118,12 +118,13 @@ func notFoundPage(rt http.RoundTripper, res *http.Response) {
 	res.Body, res.Header, res.ContentLength = nf.Body, nf.Header, nf.ContentLength
 }
 
-// cspPage is the policy of a page: scripts and styles from the portal or carrying the page's nonce; forms post to the portal, whose
-// answer may lead on to a FormTargets origin (browsers hold a form's redirects to form-action).
+// cspPage is the policy of a page: scripts and styles from the portal or carrying the page's nonce; frames from the portal (the
+// diagram frame, sandboxed, /_render/); forms post to the portal, whose answer may lead on to a FormTargets origin (browsers hold a
+// form's redirects to form-action).
 func (o Options) cspPage(nonce string) string {
 	forms := strings.Join(append([]string{"'self'"}, o.FormTargets...), " ")
 	return "default-src 'none'; script-src 'self' 'nonce-" + nonce + "'; style-src 'self' 'nonce-" + nonce + "'; img-src 'self'; " +
-		"font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action " + forms + "; frame-ancestors 'none'; " +
+		"font-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action " + forms + "; frame-ancestors 'none'; " +
 		"object-src 'none'"
 }
 

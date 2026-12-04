@@ -125,3 +125,15 @@
 .doc .md-alert-caution {
   border-left-color: #cf222e;
 }
+/* A diagram's frame (shared/diagrams.tsx) fills the screen when asked; its height attribute is the drawing's otherwise. */
+.diagram:fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--background);
+}
+.diagram:fullscreen iframe {
+  flex: 1;
+  height: auto;
+}

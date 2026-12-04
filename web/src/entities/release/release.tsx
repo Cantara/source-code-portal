@@ -9,6 +9,7 @@ import { EmptyState } from "@/shared/empty-state"
 import { InitialsAvatar } from "@/shared/initials-avatar"
 import { ListRow } from "@/shared/list-row"
 import { RelativeTime } from "@/shared/relative-time"
+import { Diagrams } from "@/shared/diagrams"
 import { SafeHtml } from "@/shared/safe-html"
 
 export type Release = Schemas["ReleaseEntry"]
@@ -31,7 +32,9 @@ function ReleaseNotes({ r }: { r: Release }) {
         <ChevronDownIcon className="size-4 -rotate-90 transition-transform group-open:rotate-0" />
         Release notes{r.notesFrom === "changelog" && " from the changelog"}
       </summary>
-      <SafeHtml html={r.notes} className="doc mt-1 border-l-2 border-border pl-3" />
+      <Diagrams>
+        <SafeHtml html={r.notes} className="doc mt-1 border-l-2 border-border pl-3" />
+      </Diagrams>
       {r.notesCut && r.url && (
         <p className="mt-1 pl-3 text-muted-foreground">
           The notes are cut here.{" "}

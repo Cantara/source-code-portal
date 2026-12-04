@@ -1,0 +1,95 @@
+/* The diagram frame: the drawing on the page's background, zoom buttons shown on hover and focus. */
+:root {
+  --fg: #1f2330;
+  --bg: transparent;
+  --border: #d9dee7;
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  overflow: hidden;
+}
+.view {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+.stage {
+  display: flex;
+  justify-content: center;
+  transform-origin: 0 0;
+}
+.stage svg {
+  display: block;
+  height: auto;
+}
+.zoomed .view {
+  cursor: grab;
+}
+.panning .view {
+  cursor: grabbing;
+}
+:root.full .view {
+  height: 100vh;
+}
+:root.full .stage {
+  height: 100vh;
+  align-items: center;
+}
+:root.full .stage svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: 100vh;
+}
+.zoom {
+  position: fixed;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.zoom[hidden] {
+  display: none;
+}
+body:hover .zoom,
+.zoom:focus-within,
+:root.full .zoom {
+  opacity: 1;
+}
+.zoom button {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    16px/1 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.zoom button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom {
+    transition: none;
+  }
+}
+.offscreen {
+  position: absolute;
+  left: -100000px;
+  top: 0;
+  width: 1200px;
+}

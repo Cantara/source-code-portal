@@ -12,6 +12,7 @@ import { crumbs } from "@/lib/crumbs"
 import { PageHeader } from "@/shared/page-header"
 import { PanelBoundary } from "@/shared/panel-boundary"
 import { ProblemAlert } from "@/shared/problem-alert"
+import { Diagrams } from "@/shared/diagrams"
 import { SafeHtml } from "@/shared/safe-html"
 import { docListQuery, docQuery, repoQuery } from "@/lib/api/queries"
 
@@ -46,7 +47,9 @@ export function DocView({ owner, name, path }: { owner: string; name: string; pa
           {data &&
             (data.state === "ok" ? (
               <article aria-label={data.title || data.path}>
-                <SafeHtml html={withoutLeadingH1(data.html)} className="doc" />
+                <Diagrams>
+                  <SafeHtml html={withoutLeadingH1(data.html)} className="doc" />
+                </Diagrams>
                 {data.truncated && (
                   <p className="mt-4 text-sm text-muted-foreground">Only the first part of this document is shown.</p>
                 )}
