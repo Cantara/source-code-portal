@@ -206,7 +206,7 @@ export default function Diagram({ block }: { block: Block }) {
                 {format.toUpperCase()}
               </button>
             ))}
-            <button type="button" className={tool} aria-pressed={full} onClick={toggleFull}>
+            <button type="button" className={tool} onClick={toggleFull}>
               {full ? "Exit full screen" : "Full screen"}
             </button>
           </>

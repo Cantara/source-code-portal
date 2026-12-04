@@ -58,4 +58,6 @@ test("the frame's own full-screen button fills the screen, for a graph and for a
   await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeHidden()
   await graph.getByRole("button", { name: "Zoom in" }).click()
   await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeVisible()
+  await graph.getByRole("button", { name: "Reset zoom" }).click()
+  await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeHidden()
 })

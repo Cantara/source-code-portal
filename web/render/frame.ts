@@ -80,7 +80,6 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
     const out = await r.draw(source, c)
     if (n !== seq) return
     takeDown()
-    root.classList.remove("model")
     stage.innerHTML = out
     shown = { kind, source, c }
     readable(stage)
@@ -99,6 +98,7 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
 function takeDown() {
   scene?.dispose()
   scene = undefined
+  root.classList.remove("model")
   stage.replaceChildren()
 }
 
@@ -126,7 +126,7 @@ function readable(el: Element) {
 
 function apply() {
   stage.style.transform = at.scale === 1 && at.x === 0 && at.y === 0 ? "" : `translate(${at.x}px, ${at.y}px) scale(${at.scale})`
-  root.classList.toggle("zoomed", at.scale !== 1)
+  root.classList.toggle("zoomed", at.scale !== 1 || at.x !== 0 || at.y !== 0) // moved: ↺ shows
 }
 
 function fit() {
@@ -291,7 +291,6 @@ addEventListener("message", (e: MessageEvent) => {
     root.classList.toggle("full", full)
     const button = zoomBar.querySelector<HTMLButtonElement>('[data-zoom="full"]')
     const label = full ? "Exit full screen" : "Full screen"
-    button?.setAttribute("aria-pressed", String(full))
     button?.setAttribute("aria-label", label)
     button?.setAttribute("title", label)
     fit()
