@@ -70,7 +70,8 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
       if (n !== seq) return s.dispose()
       scene = s
       shown = { kind, source, c }
-      zoomBar.hidden = true
+      root.classList.add("model")
+      zoomBar.hidden = false
       fit()
       sceneSize()
       reportHeight()
@@ -79,6 +80,7 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
     const out = await r.draw(source, c)
     if (n !== seq) return
     takeDown()
+    root.classList.remove("model")
     stage.innerHTML = out
     shown = { kind, source, c }
     readable(stage)
@@ -147,6 +149,7 @@ zoomBar.addEventListener("click", (e) => {
   if (b?.dataset.zoom === "in") zoom(1.25)
   else if (b?.dataset.zoom === "out") zoom(0.8)
   else if (b?.dataset.zoom === "fit") fit()
+  else if (b?.dataset.zoom === "full") post({ scp: "full" })
 })
 
 // A wheel zooms with Ctrl or ⌘ (and a trackpad's pinch, which browsers send so), or in full screen; otherwise the page scrolls.
@@ -286,6 +289,11 @@ addEventListener("message", (e: MessageEvent) => {
   else {
     full = m.full
     root.classList.toggle("full", full)
+    const button = zoomBar.querySelector<HTMLButtonElement>('[data-zoom="full"]')
+    const label = full ? "Exit full screen" : "Full screen"
+    button?.setAttribute("aria-pressed", String(full))
+    button?.setAttribute("aria-label", label)
+    button?.setAttribute("title", label)
     fit()
     sceneSize()
     if (!full) reportHeight()

@@ -65,6 +65,13 @@ body {
 .zoom[hidden] {
   display: none;
 }
+/* Reset zoom only once zoomed; a model turns and zooms with its own controls, so it keeps only full screen. */
+:root:not(.zoomed) [data-zoom="fit"],
+:root.model [data-zoom="in"],
+:root.model [data-zoom="out"],
+:root.model [data-zoom="fit"] {
+  display: none;
+}
 body:hover .zoom,
 .zoom:focus-within,
 :root.full .zoom {

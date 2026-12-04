@@ -36,3 +36,26 @@ test("a graph, two maps and a model are drawn in the frame, and a broken map sta
   await expect(broken).toHaveCount(1)
   await expect(broken).toContainText('This map could not be drawn: a GeoJSON object of type "Nope" is not drawn')
 })
+
+test("the frame's own full-screen button fills the screen, for a graph and for a model", async ({ page }) => {
+  await page.goto(page_)
+  for (const title of ["Graphviz graph", "3D model: 4 triangles"]) {
+    const figure = page.locator("figure.diagram", { has: page.locator(`iframe[title="${title}"]`) })
+    await figure.scrollIntoViewIfNeeded()
+    const frame = page.frameLocator(`iframe[title="${title}"]`)
+    await frame.locator("body").hover()
+    await frame.getByRole("button", { name: "Full screen" }).click()
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe("FIGURE")
+    await expect(figure.getByRole("button", { name: "Exit full screen" })).toBeVisible()
+    await expect(frame.getByRole("button", { name: "Exit full screen" })).toBeVisible()
+    await frame.getByRole("button", { name: "Exit full screen" }).click()
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()
+  }
+  // reset zoom shows only once zoomed
+  await page.locator('iframe[title="Graphviz graph"]').scrollIntoViewIfNeeded()
+  const graph = page.frameLocator('iframe[title="Graphviz graph"]')
+  await graph.locator("body").hover()
+  await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeHidden()
+  await graph.getByRole("button", { name: "Zoom in" }).click()
+  await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeVisible()
+})

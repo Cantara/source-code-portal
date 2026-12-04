@@ -118,6 +118,19 @@ describe("Diagrams", () => {
     expect([...model.querySelectorAll("button")].map((b) => b.textContent)).toContain("PNG")
   })
 
+  it("goes full screen when the frame's own button asks", async () => {
+    // jsdom has no full screen: the request is what is counted.
+    const asked = vi.fn(() => Promise.resolve())
+    Object.assign(HTMLElement.prototype, { requestFullscreen: asked })
+    onTestFinished(() => void Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen"))
+    const { container, from } = await drawn()
+    act(() => void window.dispatchEvent(new MessageEvent("message", { data: { scp: "full" }, source: window })))
+    expect(asked).not.toHaveBeenCalled()
+    act(() => void window.dispatchEvent(from({ scp: "full" })))
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(asked.mock.contexts[0]).toBe(container.querySelector("figure"))
+  })
+
   it("saves only the download the reader asked for", async () => {
     // jsdom has no object URLs: the download's start is what is counted.
     const made = vi.fn(() => "blob:x")
