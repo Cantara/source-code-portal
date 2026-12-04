@@ -4,6 +4,13 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
+## Unreleased
+
+- **Mermaid diagrams in documents.** A ` ```mermaid ` block in a README, a document, a module's README or a release's notes is
+  drawn as a diagram in the portal's theme, every diagram type of Mermaid 12.4, with its source, copy, SVG and PNG downloads, full
+  screen, zoom and pan. It is drawn in a sandboxed frame (`/_render/`), so the repository's text never reaches the portal's page;
+  without JavaScript it stays code. The pages' policy allows frames from the portal (`frame-src 'self'`).
+
 ## 2.3.1
 
 A fix for the upgrade to 2.3.0: what an older parser made is read again at the start, so the modules show at once. No key, schema or

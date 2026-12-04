@@ -36,7 +36,7 @@ function layer(files, banned, except = []) {
 }
 
 export default tseslint.config(
-  { ignores: [".next", "bundle", "next-env.d.ts", "playwright-report", "test-results"] },
+  { ignores: [".next", "bundle", "render-dist", "next-env.d.ts", "playwright-report", "test-results"] },
   {
     files: ["**/*.{ts,tsx,js}"],
     extends: [js.configs.recommended, tseslint.configs.strict, reactHooks.configs.flat.recommended],

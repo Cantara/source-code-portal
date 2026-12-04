@@ -13,7 +13,7 @@ export default async function globalSetup() {
       if (
         d.freshness?.fresh === 4 &&
         docs.ok &&
-        (await docs.json()).docs.length === 2 &&
+        (await docs.json()).docs.length === 4 &&
         release.includes("v1.2.0") &&
         pulls.counts?.open === 5 &&
         issues.counts?.open === 4

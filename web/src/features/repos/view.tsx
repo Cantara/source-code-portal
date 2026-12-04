@@ -16,6 +16,7 @@ import { PageHeader } from "@/shared/page-header"
 import { PanelBoundary } from "@/shared/panel-boundary"
 import { ProblemAlert } from "@/shared/problem-alert"
 import { RelativeTime } from "@/shared/relative-time"
+import { Diagrams } from "@/shared/diagrams"
 import { SafeHtml } from "@/shared/safe-html"
 import { VisibilityBadge } from "@/entities/repo/visibility-badge"
 import { FindingList, HealthScore } from "@/entities/health/findings"
@@ -176,7 +177,7 @@ function DocsCard({ owner, name }: { owner: string; name: string }) {
           <ul className="mt-2 text-sm">
             {docs.map((d) => (
               <li key={d.id}>
-                <Link href={docPath(owner, name, d.path)} className="hover:underline">
+                <Link href={docPath(owner, name, d.path)} className="inline-flex min-h-6 items-center hover:underline">
                   {d.title || d.path}
                 </Link>
               </li>
@@ -198,7 +199,9 @@ function Readme({ owner, name }: { owner: string; name: string }) {
   return (
     <article aria-label="README" className="rounded-lg border border-border p-4">
       {doc.data.state === "ok" ? (
-        <SafeHtml html={withoutLeadingH1(doc.data.html)} className="doc" />
+        <Diagrams>
+          <SafeHtml html={withoutLeadingH1(doc.data.html)} className="doc" />
+        </Diagrams>
       ) : (
         <p>
           The README is too large or not in a supported format.{" "}

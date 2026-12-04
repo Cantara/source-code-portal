@@ -68,8 +68,25 @@ The limits:
 
 Documents render as GitHub-flavoured Markdown: tables, task lists, strikethrough, autolinks, footnotes, alerts (`> [!NOTE]`,
 `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) and highlighted code blocks. A code block over 4 KiB is shown without
-highlighting, and a `mermaid` block is shown as code. A document of an extreme shape (very deep nesting, one paragraph of more than
-40 KiB) is shown as plain text.
+highlighting. A document of an extreme shape (very deep nesting, one paragraph of more than 40 KiB) is shown as plain text.
+
+### Diagrams
+
+A ` ```mermaid ` block is drawn as a diagram, with every diagram type of Mermaid 12.4: flowcharts, sequence, class, state and
+entity-relationship diagrams, Gantt charts, pie and XY charts, git graphs, mind maps, timelines, Sankey, C4, architecture, kanban,
+block, packet, radar, treemap, Venn and the others. The drawing follows the portal's light or dark theme and its colours, and a
+node whose fill the diagram sets gets a label colour that reads on it. Each diagram has:
+
+- **Source** and **Copy**: the block's text, shown in place of the drawing or copied.
+- **SVG** and **PNG**: the drawing as a file.
+- **Full screen**, with zoom (the buttons, Ctrl or ⌘ with the wheel, a pinch, `+`, `-` and `0`) and dragging to pan.
+
+A diagram that cannot be drawn stays a code block, with Mermaid's error under it. Without JavaScript, and in the Markdown answers
+and `llms.txt`, a diagram is its source. Mermaid's `accTitle` names the diagram for screen readers.
+
+A diagram is drawn in a frame of its own (`/_render/`), sandboxed so that nothing in it can reach the page, the portal's cookies or
+its API: the diagram's text is the repository's, and Mermaid runs in its strict mode, where labels are text and `click` links and
+callbacks do nothing. A page loads the renderer only when it has a diagram, and each diagram type only when it is drawn.
 
 Relative links to other documents stay in the portal. A relative link to any other file or directory of the repository goes to it
 on GitHub. `http`, `https` and `mailto` links are kept, and a link of another scheme loses its address and keeps its text.

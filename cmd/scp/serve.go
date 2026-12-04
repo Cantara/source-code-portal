@@ -356,6 +356,9 @@ func newServer(ctx context.Context, cfg config.Config, d deps, log *slog.Logger)
 		{Pattern: "GET /repos/{owner}/{name}/modules/{path...}", Handler: md.Module(), Markdown: true},
 		{Pattern: "GET /groups/{group}", Handler: md.Group(), Markdown: true}, events.Route()}
 	routes = append(routes, themeRoutes...)
+	if cfg.Web.Dir != "" {
+		routes = append(routes, httpapi.Route{Pattern: "GET " + webui.RenderPrefix + "{file...}", Handler: webui.Render(cfg.Web.Dir)})
+	}
 	routes = append(routes, catalog.Legacy(view)...)
 	routes = append(routes, s.eventRoutes(cfg, gh, m, st, feed, log)...)
 	routes = append(routes, httpapi.Route{Pattern: "GET /api/v1/admin/status", Handler: httpapi.AdminOnly(st)})

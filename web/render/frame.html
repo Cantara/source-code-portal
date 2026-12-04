@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Diagram</title>
+    <script type="module" src="./frame.ts"></script>
+  </head>
+  <body>
+    <div id="view" class="view">
+      <div id="stage" class="stage"></div>
+    </div>
+    <div class="zoom" role="toolbar" aria-label="Zoom" hidden>
+      <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out">&minus;</button>
+      <button type="button" data-zoom="fit" aria-label="Fit" title="Fit">&#x2922;</button>
+    </div>
+  </body>
+</html>
