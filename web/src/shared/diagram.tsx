@@ -121,6 +121,13 @@ export default function Diagram({ block }: { block: Block }) {
     }
   }, [pre, state, showSource])
 
+  // Full screen holds the figure, so the toolbar stays; the frame's own button asks for it with the reader's click, which counts
+  // as a click on this page too (user activation reaches a frame's ancestors).
+  const toggleFull = useCallback(() => {
+    const ask = document.fullscreenElement === box.current ? document.exitFullscreen() : box.current?.requestFullscreen()
+    void ask?.catch(() => setNote("Full screen is not available here."))
+  }, [])
+
   useEffect(() => {
     const on = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return
@@ -147,11 +154,14 @@ export default function Diagram({ block }: { block: Block }) {
         case "unexported":
           setNote(`This diagram cannot be saved as ${m.format.toUpperCase()}.`)
           break
+        case "full":
+          toggleFull()
+          break
       }
     }
     addEventListener("message", on)
     return () => removeEventListener("message", on)
-  }, [])
+  }, [toggleFull])
 
   // Drawn on the frame's first word, and again when the theme changes.
   useEffect(() => {
@@ -196,11 +206,7 @@ export default function Diagram({ block }: { block: Block }) {
                 {format.toUpperCase()}
               </button>
             ))}
-            <button
-              type="button"
-              className={tool}
-              onClick={() => (full ? void document.exitFullscreen() : void box.current?.requestFullscreen())}
-            >
+            <button type="button" className={tool} onClick={toggleFull}>
               {full ? "Exit full screen" : "Full screen"}
             </button>
           </>

@@ -58,6 +58,7 @@ export type FrameMessage =
   | { scp: "failed"; message: string }
   | { scp: "exported"; format: ExportFormat; data: ArrayBuffer }
   | { scp: "unexported"; format: ExportFormat }
+  | { scp: "full" } // the reader pressed the frame's full-screen button: the page toggles full screen
 
 /** kindOf returns the diagram kind of a code element's class (language-<name>), or undefined. */
 export function kindOf(className: string): DiagramKind | undefined {
@@ -102,6 +103,8 @@ export function frameMessage(data: unknown): FrameMessage | undefined {
   switch (data.scp) {
     case "ready":
       return { scp: "ready" }
+    case "full":
+      return { scp: "full" }
     case "rendered":
       return typeof data.height === "number" && Number.isFinite(data.height) && text(data.title, 300)
         ? { scp: "rendered", height: Math.min(Math.max(Math.ceil(data.height), 1), maxHeight), title: data.title }

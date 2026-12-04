@@ -4,6 +4,12 @@ Notable changes, newest first. Versions follow [Semantic Versioning](https://sem
 version unless a minor or major bump is decided for it. The GitHub release of each tag lists every change from its Conventional Commit
 subjects.
 
+## Unreleased
+
+- **The ⤢ button in a diagram's corner opens full screen.** It reset the zoom, which did nothing until a diagram was zoomed, though
+  it looks like the usual full-screen button. It now toggles full screen for every diagram, graph, map and model (a model had no
+  button in its corner); ↺ resets the zoom and shows only once zoomed.
+
 ## 2.3.2
 
 Renderers in documents: Mermaid diagrams, Graphviz graphs, maps and 3D models drawn in a sandboxed frame, formulas as MathML

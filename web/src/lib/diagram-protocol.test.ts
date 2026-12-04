@@ -40,6 +40,7 @@ describe("diagram protocol", () => {
 
   it("reads only well-formed messages from the frame, its height bounded", () => {
     expect(frameMessage({ scp: "ready" })).toEqual({ scp: "ready" })
+    expect(frameMessage({ scp: "full", extra: "<x>" })).toEqual({ scp: "full" })
     expect(frameMessage({ scp: "rendered", height: 1e9, title: "t" })).toEqual({ scp: "rendered", height: maxHeight, title: "t" })
     expect(frameMessage({ scp: "rendered", height: Number.NaN, title: "t" })).toBeUndefined()
     expect(frameMessage({ scp: "rendered", height: 10, title: "t".repeat(301) })).toBeUndefined()
