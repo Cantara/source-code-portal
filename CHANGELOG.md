@@ -6,6 +6,10 @@ subjects.
 
 ## Unreleased
 
+## 2.3.3
+
+A fix to the diagram frame's controls. No key, schema or permission changes.
+
 - **The ⤢ button in a diagram's corner opens full screen.** It reset the zoom, which did nothing until a diagram was zoomed, though
   it looks like the usual full-screen button. It now toggles full screen for every diagram, graph, map and model (a model had no
   button in its corner); ↺ resets the zoom and shows only once zoomed.
