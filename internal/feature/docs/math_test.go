@@ -3,6 +3,7 @@ package docs
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cantara/source-code-portal/internal/lib/safehtml"
 	"github.com/cantara/source-code-portal/internal/lib/texmath"
@@ -49,17 +50,36 @@ func TestMath(t *testing.T) {
 	}
 	// Without a renderer (the feature always has one) a formula is its source.
 	plain := (&pipeline{policy: safehtml.New()}).render("docs/x.md", []byte("$x^2$"), testLinks("docs")).HTML.String()
-	if !strings.Contains(plain, `<code class="md-math-error">$x^2$</code>`) {
+	if !strings.Contains(plain, `<code class="md-math-skipped">$x^2$</code>`) {
 		t.Errorf("without a renderer: %s", plain)
 	}
 }
 
-// TestMathBudget: past maxFormulas, formulas stay their source.
+// TestMathBudget: past maxFormulas, or past the document's time, formulas stay their source, marked skipped and not as errors.
 func TestMathBudget(t *testing.T) {
-	r := &pipeline{policy: safehtml.New(), math: texmath.New(1)}
+	r := &pipeline{policy: safehtml.New(), math: texmath.New(1), mathBudget: time.Minute}
 	src := strings.Repeat("$x$ ", maxFormulas+5)
 	got := r.render("docs/x.md", []byte(src), testLinks("docs")).HTML.String()
 	if n := strings.Count(got, "<math"); n != maxFormulas {
 		t.Errorf("%d formulas rendered, want %d", n, maxFormulas)
+	}
+	if n := strings.Count(got, `<code class="md-math-skipped">`); n != 5 {
+		t.Errorf("%d formulas skipped, want 5", n)
+	}
+	r.mathBudget = -time.Second // spent before the first formula
+	got = r.render("docs/x.md", []byte("$x$ and\n\n$$\ny\n$$\n"), testLinks("docs")).HTML.String()
+	if strings.Contains(got, "<math") || !strings.Contains(got, `<code class="md-math-skipped">$x$</code>`) ||
+		!strings.Contains(got, `<pre class="md-math-skipped"><code>y</code></pre>`) {
+		t.Errorf("past the time: %s", got)
+	}
+}
+
+// TestMathRuntimeFreed: a document gives its runtime back, so the next one (a pool of one) is not left waiting.
+func TestMathRuntimeFreed(t *testing.T) {
+	r := &pipeline{policy: safehtml.New(), math: texmath.New(1)}
+	for range 3 {
+		if got := r.render("docs/x.md", []byte("$x$"), testLinks("docs")).HTML.String(); !strings.Contains(got, "<math>") {
+			t.Fatalf("got %s", got)
+		}
 	}
 }

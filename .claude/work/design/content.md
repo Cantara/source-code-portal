@@ -117,10 +117,11 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
 18. Formulas (P-156): `math.go` parses GitHub's `$…$` (opens on a `$` not after a letter, a digit or `$` and not before a
     space; closes on the first `$` of the line not after a space and not before a digit; `$`…`$` too; `\$` and `\\` are skipped),
     `$$…$$` (over the lines of a paragraph, up to `texmath.MaxFormula`) and the highlighter takes a ```math block as a displayed
-    formula. `mathWriter` renders each through `internal/lib/texmath` (Temml 0.14.0 run by goja, `trust` off, `maxExpand` 1,000,
-    250 ms a formula, 4 KiB, two runtimes in the feature) within the document's budgets: 1,000 formulas and the time the code blocks
-    share (`highlightBudget`); past them, or refused, a formula is `<code class="md-math-error">$…$</code>` (a `<pre>` when
-    displayed). Temml's inline styles become classes (`texmath/styles.go`: borders, alignment, bold, script depth, widths, and
+    formula. `mathWriter` renders a document's formulas through `internal/lib/texmath` (Temml 0.14.0 run by goja, `trust` off,
+    `maxExpand` 1,000, 250 ms a formula, 4 KiB, two runtimes in the feature) on one runtime (`texmath.Session`, taken at the first
+    formula and given back when the document is written), within the document's budgets: 1,000 formulas and `formulaBudget` (5 s,
+    counted from when the runtime is free, so a wait for one never counts). A formula refused is `<code class="md-math-error">$…$</code>`
+    (a `<pre>` when displayed); one past a budget is the same with `md-math-skipped`. Temml's inline styles become classes (`texmath/styles.go`: borders, alignment, bold, script depth, widths, and
     padding in tenths of an em, `tml-pl-0` to `tml-pb-30`) and colours `mathcolor`/`mathbackground`, since the pages' policy forbids
     style attributes; `web/src/styles/math.css` is Temml's stylesheet without its font and data pictures, with those classes
     (`TestStylesheet`) and the cell padding the page's reset removes. The sanitiser (policy 3) allows the MathML Core elements but

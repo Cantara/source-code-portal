@@ -93,8 +93,9 @@ callbacks do nothing. A page loads the renderer only when it has a diagram, and 
 Formulas are written as on GitHub, in LaTeX: `$…$` within a line, `$$…$$` on lines of their own, and a ` ```math ` block. They
 are rendered by the portal's server to MathML, which the browser draws with its own maths font, so a page with formulas loads no
 script for them, and they read the same without JavaScript. `$` before a digit or after a space does not close a formula, so prices
-stay text; `\$` is a dollar sign. A formula that cannot be read stays its source, marked; so does one past 1,000 in a document or
-past 4 KiB. Links, pictures and HTML within a formula (`\href`, `\url`, `\includegraphics`, `\htmlStyle`) are not supported. The
+stay text; `\$` is a dollar sign. A formula that cannot be read, or one past 4 KiB, stays its source, marked as an error. A
+document's formulas past the 1,000th, or past 5 seconds of rendering, stay their source unmarked. MathML written as raw HTML is kept
+too, its elements and attributes held to the same list. Links, pictures and HTML within a formula (`\href`, `\url`, `\includegraphics`, `\htmlStyle`) are not supported. The
 Markdown answers and `llms.txt` keep the TeX.
 
 Relative links to other documents stay in the portal. A relative link to any other file or directory of the repository goes to it

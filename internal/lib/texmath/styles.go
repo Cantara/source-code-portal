@@ -63,7 +63,8 @@ func Classes() []string {
 	return out
 }
 
-// styles rewrites Temml's markup: every style attribute becomes classes, or mathcolor and mathbackground for colours.
+// styles rewrites Temml's markup: every style attribute becomes classes, or mathcolor and mathbackground for colours. Temml's markup
+// is well formed, so the tokenizer reads it to its end.
 func styles(markup string) string {
 	if !strings.Contains(markup, "style=") {
 		return markup
@@ -125,16 +126,21 @@ func restyled(t html.Token) html.Token {
 	return t
 }
 
+// units are the lengths Temml writes, in em.
+var units = []struct { //nolint:gochecknoglobals // lookup table
+	name string
+	em   float64
+}{{"em", 1}, {"ex", 0.5}, {"pt", 1.0 / 12}, {"px", 1.0 / 16}, {"mu", 1.0 / 18}}
+
 // tenths reads a CSS length as tenths of an em (an em is 12pt, 16px, 18mu; an ex half an em), within 0 to maxStep.
 func tenths(v string) (int, bool) {
-	units := map[string]float64{"em": 1, "ex": 0.5, "pt": 1.0 / 12, "px": 1.0 / 16, "mu": 1.0 / 18}
-	for u, f := range units {
-		if n, ok := strings.CutSuffix(v, u); ok {
+	for _, u := range units {
+		if n, ok := strings.CutSuffix(v, u.name); ok {
 			x, err := strconv.ParseFloat(n, 64)
 			if err != nil || math.IsNaN(x) {
 				return 0, false
 			}
-			return min(max(int(math.Round(x*f*10)), 0), maxStep), true
+			return min(max(int(math.Round(x*u.em*10)), 0), maxStep), true
 		}
 	}
 	if v == "0" {
@@ -143,6 +149,7 @@ func tenths(v string) (int, bool) {
 	return 0, false
 }
 
+// hexColour reports whether v is a colour as Temml writes it: it turns every colour name it knows into #rrggbb, and refuses others.
 func hexColour(v string) bool {
 	if len(v) < 4 || len(v) > 9 || v[0] != '#' {
 		return false

@@ -366,7 +366,8 @@ mtable.tml-small mtd {
 .doc .md-math-error {
   color: var(--danger-fg);
 }
-.doc pre.md-math-error {
+.doc pre.md-math-error,
+.doc pre.md-math-skipped {
   white-space: pre-wrap;
 }
 .doc math[display="block"] {

@@ -16,8 +16,12 @@ import (
 	"github.com/cantara/source-code-portal/internal/lib/texmath"
 )
 
-// maxFormulas is the most formulas a document renders as MathML; the rest stay their source.
-const maxFormulas = 1000
+const (
+	// maxFormulas is the most formulas a document renders as MathML; the rest stay their source.
+	maxFormulas = 1000
+	// formulaBudget is the time a document's formulas may take, counted from when its runtime is free; the rest stay their source.
+	formulaBudget = 5 * time.Second
+)
 
 // Math is a formula in a document: $…$ inline, $$…$$ displayed (GitHub's syntax); a ```math block is a code block (highlighter).
 type Math struct {
@@ -129,12 +133,22 @@ func displayed(block text.Reader) ast.Node {
 
 func isSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 
-// mathWriter writes formulas as MathML within the document's budgets: a count, and the time the code blocks share. A formula Temml
-// refuses, or one past a budget, is its source in a code element, as GitHub shows one it cannot render.
+// mathWriter writes a document's formulas as MathML on one runtime (a texmath.Session, taken at the first formula), within its
+// budgets: a count, and a time that starts once the runtime is free. A formula Temml refuses is its source marked md-math-error, as
+// GitHub shows one it cannot render; one past a budget, or without a renderer, its source marked md-math-skipped.
 type mathWriter struct {
 	tex      *texmath.Renderer
+	budget   time.Duration
+	session  *texmath.Session
 	deadline time.Time
 	count    int
+}
+
+// close gives the runtime back.
+func (m *mathWriter) close() {
+	if m.session != nil {
+		m.session.Close()
+	}
 }
 
 func (m *mathWriter) render(w io.Writer, _ []byte, n ast.Node, entering bool, _ renderer.Context) (ast.WalkStatus, error) {
@@ -149,20 +163,29 @@ func (m *mathWriter) render(w io.Writer, _ []byte, n ast.Node, entering bool, _ 
 // write writes one formula; display wraps it in a block of its own.
 func (m *mathWriter) write(w io.Writer, tex string, display bool) {
 	m.count++
-	out, err := "", error(nil)
+	if m.tex != nil && m.session == nil {
+		m.session = m.tex.Session()
+		m.deadline = time.Now().Add(m.budget)
+	}
 	if m.tex == nil || m.count > maxFormulas || time.Now().After(m.deadline) {
-		err = texmath.ErrTimeout
-	} else {
-		out, err = m.tex.MathML(tex, display)
+		source(w, "md-math-skipped", tex, display)
+		return
 	}
-	switch {
-	case err != nil && display:
-		_, _ = io.WriteString(w, `<pre class="md-math-error"><code>`+html.EscapeString(tex)+"</code></pre>")
-	case err != nil:
-		_, _ = io.WriteString(w, `<code class="md-math-error">$`+html.EscapeString(tex)+"$</code>")
-	default:
-		_, _ = io.WriteString(w, out)
+	out, err := m.session.MathML(tex, display)
+	if err != nil {
+		source(w, "md-math-error", tex, display)
+		return
 	}
+	_, _ = io.WriteString(w, out)
+}
+
+// source writes a formula as its text in a code element of the class.
+func source(w io.Writer, class, tex string, display bool) {
+	if display {
+		_, _ = io.WriteString(w, `<pre class="`+class+`"><code>`+html.EscapeString(tex)+"</code></pre>")
+		return
+	}
+	_, _ = io.WriteString(w, `<code class="`+class+`">$`+html.EscapeString(tex)+"$</code>")
 }
 
 // mathExtension adds the formulas to the parser and the renderer.

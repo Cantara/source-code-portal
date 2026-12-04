@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dop251/goja"
@@ -81,36 +82,74 @@ func newEngine() (*engine, error) {
 	return &engine{vm: vm, render: render, inline: opts(false), block: opts(true)}, nil
 }
 
+// MathML renders tex as one <math> element, display (a block) or inline, on a runtime of the pool. An error is Temml's message,
+// ErrTooLong or ErrTimeout.
+func (r *Renderer) MathML(tex string, display bool) (string, error) {
+	s := r.Session()
+	defer s.Close()
+	return s.MathML(tex, display)
+}
+
+// Session holds one runtime of the pool for a run of formulas (a document's), so they wait for a runtime once; Close gives it back.
+// A session is not safe for concurrent use.
+type Session struct {
+	r *Renderer
+	e *engine
+}
+
+// Session takes a runtime from the pool, waiting for one.
+func (r *Renderer) Session() *Session { return &Session{r: r, e: <-r.pool} }
+
+// Close gives the runtime back to the pool; a second Close does nothing.
+func (s *Session) Close() {
+	if s.r != nil {
+		s.r.pool <- s.e
+		s.r = nil
+	}
+}
+
 // MathML renders tex as one <math> element, display (a block) or inline. An error is Temml's message, ErrTooLong or ErrTimeout.
-func (r *Renderer) MathML(tex string, display bool) (out string, err error) {
+func (s *Session) MathML(tex string, display bool) (out string, err error) {
 	if len(tex) > MaxFormula {
 		return "", ErrTooLong
 	}
-	e := <-r.pool
 	defer func() {
 		if p := recover(); p != nil {
-			e, err = nil, fmt.Errorf("texmath: %v", p) // a runtime that panicked is not reused
+			s.e, err = nil, fmt.Errorf("texmath: %v", p) // a runtime that panicked is not reused
 		}
-		r.pool <- e
 	}()
-	if e == nil {
-		if e, err = newEngine(); err != nil {
+	if s.e == nil {
+		if s.e, err = newEngine(); err != nil {
 			return "", err
 		}
 	}
+	e := s.e
 	opts := e.inline
 	if display {
 		opts = e.block
 	}
-	timer := time.AfterFunc(perFormula, func() { e.vm.Interrupt(ErrTimeout) })
+	// The timer and this call agree under a lock, so an interrupt that comes as the formula ends never stays set for the next one.
+	var mu sync.Mutex
+	finished, fired := false, false
+	timer := time.AfterFunc(perFormula, func() {
+		mu.Lock()
+		defer mu.Unlock()
+		if !finished {
+			fired = true
+			e.vm.Interrupt(ErrTimeout)
+		}
+	})
 	v, err := e.render(goja.Undefined(), e.vm.ToValue(tex), opts)
-	if !timer.Stop() {
+	mu.Lock()
+	finished = true
+	mu.Unlock()
+	timer.Stop()
+	if fired {
 		e.vm.ClearInterrupt()
 	}
 	if err != nil {
 		var ie *goja.InterruptedError
 		if errors.As(err, &ie) {
-			e.vm.ClearInterrupt()
 			return "", ErrTimeout
 		}
 		return "", parseError(err)

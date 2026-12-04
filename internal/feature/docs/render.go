@@ -77,6 +77,8 @@ type rendered struct {
 type pipeline struct {
 	policy *safehtml.Policy
 	math   *texmath.Renderer // nil: formulas stay their source
+	// mathBudget is the time a document's formulas may take; formulaBudget when zero.
+	mathBudget time.Duration
 }
 
 // render runs the pipeline for the file at p (a repository path) with content b.
@@ -209,7 +211,12 @@ func blockStart(t []byte) bool {
 // markdown renders body to sanitised HTML and returns the first H1 text, the first paragraph text and the TOC.
 func (r *pipeline) markdown(body []byte, l links) (safehtml.SafeHTML, string, string, []Heading, error) {
 	deadline := time.Now().Add(highlightBudget)
-	formulas := &mathWriter{tex: r.math, deadline: deadline}
+	budget := r.mathBudget
+	if budget == 0 {
+		budget = formulaBudget
+	}
+	formulas := &mathWriter{tex: r.math, budget: budget}
+	defer formulas.close()
 	hl := &highlighter{deadline: deadline, math: formulas}
 	p := parser.New(
 		parser.WithExtensions(extension.NewGFMParser(), extension.NewFootnoteParser(), mathExtension{formulas}),
