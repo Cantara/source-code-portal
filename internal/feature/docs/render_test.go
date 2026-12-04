@@ -202,6 +202,16 @@ func TestThemedImages(t *testing.T) {
 		{`<picture><source media="(prefers-color-scheme:dark)" srcset="https://e.org/d.svg"><img src="l.png" alt="L"></picture>`,
 			[]string{`/images/acme/x/` + imageID(Image{URL: "https://e.org/d.svg"}) + `" alt="L" class="md-dark-only"`,
 				`/images/acme/x/` + imageID(Image{Path: "docs/l.png"}) + `" alt="L" class="md-light-only"`}, nil, 2},
+		// a dark source that cannot be shown leaves the img as written, in both themes
+		{`<picture><source media="(prefers-color-scheme: dark)" srcset="http://e.org/d.png"><img src="l.png" alt="L"></picture>`,
+			[]string{imageID(Image{Path: "docs/l.png"}) + `" alt="L" loading`}, []string{"md-dark-only", "md-light-only"}, 1},
+		// a light source that cannot be shown gives way to the img's own
+		{`<picture><source media="(prefers-color-scheme: dark)" srcset="d.png"><source media="(prefers-color-scheme: light)" srcset="../../up.png"><img src="l.png" alt="L"></picture>`,
+			[]string{imageID(Image{Path: "docs/d.png"}) + `" alt="L" class="md-dark-only"`,
+				imageID(Image{Path: "docs/l.png"}) + `" alt="L" class="md-light-only"`}, nil, 2},
+		// a picture never closed ends at its img
+		{`<picture><source media="(prefers-color-scheme: dark)" srcset="d.png"><img src="l.png" alt="L"><p><img src="other.png" alt="O"></p>`,
+			[]string{imageID(Image{Path: "docs/other.png"}) + `" alt="O" loading`}, nil, 3},
 		{`<picture><source media="(min-width: 600px)" srcset="wide.png"><img src="narrow.png" alt="N"></picture>`,
 			[]string{imageID(Image{Path: "docs/narrow.png"})}, []string{"md-dark-only", "md-light-only", "wide"}, 1},
 		{"![Dark](https://e.org/a.png#gh-dark-mode-only)![Light](https://e.org/b.png#gh-light-mode-only)",

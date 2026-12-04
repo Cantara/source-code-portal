@@ -16,3 +16,13 @@ test("a picture shows the one for the page's theme, and an emoji shortcode is it
     await expect(doc).toContainText("Shipped 🚀")
   }
 })
+
+test("the portal's theme wins over the system's", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.goto(page_)
+  await page.getByRole("button", { name: /^Theme:/ }).click()
+  await page.getByRole("menuitemradio", { name: "Dark" }).click()
+  const doc = page.locator(".doc")
+  await expect(doc.locator('img.md-dark-only[alt="Themed logo"]')).toBeVisible()
+  await expect(doc.locator('img.md-light-only[alt="Themed logo"]')).toBeHidden()
+})

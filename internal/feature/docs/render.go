@@ -409,7 +409,7 @@ func (w *rewriter) start(tok *xhtml.Token, opens bool) bool {
 			return false
 		}
 	}
-	if pictureTag(&w.pic, tok, &w.buf, w.l) {
+	if w.pictureTag(tok) {
 		return false
 	}
 	as, keep := rewriteAttrs(tok.Data, tok.Attr, w.l)
@@ -652,21 +652,30 @@ func (p *picture) read(as []xhtml.Attribute) {
 }
 
 // pictureTag handles the tags a <picture> is made of, and reports whether it took the token: a picture's start and its sources are
-// read into pic; its img, when a source is for the dark theme, is written first as the dark theme's picture, then becomes the light
-// theme's (the light source, else the img itself), each shown in its theme only.
-func pictureTag(pic **picture, tok *xhtml.Token, buf *bytes.Buffer, l links) bool {
+// read into w.pic; its img, when a source for the dark theme can be shown, is written first as the dark theme's picture, then
+// becomes the light theme's (the light source, else, when that cannot be shown, the img's own), each shown in its theme only. With
+// no dark picture to show, the img is as written, in both themes. The picture ends at its img, so one never closed themes no other.
+func (w *rewriter) pictureTag(tok *xhtml.Token) bool {
 	switch {
 	case tok.Data == "picture":
-		*pic = &picture{}
+		w.pic = &picture{}
 		return true
 	case tok.Data == "source":
-		(*pic).read(tok.Attr)
+		w.pic.read(tok.Attr)
 		return true
-	case tok.Data == "img" && *pic != nil && (*pic).dark != "":
-		if as, keep := rewriteAttrs("img", themedImage(tok.Attr, (*pic).dark, "md-dark-only"), l); keep {
-			buf.WriteString((&xhtml.Token{Type: xhtml.StartTagToken, Data: "img", Attr: as}).String())
+	case tok.Data == "img" && w.pic != nil:
+		p := *w.pic
+		w.pic = nil
+		dark, keep := rewriteAttrs("img", themedImage(tok.Attr, p.dark, "md-dark-only"), w.l)
+		if p.dark == "" || !keep {
+			return false
 		}
-		tok.Attr = themedImage(tok.Attr, (*pic).light, "md-light-only")
+		w.buf.WriteString((&xhtml.Token{Type: xhtml.StartTagToken, Data: "img", Attr: dark}).String())
+		light := themedImage(tok.Attr, p.light, "md-light-only")
+		if _, ok := rewriteAttrs("img", slices.Clone(light), w.l); !ok {
+			light = themedImage(tok.Attr, "", "md-light-only")
+		}
+		tok.Attr = light
 	}
 	return false
 }
