@@ -6,6 +6,11 @@ subjects.
 
 ## Unreleased
 
+- **Expand opens a diagram as a dialog over the page, on every device.** Expand in a diagram's toolbar and the ⤢ button in its corner
+  open the drawing in a dialog over the dimmed page; on a phone it takes the whole screen. ✕, Close or Esc closes it. Where the
+  browser allows it, Full screen in the dialog fills the screen; an iPhone, whose Safari has no full screen for a page, has the
+  dialog. A 3D model in a view taller than wide now fits from side to side.
+
 ## 2.3.3
 
 A fix to the diagram frame's controls. No key, schema or permission changes.

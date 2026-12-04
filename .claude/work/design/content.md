@@ -104,15 +104,18 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     `graphviz`, `geojson`, `topojson`, `stl`) stays `<pre class="chroma"><code class="language-mermaid">` in the HTML (the
     highlighter skips the languages of `render.go` `diagrams`, held equal to `diagramKinds` by `TestDiagramLanguages`). In the web UI, `shared/diagrams.tsx` (around
     the document's `SafeHtml` in the docs, repository, module and release views) finds each block, and `shared/diagram.tsx` (loaded
-    only then) places a `<figure class="diagram">` before it: a toolbar (Source, Copy, SVG, PNG, Full screen) and
+    only then) places a `<figure class="diagram">` before it: a toolbar (Source, Copy, SVG, PNG, Expand) and
     `<iframe sandbox="allow-scripts" src="/_render/frame.html">` made when the block comes within 600 px of the screen. Protocol:
     the frame says `ready`; the page sends `render` (kind, source up to 200,000 characters, the page's colours and font read from its
     CSS variables), again when the theme changes; the frame answers `rendered` (height, capped at 4,000 px, and the `accTitle`) or
     `failed` (the message, shown under the block, which stays visible); a frame that has answered neither within 20 s
     (`answerTimeout`) counts as failed, so the source comes back; `export` asks for `svg` or `png` (`exportFormats`: a model has
-    `png` only) and the page saves what comes back as a download, only the format last asked for; `mode` tells the frame it fills the screen; the frame's ⤢
-    button sends `full` and the page toggles full screen on the figure (the click's user activation reaches the frame's ancestors, so
-    the request needs no permission on the sandboxed frame). The frame (`web/render/`): `colours.ts` turns the CSS
+    `png` only) and the page saves what comes back as a download, only the format last asked for; `mode` tells the frame it is expanded and fills what it is given; the
+    frame's ⤢ button (✕ while expanded, as Esc in the frame) sends `full` and the page opens or closes the figure as a modal dialog
+    over the page (P-160: the class `diagram-modal`, fixed over the dimmed page and the whole screen on a phone, `role="dialog"`,
+    everything else `inert`, the page's scroll held, Esc and Close close it, focus to Close and back; the iframe is never moved, so
+    nothing is drawn again). In the dialog, Full screen asks the browser to fill the screen with the figure where
+    `document.fullscreenEnabled` (not on an iPhone). The frame (`web/render/`): `colours.ts` turns the CSS
     colours into sRGB by painting a pixel; `mermaid.ts` renders with `securityLevel: "strict"`, the base theme from those colours,
     `deterministicIds`, `maxTextSize` 50,000; `graphviz.ts` lays out
     with viz.js (Graphviz in WebAssembly, graphs up to 50,000 characters) with the page's colours as the default graph, node and edge
@@ -120,7 +123,7 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     winding (outer clockwise), fits the shapes with Mercator, or Equal Earth past 90° of longitude, on world-atlas's 1:110m land and
     a 10° graticule, takes simplestyle's colours when they are hex, and titles each shape from `name`, `title` or `id`; `stl.ts` is a
     `Scene` (`renderer.ts`: a live view the frame sizes, recolours in place when only the theme changes, keeping the reader's view, saves as PNG and disposes, giving back its WebGL context) of ASCII STL in three.js with orbit controls,
-    420 px high, the frame's own zoom off; `frame.ts` shows + − and ⤢ in its corner (↺, reset zoom, once zoomed; a model has ⤢ only), zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
+    420 px high (a view taller than wide widens the camera's vertical angle, so the model fits from side to side), the frame's own zoom off; `frame.ts` shows + − and ⤢ in its corner (↺, reset zoom, once zoomed; a model has ⤢ only; ⤢ is ✕ while expanded), zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
     keeps a diagram's links from navigating the frame, and exports. Served by `webui.Render`: the files of `<web.dir>/render` of the types html, js, css, json and wasm, with
     `webui.RenderPolicy`, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, and `assets/` cached for good.
 18. Formulas (P-156): `math.go` parses GitHub's `$…$` (opens on a `$` not after a letter, a digit or `$` and not before a

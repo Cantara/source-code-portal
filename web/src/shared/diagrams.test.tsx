@@ -118,17 +118,48 @@ describe("Diagrams", () => {
     expect([...model.querySelectorAll("button")].map((b) => b.textContent)).toContain("PNG")
   })
 
-  it("goes full screen when the frame's own button asks", async () => {
+  it("expands to a dialog over the page when the frame's own button asks, and Esc closes it", async () => {
+    const { container, from } = await drawn()
+    act(() => void window.dispatchEvent(from({ scp: "rendered", height: 200, title: "" })))
+    const figure = container.querySelector("figure") as HTMLElement
+    act(() => void window.dispatchEvent(new MessageEvent("message", { data: { scp: "full" }, source: window })))
+    expect(figure.getAttribute("role")).toBeNull()
+    act(() => void window.dispatchEvent(from({ scp: "full" })))
+    expect(figure.getAttribute("role")).toBe("dialog")
+    expect(figure.getAttribute("aria-modal")).toBe("true")
+    expect(figure.classList).toContain("diagram-modal")
+    expect(document.documentElement.classList).toContain("diagram-open")
+    expect(container.querySelector("p")?.hasAttribute("inert")).toBe(true) // the page behind is out of reach
+    expect(figure.hasAttribute("inert")).toBe(false)
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }))
+    expect(screen.queryByRole("button", { name: "Source" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull() // jsdom, as an iPhone: no full screen to offer
+
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(figure.getAttribute("role")).toBeNull()
+    expect(document.documentElement.classList).not.toContain("diagram-open")
+    expect(container.querySelector("[inert]")).toBeNull()
+    expect(screen.getByRole("button", { name: "Expand" })).toBeTruthy()
+  })
+
+  it("offers full screen inside the dialog where the browser has it", async () => {
     // jsdom has no full screen: the request is what is counted.
     const asked = vi.fn(() => Promise.resolve())
     Object.assign(HTMLElement.prototype, { requestFullscreen: asked })
-    onTestFinished(() => void Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen"))
+    Object.defineProperty(document, "fullscreenEnabled", { value: true, configurable: true })
+    onTestFinished(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen")
+      Reflect.deleteProperty(document, "fullscreenEnabled")
+    })
     const { container, from } = await drawn()
-    act(() => void window.dispatchEvent(new MessageEvent("message", { data: { scp: "full" }, source: window })))
-    expect(asked).not.toHaveBeenCalled()
-    act(() => void window.dispatchEvent(from({ scp: "full" })))
+    act(() => void window.dispatchEvent(from({ scp: "rendered", height: 200, title: "" })))
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Expand" }))
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }))
     expect(asked).toHaveBeenCalledTimes(1)
     expect(asked.mock.contexts[0]).toBe(container.querySelector("figure"))
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    expect(container.querySelector("figure")?.getAttribute("role")).toBeNull()
   })
 
   it("saves only the download the reader asked for", async () => {

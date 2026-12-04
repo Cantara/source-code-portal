@@ -1,7 +1,7 @@
 // The diagram frame (/_render/frame.html): draws one diagram, graph, map or 3D model a document page sends, inside a sandbox without
 // allow-same-origin, so what the renderer makes of a repository's text never reaches the portal's page. It answers with its height
-// and title, zooms and pans a drawing (a model turns with its own controls), fills the screen when the page asks, and exports SVG or
-// PNG. design/content.md, "Diagrams".
+// and title, zooms and pans a drawing (a model turns with its own controls), fills what the page gives it when expanded, and exports SVG
+// or PNG. design/content.md, "Diagrams".
 import { parentMessage, type DiagramKind, type ExportFormat, type FrameMessage, type Theme } from "../src/lib/diagram-protocol"
 import { colours, contrast, parsed, readableOn, type Colours } from "./colours"
 import "./frame.css"
@@ -149,7 +149,7 @@ zoomBar.addEventListener("click", (e) => {
   if (b?.dataset.zoom === "in") zoom(1.25)
   else if (b?.dataset.zoom === "out") zoom(0.8)
   else if (b?.dataset.zoom === "fit") fit()
-  else if (b?.dataset.zoom === "full") post({ scp: "full" })
+  else if (b?.dataset.zoom === "full") post({ scp: "full" }) // expand or close: the page opens the dialog
 })
 
 // A wheel zooms with Ctrl or ⌘ (and a trackpad's pinch, which browsers send so), or in full screen; otherwise the page scrolls.
@@ -185,6 +185,10 @@ view.addEventListener("pointerup", endDrag)
 view.addEventListener("pointercancel", endDrag)
 
 addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && full) {
+    post({ scp: "full" }) // Esc closes the expanded diagram from inside the frame too
+    return
+  }
   if (scene) return
   if (e.key === "+" || e.key === "=") zoom(1.25)
   else if (e.key === "-") zoom(0.8)
@@ -290,9 +294,10 @@ addEventListener("message", (e: MessageEvent) => {
     full = m.full
     root.classList.toggle("full", full)
     const button = zoomBar.querySelector<HTMLButtonElement>('[data-zoom="full"]')
-    const label = full ? "Exit full screen" : "Full screen"
+    const label = full ? "Close" : "Expand"
     button?.setAttribute("aria-label", label)
     button?.setAttribute("title", label)
+    if (button) button.textContent = full ? "\u2715" : "\u2922" // ✕ closes, ⤢ expands
     fit()
     sceneSize()
     if (!full) reportHeight()

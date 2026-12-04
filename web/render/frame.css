@@ -65,7 +65,7 @@ body {
 .zoom[hidden] {
   display: none;
 }
-/* Reset zoom only once zoomed; a model turns and zooms with its own controls, so it keeps only full screen. */
+/* Reset zoom only once zoomed; a model turns and zooms with its own controls, so it keeps only expand. */
 :root:not(.zoomed) [data-zoom="fit"],
 :root.model [data-zoom="in"],
 :root.model [data-zoom="out"],

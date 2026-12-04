@@ -31,7 +31,7 @@ export const exportFormats: Record<DiagramKind, readonly ExportFormat[]> = {
   stl: ["png"],
 }
 
-/** The tallest a frame grows to on the page, in CSS pixels; a taller diagram scrolls in full screen. */
+/** The tallest a frame grows to on the page, in CSS pixels; a taller diagram is seen whole expanded. */
 export const maxHeight = 4_000
 
 /** The colours and font the page draws with, as CSS values (the frame turns each into sRGB). */
@@ -58,7 +58,7 @@ export type FrameMessage =
   | { scp: "failed"; message: string }
   | { scp: "exported"; format: ExportFormat; data: ArrayBuffer }
   | { scp: "unexported"; format: ExportFormat }
-  | { scp: "full" } // the reader pressed the frame's full-screen button: the page toggles full screen
+  | { scp: "full" } // the reader pressed the frame's expand button (or Esc while expanded): the page opens or closes the dialog
 
 /** kindOf returns the diagram kind of a code element's class (language-<name>), or undefined. */
 export function kindOf(className: string): DiagramKind | undefined {

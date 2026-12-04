@@ -125,17 +125,46 @@
 .doc .md-alert-caution {
   border-left-color: #cf222e;
 }
-/* A diagram's frame (shared/diagrams.tsx) fills the screen when asked; its height attribute is the drawing's otherwise. */
+/* A diagram expanded (shared/diagram.tsx): the figure as a modal dialog over the dimmed page, its frame filling it; on a phone the
+ * whole screen within the safe area. Full screen, where the browser has it, holds the same figure. */
+html.diagram-open {
+  overflow: hidden;
+}
+.diagram.diagram-modal,
 .diagram:fullscreen {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 1rem;
+  margin: 0;
+  padding: 0.75rem;
   background: var(--background);
 }
+.diagram.diagram-modal {
+  position: fixed;
+  inset: 1.5rem;
+  z-index: 100;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
+}
+.diagram.diagram-modal iframe,
 .diagram:fullscreen iframe {
   flex: 1;
+  min-height: 0;
   height: auto;
+}
+.diagram:fullscreen {
+  border: 0;
+  border-radius: 0;
+}
+@media (max-width: 640px) {
+  .diagram.diagram-modal {
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+      max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+  }
 }
 
 /* A picture for one theme (GitHub's <picture> with prefers-color-scheme, and its #gh-dark-mode-only and #gh-light-mode-only
