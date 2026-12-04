@@ -117,7 +117,7 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     attributes and a transparent background; `geo.ts` reads GeoJSON (RFC 7946) or TopoJSON's objects, turns the rings to d3-geo's
     winding (outer clockwise), fits the shapes with Mercator, or Equal Earth past 90° of longitude, on world-atlas's 1:110m land and
     a 10° graticule, takes simplestyle's colours when they are hex, and titles each shape from `name`, `title` or `id`; `stl.ts` is a
-    `Scene` (`renderer.ts`: a live view the frame sizes, saves as PNG and disposes) of ASCII STL in three.js with orbit controls,
+    `Scene` (`renderer.ts`: a live view the frame sizes, recolours in place when only the theme changes, keeping the reader's view, saves as PNG and disposes, giving back its WebGL context) of ASCII STL in three.js with orbit controls,
     420 px high, the frame's own zoom off; `frame.ts` zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
     keeps a diagram's links from navigating the frame, and exports. Served by `webui.Render`: the files of `<web.dir>/render` of the types html, js, css, json and wasm, with
     `webui.RenderPolicy`, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, and `assets/` cached for good.

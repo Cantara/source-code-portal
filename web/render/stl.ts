@@ -37,7 +37,8 @@ export async function scene(host: HTMLElement, source: string, c: Colours): Prom
   const view = new View()
   const material = new MeshStandardMaterial({ color: new Color(c.primary), roughness: 0.55, metalness: 0.1, flatShading: true })
   view.add(new Mesh(geometry, material))
-  view.add(new AmbientLight(0xffffff, c.dark ? 1.1 : 0.8))
+  const ambient = new AmbientLight(0xffffff, c.dark ? 1.1 : 0.8)
+  view.add(ambient)
   const key = new DirectionalLight(0xffffff, 2)
   key.position.set(1, 2, 3)
   const back = new DirectionalLight(0xffffff, 0.7)
@@ -61,6 +62,11 @@ export async function scene(host: HTMLElement, source: string, c: Colours): Prom
       camera.updateProjectionMatrix()
       draw()
     },
+    recolour(next) {
+      material.color.set(next.primary)
+      ambient.intensity = next.dark ? 1.1 : 0.8
+      draw()
+    },
     async png() {
       draw()
       const blob = await new Promise<Blob | null>((ok) => renderer.domElement.toBlob(ok, "image/png"))
@@ -72,6 +78,8 @@ export async function scene(host: HTMLElement, source: string, c: Colours): Prom
       geometry.dispose()
       material.dispose()
       renderer.dispose()
+      // a browser keeps only some 16 live WebGL contexts: this one is given back now, not when it is collected
+      renderer.forceContextLoss()
       renderer.domElement.remove()
     },
   }

@@ -59,6 +59,12 @@ async function render(kind: DiagramKind, source: string, theme: Theme) {
     const r = await renderers[kind]()
     if (n !== seq) return
     if ("scene" in r) {
+      if (scene && shown?.kind === kind && shown.source === source) {
+        // the same model in another theme: recoloured where it stands, so the reader's view of it is kept
+        scene.recolour(c)
+        shown = { kind, source, c }
+        return
+      }
       takeDown()
       const s = await r.scene(stage, source, c)
       if (n !== seq) return s.dispose()

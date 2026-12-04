@@ -87,7 +87,7 @@ Other blocks are drawn the same way, with the same tools:
   `dot`, `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage` or `patchwork`), in the portal's colours where the graph sets none. Images a graph names are not drawn.
 - ` ```geojson ` and ` ```topojson `: a map of the shapes on a plain outline of the world's land, with no map tiles, so a map asks
   no server for anything. A shape takes GitHub's `stroke`, `fill`, `marker-color`, `fill-opacity` and `stroke-opacity` (colours as
-  hex) and shows its `name` or `title` on hover. A map wider than a quarter of the globe is drawn in the Equal Earth projection,
+  hex) and shows its `name`, `title` or `id` on hover. A map wider than a quarter of the globe is drawn in the Equal Earth projection,
   a smaller one in Mercator.
 - ` ```stl `: a 3D model from ASCII STL, turned by dragging, zoomed with the wheel or a pinch, saved as a PNG of the view.
 

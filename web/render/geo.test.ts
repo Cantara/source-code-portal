@@ -68,6 +68,37 @@ describe("maps", () => {
     await expect(topojson.draw('{"type":"FeatureCollection"}', c)).rejects.toThrow("the block is not a TopoJSON topology")
   })
 
+  it("draws shapes along one meridian, and one point, at a size of their own", async () => {
+    for (const geometry of [
+      {
+        type: "LineString",
+        coordinates: [
+          [10, 59],
+          [10, 60],
+        ],
+      },
+      {
+        type: "MultiPoint",
+        coordinates: [
+          [10, 59],
+          [10, 61],
+        ],
+      },
+      {
+        type: "LineString",
+        coordinates: [
+          [10, 59],
+          [12, 59],
+        ],
+      },
+      { type: "Point", coordinates: [10, 59] },
+    ]) {
+      const doc = await svg(geojson.draw(JSON.stringify(geometry), c))
+      expect(doc.getAttribute("viewBox"), JSON.stringify(geometry)).toMatch(/^0 0 720 \d+$/)
+      expect([...doc.querySelectorAll("path")].at(-1)?.getAttribute("d")).not.toMatch(/NaN|Infinity/)
+    }
+  })
+
   it("reads a topology's objects", async () => {
     const topo = {
       type: "Topology",

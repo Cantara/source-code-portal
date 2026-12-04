@@ -5,10 +5,11 @@ import type { Colours } from "./colours"
 /** Drawing draws a source as SVG; plain asks for SVG text labels only (no HTML in foreignObject), which a canvas can paint. */
 export type Drawing = { draw: (source: string, c: Colours, plain?: boolean) => Promise<string> }
 
-/** Scene is a live view the frame holds: its name for screen readers, its size, a PNG of its view, and its end. */
+/** Scene is a live view the frame holds: its name for screen readers, its size, its colours, a PNG of its view, and its end. */
 export type Scene = {
   title: string
   resize: (width: number, height: number) => void
+  recolour: (c: Colours) => void
   png: () => Promise<ArrayBuffer>
   dispose: () => void
 }

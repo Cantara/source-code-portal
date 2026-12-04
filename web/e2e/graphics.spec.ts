@@ -23,6 +23,14 @@ test("a graph, two maps and a model are drawn in the frame, and a broken map sta
   await expect(model.getByRole("button", { name: "PNG" })).toBeVisible()
   await expect(model.getByRole("button", { name: "SVG" })).toHaveCount(0)
 
+  // another theme recolours the model where it stands: the same canvas, so the reader's view of it is kept
+  const canvas = page.frameLocator('iframe[title="3D model: 4 triangles"]').locator("canvas")
+  await canvas.evaluate((el) => el.setAttribute("data-kept", ""))
+  await page.getByRole("button", { name: /^Theme:/ }).click()
+  await page.getByRole("menuitemradio", { name: "Dark" }).click()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(page.frameLocator('iframe[title="3D model: 4 triangles"]').locator("canvas[data-kept]")).toHaveCount(1)
+
   await page.locator("figure.diagram").last().scrollIntoViewIfNeeded() // the drawings above it have grown since
   const broken = page.locator("figure.diagram[data-state=failed]")
   await expect(broken).toHaveCount(1)
