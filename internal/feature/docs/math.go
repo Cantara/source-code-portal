@@ -51,7 +51,7 @@ func (mathParser) Trigger() []byte { return []byte{'$'} }
 func (mathParser) CloseBlock(ast.Node, parser.Context) {}
 
 func (mathParser) Parse(_ ast.Node, block text.Reader, _ parser.Context) ast.Node {
-	if c := block.PrecedingCharacter(); c < 0x80 && isAlnum(byte(c)) || c == '$' {
+	if c := block.PrecedingCharacter(); c == '$' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' {
 		return nil
 	}
 	line, _ := block.PeekLine()
@@ -76,12 +76,12 @@ func inlineEnd(line []byte) int {
 		return -1
 	}
 	for i := 2; i < len(line); i++ {
-		switch {
-		case line[i] == '\n' || line[i] == '\r':
+		switch line[i] {
+		case '\n', '\r':
 			return -1
-		case line[i] == '\\':
+		case '\\':
 			i++ // \$ and \\ are the formula's
-		case line[i] == '$':
+		case '$':
 			if isSpace(line[i-1]) || (i+1 < len(line) && (line[i+1] >= '0' && line[i+1] <= '9')) {
 				continue
 			}
@@ -125,10 +125,6 @@ func displayed(block text.Reader) ast.Node {
 		}
 		block.AdvanceLine()
 	}
-}
-
-func isAlnum(c byte) bool {
-	return c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
 func isSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }

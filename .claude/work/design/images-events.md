@@ -18,7 +18,7 @@ Status: as built. Binding order: ../plan.md > this note.
   changed document. It looks images up in the trees it reads anyway (the root, `.github/`, `docs/` recursively) and, for images
   elsewhere, in the recursive tree of their top-level directory (at most 5 per run). Images larger than 5 MiB get no blob and answer 404.
 - The rendered HTML depends on the image paths, not on their blobs, so the stored HTML stays valid while images change.
-  `pipelineVersion` is 2.
+  `pipelineVersion` is 5.
 - External fetches: `https` on port 443 only, no proxy from the environment, at most 3 redirects (each again `https`), the dial refuses
   addresses that are not public unicast (loopback, private, link-local, CGNAT, multicast, unspecified, and their IPv4-mapped forms), so
   DNS rebinding and redirects cannot reach the portal's network. 10 s per fetch, 5 MiB per image.

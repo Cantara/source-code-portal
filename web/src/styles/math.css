@@ -374,3 +374,456 @@ mtable.tml-small mtd {
   overflow-y: hidden;
   margin: 0 0 1em;
 }
+
+/* The inline styles Temml writes, as classes (internal/lib/texmath/styles.go; the pages forbid style attributes). */
+.doc math[display="block"] {
+  display: block math;
+}
+/* MathML Core's cell padding, which the page's reset (Tailwind's preflight) sets to 0; Temml's classes still win. */
+:where(.doc) mtd {
+  padding: 0.5ex 0.4em;
+}
+.tml-box {
+  border: 0.0667em solid;
+}
+.tml-pad-box {
+  padding: 3pt;
+}
+.tml-pad-color {
+  padding: 0.3em;
+}
+.tml-bt-double {
+  border-top: 0.15em double;
+}
+.tml-bt-solid {
+  border-top: 0.06em solid;
+}
+.tml-bt-dashed {
+  border-top: 0.06em dashed;
+}
+.tml-bb-double {
+  border-bottom: 0.15em double;
+}
+.tml-bb-solid {
+  border-bottom: 0.06em solid;
+}
+.tml-bb-dashed {
+  border-bottom: 0.06em dashed;
+}
+.tml-bl-double {
+  border-left: 0.15em double;
+}
+.tml-bl-solid {
+  border-left: 0.06em solid;
+}
+.tml-bl-dashed {
+  border-left: 0.06em dashed;
+}
+.tml-br-double {
+  border-right: 0.15em double;
+}
+.tml-br-solid {
+  border-right: 0.06em solid;
+}
+.tml-br-dashed {
+  border-right: 0.06em dashed;
+}
+.tml-center {
+  text-align: center;
+}
+.tml-bold {
+  font-weight: bold;
+}
+.tml-depth-0 {
+  math-depth: 0;
+}
+.tml-depth-2 {
+  math-depth: 2;
+}
+.tml-pre-line {
+  white-space: pre-line;
+}
+.tml-flip {
+  transform: scaleX(-1);
+}
+.tml-w-100 {
+  width: 100%;
+}
+.tml-w-90 {
+  width: 90%;
+}
+.tml-w-7 {
+  width: 7.5%;
+}
+.tml-pl-0 {
+  padding-left: 0;
+}
+.tml-pl-1 {
+  padding-left: 0.1em;
+}
+.tml-pl-2 {
+  padding-left: 0.2em;
+}
+.tml-pl-3 {
+  padding-left: 0.3em;
+}
+.tml-pl-4 {
+  padding-left: 0.4em;
+}
+.tml-pl-5 {
+  padding-left: 0.5em;
+}
+.tml-pl-6 {
+  padding-left: 0.6em;
+}
+.tml-pl-7 {
+  padding-left: 0.7em;
+}
+.tml-pl-8 {
+  padding-left: 0.8em;
+}
+.tml-pl-9 {
+  padding-left: 0.9em;
+}
+.tml-pl-10 {
+  padding-left: 1em;
+}
+.tml-pl-11 {
+  padding-left: 1.1em;
+}
+.tml-pl-12 {
+  padding-left: 1.2em;
+}
+.tml-pl-13 {
+  padding-left: 1.3em;
+}
+.tml-pl-14 {
+  padding-left: 1.4em;
+}
+.tml-pl-15 {
+  padding-left: 1.5em;
+}
+.tml-pl-16 {
+  padding-left: 1.6em;
+}
+.tml-pl-17 {
+  padding-left: 1.7em;
+}
+.tml-pl-18 {
+  padding-left: 1.8em;
+}
+.tml-pl-19 {
+  padding-left: 1.9em;
+}
+.tml-pl-20 {
+  padding-left: 2em;
+}
+.tml-pl-21 {
+  padding-left: 2.1em;
+}
+.tml-pl-22 {
+  padding-left: 2.2em;
+}
+.tml-pl-23 {
+  padding-left: 2.3em;
+}
+.tml-pl-24 {
+  padding-left: 2.4em;
+}
+.tml-pl-25 {
+  padding-left: 2.5em;
+}
+.tml-pl-26 {
+  padding-left: 2.6em;
+}
+.tml-pl-27 {
+  padding-left: 2.7em;
+}
+.tml-pl-28 {
+  padding-left: 2.8em;
+}
+.tml-pl-29 {
+  padding-left: 2.9em;
+}
+.tml-pl-30 {
+  padding-left: 3em;
+}
+.tml-pr-0 {
+  padding-right: 0;
+}
+.tml-pr-1 {
+  padding-right: 0.1em;
+}
+.tml-pr-2 {
+  padding-right: 0.2em;
+}
+.tml-pr-3 {
+  padding-right: 0.3em;
+}
+.tml-pr-4 {
+  padding-right: 0.4em;
+}
+.tml-pr-5 {
+  padding-right: 0.5em;
+}
+.tml-pr-6 {
+  padding-right: 0.6em;
+}
+.tml-pr-7 {
+  padding-right: 0.7em;
+}
+.tml-pr-8 {
+  padding-right: 0.8em;
+}
+.tml-pr-9 {
+  padding-right: 0.9em;
+}
+.tml-pr-10 {
+  padding-right: 1em;
+}
+.tml-pr-11 {
+  padding-right: 1.1em;
+}
+.tml-pr-12 {
+  padding-right: 1.2em;
+}
+.tml-pr-13 {
+  padding-right: 1.3em;
+}
+.tml-pr-14 {
+  padding-right: 1.4em;
+}
+.tml-pr-15 {
+  padding-right: 1.5em;
+}
+.tml-pr-16 {
+  padding-right: 1.6em;
+}
+.tml-pr-17 {
+  padding-right: 1.7em;
+}
+.tml-pr-18 {
+  padding-right: 1.8em;
+}
+.tml-pr-19 {
+  padding-right: 1.9em;
+}
+.tml-pr-20 {
+  padding-right: 2em;
+}
+.tml-pr-21 {
+  padding-right: 2.1em;
+}
+.tml-pr-22 {
+  padding-right: 2.2em;
+}
+.tml-pr-23 {
+  padding-right: 2.3em;
+}
+.tml-pr-24 {
+  padding-right: 2.4em;
+}
+.tml-pr-25 {
+  padding-right: 2.5em;
+}
+.tml-pr-26 {
+  padding-right: 2.6em;
+}
+.tml-pr-27 {
+  padding-right: 2.7em;
+}
+.tml-pr-28 {
+  padding-right: 2.8em;
+}
+.tml-pr-29 {
+  padding-right: 2.9em;
+}
+.tml-pr-30 {
+  padding-right: 3em;
+}
+.tml-pt-0 {
+  padding-top: 0;
+}
+.tml-pt-1 {
+  padding-top: 0.1em;
+}
+.tml-pt-2 {
+  padding-top: 0.2em;
+}
+.tml-pt-3 {
+  padding-top: 0.3em;
+}
+.tml-pt-4 {
+  padding-top: 0.4em;
+}
+.tml-pt-5 {
+  padding-top: 0.5em;
+}
+.tml-pt-6 {
+  padding-top: 0.6em;
+}
+.tml-pt-7 {
+  padding-top: 0.7em;
+}
+.tml-pt-8 {
+  padding-top: 0.8em;
+}
+.tml-pt-9 {
+  padding-top: 0.9em;
+}
+.tml-pt-10 {
+  padding-top: 1em;
+}
+.tml-pt-11 {
+  padding-top: 1.1em;
+}
+.tml-pt-12 {
+  padding-top: 1.2em;
+}
+.tml-pt-13 {
+  padding-top: 1.3em;
+}
+.tml-pt-14 {
+  padding-top: 1.4em;
+}
+.tml-pt-15 {
+  padding-top: 1.5em;
+}
+.tml-pt-16 {
+  padding-top: 1.6em;
+}
+.tml-pt-17 {
+  padding-top: 1.7em;
+}
+.tml-pt-18 {
+  padding-top: 1.8em;
+}
+.tml-pt-19 {
+  padding-top: 1.9em;
+}
+.tml-pt-20 {
+  padding-top: 2em;
+}
+.tml-pt-21 {
+  padding-top: 2.1em;
+}
+.tml-pt-22 {
+  padding-top: 2.2em;
+}
+.tml-pt-23 {
+  padding-top: 2.3em;
+}
+.tml-pt-24 {
+  padding-top: 2.4em;
+}
+.tml-pt-25 {
+  padding-top: 2.5em;
+}
+.tml-pt-26 {
+  padding-top: 2.6em;
+}
+.tml-pt-27 {
+  padding-top: 2.7em;
+}
+.tml-pt-28 {
+  padding-top: 2.8em;
+}
+.tml-pt-29 {
+  padding-top: 2.9em;
+}
+.tml-pt-30 {
+  padding-top: 3em;
+}
+.tml-pb-0 {
+  padding-bottom: 0;
+}
+.tml-pb-1 {
+  padding-bottom: 0.1em;
+}
+.tml-pb-2 {
+  padding-bottom: 0.2em;
+}
+.tml-pb-3 {
+  padding-bottom: 0.3em;
+}
+.tml-pb-4 {
+  padding-bottom: 0.4em;
+}
+.tml-pb-5 {
+  padding-bottom: 0.5em;
+}
+.tml-pb-6 {
+  padding-bottom: 0.6em;
+}
+.tml-pb-7 {
+  padding-bottom: 0.7em;
+}
+.tml-pb-8 {
+  padding-bottom: 0.8em;
+}
+.tml-pb-9 {
+  padding-bottom: 0.9em;
+}
+.tml-pb-10 {
+  padding-bottom: 1em;
+}
+.tml-pb-11 {
+  padding-bottom: 1.1em;
+}
+.tml-pb-12 {
+  padding-bottom: 1.2em;
+}
+.tml-pb-13 {
+  padding-bottom: 1.3em;
+}
+.tml-pb-14 {
+  padding-bottom: 1.4em;
+}
+.tml-pb-15 {
+  padding-bottom: 1.5em;
+}
+.tml-pb-16 {
+  padding-bottom: 1.6em;
+}
+.tml-pb-17 {
+  padding-bottom: 1.7em;
+}
+.tml-pb-18 {
+  padding-bottom: 1.8em;
+}
+.tml-pb-19 {
+  padding-bottom: 1.9em;
+}
+.tml-pb-20 {
+  padding-bottom: 2em;
+}
+.tml-pb-21 {
+  padding-bottom: 2.1em;
+}
+.tml-pb-22 {
+  padding-bottom: 2.2em;
+}
+.tml-pb-23 {
+  padding-bottom: 2.3em;
+}
+.tml-pb-24 {
+  padding-bottom: 2.4em;
+}
+.tml-pb-25 {
+  padding-bottom: 2.5em;
+}
+.tml-pb-26 {
+  padding-bottom: 2.6em;
+}
+.tml-pb-27 {
+  padding-bottom: 2.7em;
+}
+.tml-pb-28 {
+  padding-bottom: 2.8em;
+}
+.tml-pb-29 {
+  padding-bottom: 2.9em;
+}
+.tml-pb-30 {
+  padding-bottom: 3em;
+}

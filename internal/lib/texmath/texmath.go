@@ -7,7 +7,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
 
@@ -35,9 +34,6 @@ var (
 	// ErrTimeout is returned when a formula took longer than its time.
 	ErrTimeout = errors.New("texmath: formula took too long")
 )
-
-// colour is the one inline style kept, as MathML's own attribute: Temml writes \color and \textcolor as style="color:#rrggbb;".
-var colour = regexp.MustCompile(`style="color:(#[0-9A-Fa-f]{3,8});"`)
 
 // Renderer renders formulas. It holds a small pool of goja runtimes, each made when first needed; it is safe for concurrent use.
 type Renderer struct{ pool chan *engine }
@@ -119,7 +115,7 @@ func (r *Renderer) MathML(tex string, display bool) (out string, err error) {
 		}
 		return "", parseError(err)
 	}
-	return colour.ReplaceAllString(v.String(), `mathcolor="$1"`), nil
+	return styles(v.String()), nil
 }
 
 // parseError keeps Temml's message, one line without its position marks.

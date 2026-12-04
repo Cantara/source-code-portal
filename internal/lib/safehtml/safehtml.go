@@ -39,9 +39,8 @@ func (p *Policy) Sanitize(b []byte) (SafeHTML, error) {
 
 // classToken is one allowed class: chroma token classes, language-*, alerts, footnotes, formulas (md-math-*, and the classes Temml
 // writes for its stylesheet, web/src/styles/math.css).
-const classToken = //nolint:gosec // a class pattern, not a credential
-`(?:chroma|line|cl|[a-z]{1,3}[0-9]?|language-[A-Za-z0-9_+#.-]{1,32}|md-alert(?:-[a-z]+)?|footnotes?|footnote-(?:ref|backref)|task-list-item|` +
-	`md-math(?:-[a-z]+)?|(?:tml|wbk|chr|ff)-[a-z-]{1,24}|mathcal|mathscr|menclose|upstrike|downstrike|sout|longdiv-(?:top|arc)|` +
+const classToken = `(?:chroma|line|cl|[a-z]{1,3}[0-9]?|language-[A-Za-z0-9_+#.-]{1,32}|md-alert(?:-[a-z]+)?|footnotes?|footnote-(?:ref|backref)|task-list-item|` +
+	`md-math(?:-[a-z]+)?|(?:tml|wbk|chr|ff)-[a-z0-9-]{1,24}|mathcal|mathscr|menclose|upstrike|downstrike|sout|longdiv-(?:top|arc)|` +
 	`phasor-(?:bottom|angle)|circle-pad|textcircle)`
 
 // mathElements are the MathML Core elements formulas are written with (texmath). Not maction, mglyph, malignmark or annotation-xml:

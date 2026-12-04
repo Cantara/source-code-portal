@@ -2,6 +2,7 @@ package texmath
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -68,4 +69,38 @@ func TestConcurrent(t *testing.T) {
 		})
 	}
 	wg.Wait()
+}
+
+// TestStyles: Temml's inline styles become classes and colour attributes; no style attribute is left.
+func TestStyles(t *testing.T) {
+	r := New(1)
+	tests := []struct{ tex, want string }{
+		{`\begin{pmatrix} a & b \\ c & d \end{pmatrix}`, `<mtd class="tml-pl-0 tml-pr-5">`},
+		{`\boxed{y}`, `class="tml-pad-box tml-box"`},
+		{`\begin{array}{c|c} a & b \\ \hline c & d \end{array}`, `tml-br-solid`},
+		{`\colorbox{yellow}{x}`, `mathbackground="#FFFF00" class="tml-pad-color"`},
+		{`\color{#00f}{z}`, `mathcolor="#00f"`},
+	}
+	for _, tc := range tests {
+		got, err := r.MathML(tc.tex, true)
+		if err != nil {
+			t.Fatalf("MathML(%q): %v", tc.tex, err)
+		}
+		if strings.Contains(got, " style=") || !strings.Contains(got, tc.want) {
+			t.Errorf("MathML(%q) = %s, want %s and no style", tc.tex, got, tc.want)
+		}
+	}
+}
+
+// TestStylesheet: web/src/styles/math.css holds every class styles writes.
+func TestStylesheet(t *testing.T) {
+	css, err := os.ReadFile("../../../web/src/styles/math.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range Classes() {
+		if !strings.Contains(string(css), "."+c+" {") {
+			t.Errorf("math.css has no rule for .%s", c)
+		}
+	}
 }
