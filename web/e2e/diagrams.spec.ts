@@ -2,7 +2,8 @@ import { test as bare } from "@playwright/test"
 import { expect, test } from "./fixtures"
 
 // Diagrams in documents (design/content.md, "Diagrams"): a ```mermaid block is drawn in a sandboxed frame from /_render/, its source
-// kept beside it; a hostile label stays text and a click callback runs nothing; a broken diagram stays code with the error.
+// kept beside it; a hostile label stays text, a click callback runs nothing and a link leaves the frame where it is; a broken
+// diagram stays code with the error.
 const page_ = "/repos/acme/whydah-core/docs/docs/architecture"
 
 test("a mermaid block is drawn in a sandboxed frame", async ({ page }) => {
@@ -70,6 +71,11 @@ bare("a hostile diagram runs nothing", async ({ page }) => {
   await expect(drawing.locator('a[href^="javascript:"]')).toHaveCount(0)
   await drawing.locator("svg .node").first().click()
   expect(page.url()).toContain("/docs/docs/hostile")
+  // A diagram's link does nothing: the frame keeps its own document.
+  await drawing.getByText("Away").click()
+  const frame = page.frames().find((f) => f !== page.mainFrame())
+  await expect.poll(() => frame?.url()).toContain("/_render/frame.html")
+  await expect(drawing.locator("svg").first()).toBeVisible()
   expect(problems).toEqual([])
 })
 

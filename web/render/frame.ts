@@ -149,6 +149,15 @@ addEventListener("keydown", (e) => {
 
 new ResizeObserver(reportHeight).observe(stage)
 
+// A diagram's links (Mermaid's click … href) do nothing: the frame's document stays this one.
+stage.addEventListener(
+  "click",
+  (e) => {
+    if (e.target instanceof Element && e.target.closest("a")) e.preventDefault()
+  },
+  true,
+)
+
 /** exported returns the drawing as a standalone SVG document. */
 function exported(s: SVGSVGElement): string {
   const copy = s.cloneNode(true) as SVGSVGElement

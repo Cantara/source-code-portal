@@ -102,7 +102,7 @@ func TestServeForPlaywright(t *testing.T) {
 		"  A[Browser] --> B{Whydah SSO}\n  B -->|token| C[(Core)]\n  click A call alert(1)\n"+
 		"  classDef start fill:#e3f2fd\n  class A start\n```\n\nA broken one:\n\n```mermaid\nflowchart LR\n  A --> \n```\n")
 	gh.SetFile(core, "docs/hostile.md", "# Hostile\n\n```mermaid\nflowchart LR\n  X[\"<img src=x onerror=alert(1)>\"] --> Y[\"<script>alert(2)</script>\"]\n"+
-		"  click X href \"javascript:alert(3)\"\n```\n")
+		"  Z[Away] --> X\n  click X href \"javascript:alert(3)\"\n  click Z href \"https://example.invalid/\"\n```\n")
 	gh.SetFile(sso, "README.md", "# SSO\n")
 	// tool is a repository of several modules (design/manifests.md): a Cargo workspace, a Maven aggregator nested three deep
 	// with a folder name that needs escaping, and a TypeScript site its scp.yaml declares uses the command line.

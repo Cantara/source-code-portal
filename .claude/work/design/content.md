@@ -107,11 +107,12 @@ each with its freshness (sync-snapshot-store.md). The merged feeds are `Latest` 
     `<iframe sandbox="allow-scripts" src="/_render/frame.html">` made when the block comes within 600 px of the screen. Protocol:
     the frame says `ready`; the page sends `render` (kind, source up to 50,000 characters, the page's colours and font read from its
     CSS variables), again when the theme changes; the frame answers `rendered` (height, capped at 4,000 px, and the `accTitle`) or
-    `failed` (the message, shown under the block, which stays visible); `export` asks for `svg` or `png` and the page saves what
-    comes back as a download; `mode` tells the frame it fills the screen. The frame (`web/render/`): `colours.ts` turns the CSS
+    `failed` (the message, shown under the block, which stays visible); a frame that has answered neither within 20 s
+    (`answerTimeout`) counts as failed, so the source comes back; `export` asks for `svg` or `png` and the page saves what comes
+    back as a download, only the format last asked for; `mode` tells the frame it fills the screen. The frame (`web/render/`): `colours.ts` turns the CSS
     colours into sRGB by painting a pixel; `mermaid.ts` renders with `securityLevel: "strict"`, the base theme from those colours,
     `deterministicIds`, `maxTextSize` 50,000; `frame.ts` zooms (0.25 to 8), pans, makes labels readable on fills the diagram set,
-    and exports. Served by `webui.Render`: the files of `<web.dir>/render` of the types html, js, css, json and wasm, with
+    keeps a diagram's links from navigating the frame, and exports. Served by `webui.Render`: the files of `<web.dir>/render` of the types html, js, css, json and wasm, with
     `webui.RenderPolicy`, `Access-Control-Allow-Origin: *`, `Cross-Origin-Resource-Policy: cross-origin`, and `assets/` cached for good.
 
 ### Commits

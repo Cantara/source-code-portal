@@ -44,6 +44,9 @@ export function themeOf(el: Element, dark: boolean): Theme {
 
 const names: Record<DiagramKind, string> = { mermaid: "Mermaid diagram" }
 
+/** answerTimeout is how long the frame has to draw (or refuse) a diagram after it is made. */
+export const answerTimeout = 20_000
+
 const tool =
   "rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 
@@ -63,7 +66,22 @@ export default function Diagram({ block }: { block: Block }) {
   const [full, setFull] = useState(false)
   const [note, setNote] = useState("")
 
-  const send = useCallback((m: ParentMessage) => frame.current?.contentWindow?.postMessage(m, "*"), [])
+  const asked = useRef<ExportFormat | null>(null)
+
+  const send = useCallback((m: ParentMessage) => {
+    if (m.scp === "export") asked.current = m.format
+    frame.current?.contentWindow?.postMessage(m, "*")
+  }, [])
+
+  // A frame that never answers (its script failed, the bundle has no render/, a proxy changed its policy) gives the source back.
+  useEffect(() => {
+    if (!near || state !== "drawing") return
+    const t = setTimeout(() => {
+      setError("the drawing frame did not answer")
+      setState("failed")
+    }, answerTimeout)
+    return () => clearTimeout(t)
+  }, [near, state])
 
   // The frame is made when the block comes near the screen.
   useEffect(() => {
@@ -101,7 +119,9 @@ export default function Diagram({ block }: { block: Block }) {
           setState("failed")
           break
         case "exported":
-          save(m.format, m.data)
+          // Only the download the reader asked for.
+          if (m.format === asked.current) save(m.format, m.data)
+          asked.current = null
           break
         case "unexported":
           setNote(`This diagram cannot be saved as ${m.format.toUpperCase()}.`)
