@@ -2,13 +2,34 @@
 // allow-same-origin, so its origin is opaque: each side checks the sender's window, and every message is read through these guards,
 // never trusted as sent. design/content.md, "Diagrams".
 
-/** The fenced code languages drawn as diagrams, by the frame's renderer for each. */
-export const diagramKinds = { mermaid: "mermaid" } as const satisfies Record<string, string>
+/**
+ * The fenced code languages drawn in the frame, by the frame's renderer for each (internal/feature/docs leaves them unhighlighted,
+ * TestDiagramLanguages).
+ */
+export const diagramKinds = {
+  mermaid: "mermaid",
+  dot: "graphviz",
+  graphviz: "graphviz",
+  geojson: "geojson",
+  topojson: "topojson",
+  stl: "stl",
+} as const satisfies Record<string, string>
 
 export type DiagramKind = (typeof diagramKinds)[keyof typeof diagramKinds]
 
-/** The longest source sent to the frame; a longer block stays code (mermaid's own limit is 50,000 characters). */
-export const maxSource = 50_000
+/** The longest source sent to the frame; a longer block stays code (Mermaid's and Graphviz's own limit is 50,000 characters). */
+export const maxSource = 200_000
+
+export type ExportFormat = "svg" | "png"
+
+/** The files a drawing is saved as, by kind: a 3D model as a picture of its view. */
+export const exportFormats: Record<DiagramKind, readonly ExportFormat[]> = {
+  mermaid: ["svg", "png"],
+  graphviz: ["svg", "png"],
+  geojson: ["svg", "png"],
+  topojson: ["svg", "png"],
+  stl: ["png"],
+}
 
 /** The tallest a frame grows to on the page, in CSS pixels; a taller diagram scrolls in full screen. */
 export const maxHeight = 4_000
@@ -25,8 +46,6 @@ export type Theme = {
   primary: string
   card: string
 }
-
-export type ExportFormat = "svg" | "png"
 
 export type ParentMessage =
   | { scp: "render"; kind: DiagramKind; source: string; theme: Theme }

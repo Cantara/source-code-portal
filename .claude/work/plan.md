@@ -66,7 +66,7 @@ the one exception to currency, kept behind the `SafeHTML` constructor.
 | API | OpenAPI 3.1, `oapi-codegen` v2 (strict server), `openapi-typescript` and `openapi-fetch` for the web |
 | GitHub | `google/go-github` v93, `bradleyfalzon/ghinstallation` v2, an own ETag and rate transport |
 | Storage | `modernc.org/sqlite` |
-| Markdown | `yuin/goldmark` v2, `alecthomas/chroma` v2, `microcosm-cc/bluemonday`; formulas: Temml 0.14.0 (embedded) run by `dop251/goja` (P-156); diagrams: Mermaid 12.4 in the frame (P-155) |
+| Markdown | `yuin/goldmark` v2, `alecthomas/chroma` v2, `microcosm-cc/bluemonday`; formulas: Temml 0.14.0 (embedded) run by `dop251/goja` (P-156); diagrams in the frame: Mermaid 12.4 (P-155), Graphviz by `@viz-js/viz`, maps by `d3-geo` on `world-atlas`, 3D models by `three` (P-158) |
 | Metrics | `prometheus/client_golang` |
 | Distributed state | `hazelcast/hazelcast-go-client` |
 | Sign-in | `coreos/go-oidc` v3, `golang.org/x/oauth2` |

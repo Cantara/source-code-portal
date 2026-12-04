@@ -4,6 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -131,7 +134,7 @@ func TestRenderBounds(t *testing.T) {
 }
 
 // lockDigest pins the pipeline output for renderCorpus. When it changes, bump pipelineVersion and set the new digest.
-const lockDigest = "a7d80987f5abe6436d5d3b350911964ad32420d3b4715a710a68081f53b088da"
+const lockDigest = "d8db955e422d083a519d10ae30d40462091a996ab0717813c38f57e966cbf5e5"
 
 // Front matter in a file with Windows line endings is front matter: its title, order and hidden are read and none of it is drawn.
 func TestFrontMatterWithCRLF(t *testing.T) {
@@ -234,6 +237,32 @@ func TestThemedImages(t *testing.T) {
 		}
 		if n := strings.Count(got, "<img"); n != tc.pictures {
 			t.Errorf("%s: %d images, want %d: %s", tc.src, n, tc.pictures, got)
+		}
+	}
+}
+
+// TestDiagramLanguages: the languages left unhighlighted for the frame are the ones the web UI draws (diagramKinds).
+func TestDiagramLanguages(t *testing.T) {
+	ts, err := os.ReadFile("../../../web/src/lib/diagram-protocol.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := regexp.MustCompile(`(?s)export const diagramKinds = \{(.*?)\}`).FindSubmatch(ts)
+	if block == nil {
+		t.Fatal("diagramKinds not found")
+	}
+	web := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(\w+):`).FindAllSubmatch(block[1], -1) {
+		web[string(m[1])] = true
+	}
+	if !maps.Equal(web, diagrams) {
+		t.Errorf("web draws %v, the pipeline leaves %v unhighlighted", web, diagrams)
+	}
+	r := &pipeline{policy: safehtml.New()}
+	for lang := range diagrams {
+		got := r.render("docs/x.md", []byte("```"+lang+"\ndigraph { a -> b }\n```\n"), testLinks("docs")).HTML.String()
+		if !strings.Contains(got, `<code class="language-`+lang+`">digraph { a -&gt; b }`) {
+			t.Errorf("%s: %s", lang, got)
 		}
 	}
 }

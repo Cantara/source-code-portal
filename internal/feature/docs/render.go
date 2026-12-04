@@ -37,7 +37,7 @@ import (
 
 // pipelineVersion is part of every stored document; a different value renders the stored source again. Bump it whenever the output
 // for the same input changes (TestPipelineLock).
-const pipelineVersion = 6
+const pipelineVersion = 7
 
 const (
 	maxDocBytes      = 512 << 10 // rendered; the rest is cut at a line boundary
@@ -246,6 +246,10 @@ func (r *pipeline) markdown(body []byte, l links) (safehtml.SafeHTML, string, st
 	return h, rw.title, rw.description, rw.toc, err
 }
 
+// diagrams are the fenced languages the web UI draws in its frame (web/src/lib/diagram-protocol.ts diagramKinds,
+// TestDiagramLanguages): they stay plain code, which the frame reads.
+var diagrams = map[string]bool{"mermaid": true, "dot": true, "graphviz": true, "geojson": true, "topojson": true, "stl": true} //nolint:gochecknoglobals // lookup table
+
 // highlighter renders code blocks, fenced ones with chroma token classes, within a per-block size and a per-document time budget; a
 // ```math block is a displayed formula.
 type highlighter struct {
@@ -272,7 +276,7 @@ func (h *highlighter) render(w io.Writer, src []byte, n ast.Node, entering bool,
 	} else {
 		_, _ = fmt.Fprintf(w, `<pre class="chroma"><code class="language-%s">`, lang)
 	}
-	if lexer := lexers.Get(lang); lang != "" && lang != "mermaid" && lexer != nil && len(code) <= maxHighlight && time.Now().Before(h.deadline) {
+	if lexer := lexers.Get(lang); lang != "" && !diagrams[strings.ToLower(lang)] && lexer != nil && len(code) <= maxHighlight && time.Now().Before(h.deadline) {
 		if it, err := lexer.Tokenise(nil, code); err == nil {
 			var out bytes.Buffer
 			if chromahtml.New(chromahtml.WithClasses(true), chromahtml.PreventSurroundingPre(true)).Format(&out, styles.Fallback, it) == nil {

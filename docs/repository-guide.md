@@ -81,12 +81,25 @@ node whose fill the diagram sets gets a label colour that reads on it. Each diag
 - **SVG** and **PNG**: the drawing as a file.
 - **Full screen**, with zoom (the buttons, Ctrl or ⌘ with the wheel, a pinch, `+`, `-` and `0`) and dragging to pan.
 
-A diagram that cannot be drawn stays a code block, with Mermaid's error under it. Without JavaScript, and in the Markdown answers
-and `llms.txt`, a diagram is its source. Mermaid's `accTitle` names the diagram for screen readers.
+Other blocks are drawn the same way, with the same tools:
+
+- ` ```dot ` or ` ```graphviz `: a Graphviz graph (Graphviz 16.1 compiled to WebAssembly; the graph's `layout` attribute picks
+  `dot`, `neato`, `fdp`, `sfdp`, `circo`, `twopi`, `osage` or `patchwork`), in the portal's colours where the graph sets none. Images a graph names are not drawn.
+- ` ```geojson ` and ` ```topojson `: a map of the shapes on a plain outline of the world's land, with no map tiles, so a map asks
+  no server for anything. A shape takes GitHub's `stroke`, `fill`, `marker-color`, `fill-opacity` and `stroke-opacity` (colours as
+  hex) and shows its `name` or `title` on hover. A map wider than a quarter of the globe is drawn in the Equal Earth projection,
+  a smaller one in Mercator.
+- ` ```stl `: a 3D model from ASCII STL, turned by dragging, zoomed with the wheel or a pinch, saved as a PNG of the view.
+
+A diagram that cannot be drawn stays a code block, with the reason under it. Without JavaScript, and in the Markdown answers
+and `llms.txt`, a diagram is its source. Mermaid's `accTitle` names the diagram for screen readers, a map its number of shapes and
+a model its number of triangles. PlantUML is not drawn: it needs a server of its own, and a public one would see a private
+repository's diagrams.
 
 A diagram is drawn in a frame of its own (`/_render/`), sandboxed so that nothing in it can reach the page, the portal's cookies or
 its API: the diagram's text is the repository's, and Mermaid runs in its strict mode, where labels are text and `click` links and
-callbacks do nothing. A page loads the renderer only when it has a diagram, and each diagram type only when it is drawn.
+callbacks do nothing. A page loads a renderer only when it has a block for it, and each Mermaid diagram type only when it is
+drawn.
 
 ### Formulas
 

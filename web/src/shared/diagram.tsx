@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { cn } from "@/lib/cn"
-import { frameMessage, type DiagramKind, type ExportFormat, type ParentMessage, type Theme } from "@/lib/diagram-protocol"
+import {
+  exportFormats,
+  frameMessage,
+  type DiagramKind,
+  type ExportFormat,
+  type ParentMessage,
+  type Theme,
+} from "@/lib/diagram-protocol"
 
 /** The diagram frame: sandboxed, served by scp from the bundle's render/ (web/render). */
 export const framePath = "/_render/frame.html"
@@ -42,7 +49,21 @@ export function themeOf(el: Element, dark: boolean): Theme {
   }
 }
 
-const names: Record<DiagramKind, string> = { mermaid: "Mermaid diagram" }
+/** What a block is called on the page (the frame's title and the toolbar's label), and in a sentence. */
+const names: Record<DiagramKind, string> = {
+  mermaid: "Mermaid diagram",
+  graphviz: "Graphviz graph",
+  geojson: "Map",
+  topojson: "Map",
+  stl: "3D model",
+}
+const nouns: Record<DiagramKind, string> = {
+  mermaid: "diagram",
+  graphviz: "graph",
+  geojson: "map",
+  topojson: "map",
+  stl: "model",
+}
 
 /** answerTimeout is how long the frame has to draw (or refuse) a diagram after it is made. */
 export const answerTimeout = 20_000
@@ -170,12 +191,11 @@ export default function Diagram({ block }: { block: Block }) {
         </button>
         {state === "drawn" && !showSource && (
           <>
-            <button type="button" className={tool} onClick={() => send({ scp: "export", format: "svg" })}>
-              SVG
-            </button>
-            <button type="button" className={tool} onClick={() => send({ scp: "export", format: "png" })}>
-              PNG
-            </button>
+            {exportFormats[kind].map((format) => (
+              <button key={format} type="button" className={tool} onClick={() => send({ scp: "export", format })}>
+                {format.toUpperCase()}
+              </button>
+            ))}
             <button
               type="button"
               className={tool}
@@ -204,7 +224,7 @@ export default function Diagram({ block }: { block: Block }) {
       {!near && <div className="h-40 w-full rounded-md border border-border bg-card" aria-hidden="true" />}
       {state === "failed" && (
         <figcaption className="text-xs text-muted-foreground" role="note">
-          This {names[kind].toLowerCase()} could not be drawn: {error}
+          This {nouns[kind]} could not be drawn: {error}
         </figcaption>
       )}
     </figure>

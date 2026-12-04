@@ -1,0 +1,3 @@
+# topojson-client asks for commander 2 for its command-line tools, which the portal never runs: the newest is taken instead.
+overrides:
+  "topojson-client>commander": "15.1.0"
