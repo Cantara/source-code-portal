@@ -14,6 +14,7 @@ import { Tracker } from "@/shared/analytics"
 import { Chrome, FocusOnNavigation, MainNav, PortalNav, ViewerMenu } from "./shell"
 import "@/styles/index.css"
 import "@/styles/docs.css"
+import "@/styles/math.css"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { name, favicon } = deployment()
