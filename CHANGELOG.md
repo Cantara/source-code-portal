@@ -6,6 +6,10 @@ subjects.
 
 ## Unreleased
 
+## 2.3.4
+
+Expanding a diagram works on every device, the iPhone included. No key, schema or permission changes.
+
 - **Expand opens a diagram as a dialog over the page, on every device.** Expand in a diagram's toolbar and the ⤢ button in its corner
   open the drawing in a dialog over the dimmed page; on a phone it takes the whole screen. ✕, Close or Esc closes it. Where the
   browser allows it, Full screen in the dialog fills the screen; an iPhone, whose Safari has no full screen for a page, has the
