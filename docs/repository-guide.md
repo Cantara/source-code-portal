@@ -79,8 +79,9 @@ node whose fill the diagram sets gets a label colour that reads on it. Each diag
 
 - **Source** and **Copy**: the block's text, shown in place of the drawing or copied.
 - **SVG** and **PNG**: the drawing as a file.
-- **Full screen**, from the toolbar or the ⤢ button in the drawing's corner, with zoom (the buttons, Ctrl or ⌘ with the wheel, a
-  pinch, `+`, `-` and `0`) and dragging to pan. Once zoomed, ↺ resets the zoom.
+- **Expand**, from the toolbar or the ⤢ button in the drawing's corner: the drawing opens in a dialog over the page (on a phone, the
+  whole screen), with zoom (the buttons, Ctrl or ⌘ with the wheel, a pinch, `+`, `-` and `0`) and dragging to pan. Once zoomed, ↺
+  resets the zoom. **Close**, ✕ or Esc closes it. Where the browser allows it, **Full screen** in the dialog fills the screen.
 
 Other blocks are drawn the same way, with the same tools:
 

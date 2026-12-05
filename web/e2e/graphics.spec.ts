@@ -37,21 +37,68 @@ test("a graph, two maps and a model are drawn in the frame, and a broken map sta
   await expect(broken).toContainText('This map could not be drawn: a GeoJSON object of type "Nope" is not drawn')
 })
 
-test("the frame's own full-screen button fills the screen, for a graph and for a model", async ({ page }) => {
+test("expand opens the drawing as a dialog over the page, for a graph and for a model, with full screen inside it", async ({
+  page,
+}) => {
   await page.goto(page_)
   for (const title of ["Graphviz graph", "3D model: 4 triangles"]) {
     const figure = page.locator("figure.diagram", { has: page.locator(`iframe[title="${title}"]`) })
     await figure.scrollIntoViewIfNeeded()
     const frame = page.frameLocator(`iframe[title="${title}"]`)
     await frame.locator("body").hover()
-    await frame.getByRole("button", { name: "Full screen" }).click()
+    await frame.getByRole("button", { name: "Expand" }).click()
+    const dialog = page.getByRole("dialog", { name: title })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused()
+    await expect(frame.getByRole("button", { name: "Close" })).toBeVisible()
+    const box = await dialog.boundingBox()
+    const size = page.viewportSize()
+    expect(box && size && box.width > size.width - 60 && box.height > size.height - 60).toBe(true)
+    expect((await page.locator(`iframe[title="${title}"]`).boundingBox())?.height).toBeGreaterThan((size?.height ?? 0) - 160)
+    await expect(page.locator("header").first()).toHaveAttribute("inert", "") // the page behind is out of reach
+
+    // full screen, where the browser has it, holds the dialog
+    await dialog.getByRole("button", { name: "Full screen" }).click()
     await expect.poll(() => page.evaluate(() => document.fullscreenElement?.tagName)).toBe("FIGURE")
-    await expect(figure.getByRole("button", { name: "Exit full screen" })).toBeVisible()
-    await expect(frame.getByRole("button", { name: "Exit full screen" })).toBeVisible()
-    await frame.getByRole("button", { name: "Exit full screen" }).click()
+    await dialog.getByRole("button", { name: "Exit full screen" }).click()
     await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull()
+    await expect(dialog).toBeVisible()
+
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect(page.locator("header").first()).not.toHaveAttribute("inert", "")
   }
-  // reset zoom shows only once zoomed
+  // Esc inside the frame closes it too
+  const graph = page.frameLocator('iframe[title="Graphviz graph"]')
+  await page.locator('iframe[title="Graphviz graph"]').scrollIntoViewIfNeeded()
+  await graph.locator("body").hover()
+  await graph.getByRole("button", { name: "Expand" }).click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  await graph.getByRole("button", { name: "Close" }).focus()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
+test("on a phone without full screen, expand fills the screen as a dialog", async ({ page }) => {
+  // an iPhone's Safari fills the screen with video only: the browser says so, and the dialog is all there is
+  await page.addInitScript(() => Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(page_)
+  const figure = page.locator("figure.diagram", { has: page.locator('iframe[title="Graphviz graph"]') })
+  await figure.scrollIntoViewIfNeeded()
+  await figure.getByRole("button", { name: "Expand" }).click()
+  const dialog = page.getByRole("dialog", { name: "Graphviz graph" })
+  await expect(dialog).toBeVisible()
+  expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+  await expect(dialog.getByRole("button", { name: "Full screen" })).toHaveCount(0)
+  await expect(page.frameLocator('iframe[title="Graphviz graph"]').locator("svg").first()).toBeInViewport()
+  await dialog.getByRole("button", { name: "Close" }).click()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+  await expect(figure.getByRole("button", { name: "Expand" })).toBeFocused()
+})
+
+test("reset zoom shows only once zoomed", async ({ page }) => {
+  await page.goto(page_)
   await page.locator('iframe[title="Graphviz graph"]').scrollIntoViewIfNeeded()
   const graph = page.frameLocator('iframe[title="Graphviz graph"]')
   await graph.locator("body").hover()
@@ -60,4 +107,26 @@ test("the frame's own full-screen button fills the screen, for a graph and for a
   await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeVisible()
   await graph.getByRole("button", { name: "Reset zoom" }).click()
   await expect(graph.getByRole("button", { name: "Reset zoom" })).toBeHidden()
+})
+
+test("expand covers the screen from inside a panel too: a graph in release notes on /releases", async ({ page }) => {
+  // a .panel's backdrop blur would otherwise hold the fixed dialog inside the list
+  await page.goto("/releases")
+  const notes = page.getByRole("list", { name: "Releases" }).locator(":scope > li").first().locator("details")
+  await notes.getByText("Release notes", { exact: true }).click()
+  const figure = notes.locator("figure.diagram")
+  await figure.scrollIntoViewIfNeeded()
+  await expect(page.frameLocator('iframe[title="Graphviz graph"]').locator("svg").first()).toContainText("core")
+  await figure.getByRole("button", { name: "Expand" }).click()
+  const dialog = page.getByRole("dialog", { name: "Graphviz graph" })
+  await expect(dialog).toBeVisible()
+  const box = await dialog.boundingBox()
+  const size = page.viewportSize()
+  expect(box && size && box.x <= 24 && box.y <= 24 && box.width >= size.width - 48 && box.height >= size.height - 48).toBe(true)
+  await expect(dialog).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.elementFromPoint(innerWidth / 2, 40)?.closest("figure.diagram-modal") !== null)).toBe(
+    true,
+  ) // over the header
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
 })

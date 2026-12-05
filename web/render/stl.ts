@@ -59,6 +59,8 @@ export async function scene(host: HTMLElement, source: string, c: Colours): Prom
     resize(width, height) {
       renderer.setSize(width, height)
       camera.aspect = width / height
+      // a view taller than wide (a phone, expanded) widens the vertical angle, so the model still fits from side to side
+      camera.fov = camera.aspect >= 1 ? 40 : (2 * Math.atan(Math.tan((20 * Math.PI) / 180) / camera.aspect) * 180) / Math.PI
       camera.updateProjectionMatrix()
       draw()
     },
